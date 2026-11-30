@@ -58,6 +58,7 @@ class CoverArtRepositoryInstrumentedTest {
         val isolated = object : ContextWrapper(target) {
             override fun getApplicationContext(): Context = this
             override fun getCacheDir(): File = root
+            override fun getFilesDir(): File = root
         }
         try { test(CoverArtRepository(isolated), root) } finally { root.deleteRecursively() }
     }
@@ -76,6 +77,7 @@ class CoverArtRepositoryInstrumentedTest {
         val context = object : ContextWrapper(target) {
             override fun getApplicationContext(): Context = this
             override fun getCacheDir(): File = root
+            override fun getFilesDir(): File = root
         }
         val method = Class.forName("com.sbro.emucorea.ui.common.GameCoverArtKt").getDeclaredMethod(
             "getOrCreateRemoteImageCacheFile", Context::class.java, String::class.java
@@ -235,6 +237,7 @@ class CoverArtRepositoryInstrumentedTest {
             val target = InstrumentationRegistry.getInstrumentation().targetContext
             val context = object : ContextWrapper(target) {
                 override fun getCacheDir(): File = root
+            override fun getFilesDir(): File = root
             }
             val load = Class.forName("com.sbro.emucorea.ui.common.GameCoverArtKt").getDeclaredMethod(
                 "loadBitmap", Context::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType

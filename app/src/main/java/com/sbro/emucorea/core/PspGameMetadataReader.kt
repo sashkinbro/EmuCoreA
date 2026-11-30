@@ -144,7 +144,7 @@ object PspGameMetadataReader {
         knownSize: Long,
         knownModified: Long,
     ): String? = runCatching {
-        val directory = File(context.cacheDir, "game-covers/embedded").apply { mkdirs() }
+        val directory = com.sbro.emucorea.data.CoverStorage.embeddedAssetDirectory(context).apply { mkdirs() }
         val hash = assetHash(context, path, knownSize, knownModified)
         val target = File(directory, "$hash$fileSuffix")
         if (target.isFile && target.length() > 24L) return@runCatching target.absolutePath
@@ -231,7 +231,7 @@ object PspGameMetadataReader {
         knownSize: Long = -1L,
         knownModified: Long = -1L,
     ): String? = runCatching {
-        val directory = File(context.cacheDir, "game-covers/embedded")
+        val directory = com.sbro.emucorea.data.CoverStorage.embeddedAssetDirectory(context)
         val hash = assetHash(context, path, knownSize, knownModified)
         val target = File(directory, "${hash}_snd0.wav")
         if (target.isFile && target.length() > 44L) return@runCatching target.absolutePath
@@ -246,7 +246,7 @@ object PspGameMetadataReader {
         knownSize: Long = -1L,
         knownModified: Long = -1L,
     ): String? = runCatching {
-        val directory = File(context.cacheDir, "game-covers/embedded").apply { mkdirs() }
+        val directory = com.sbro.emucorea.data.CoverStorage.embeddedAssetDirectory(context).apply { mkdirs() }
         val hash = assetHash(context, path, knownSize, knownModified)
         val target = File(directory, "${hash}_snd0.wav")
         if (target.isFile && target.length() > 44L) return@runCatching target.absolutePath

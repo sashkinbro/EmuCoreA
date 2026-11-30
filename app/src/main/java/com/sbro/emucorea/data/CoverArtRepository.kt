@@ -44,8 +44,9 @@ class CoverArtRepository(context: Context) {
 
     private val context = context.applicationContext
 
-    private val coverCacheDirectory = File(this.context.cacheDir, "game-covers")
-    private val remoteImageCacheDirectory = File(this.context.cacheDir, "remote-image-cache")
+    private val coverCacheDirectory = CoverStorage.coverRoot(this.context)
+    private val remoteImageCacheDirectory = CoverStorage.remoteImageRoot(this.context)
+    private val legacyCacheRoots = CoverStorage.legacyRoots(this.context)
 
     private val cacheDirectory by lazy {
         File(coverCacheDirectory, CACHE_DIR_NAME).apply {
@@ -63,10 +64,11 @@ class CoverArtRepository(context: Context) {
 
     /** Clears all temporary cover/image downloads without touching library metadata or custom artwork. */
     fun clearAllTemporaryImageCaches(): CoverCacheClearResult =
-        clearDirectories(listOf(coverCacheDirectory, remoteImageCacheDirectory))
+        clearDirectories(listOf(coverCacheDirectory, remoteImageCacheDirectory) + legacyCacheRoots)
 
     fun isManagedCoverCachePath(path: String?): Boolean =
-        CoverCachePolicy.isPathInside(path, coverCacheDirectory)
+        CoverCachePolicy.isPathInside(path, coverCacheDirectory) ||
+            legacyCacheRoots.any { CoverCachePolicy.isPathInside(path, it) }
 
     fun isMissingManagedCover(path: String?): Boolean =
         isManagedCoverCachePath(path) && !path.isNullOrBlank() && !isUsableCoverFile(File(path))

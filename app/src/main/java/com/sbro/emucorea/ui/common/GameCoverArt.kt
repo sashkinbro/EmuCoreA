@@ -297,7 +297,7 @@ private fun loadBitmap(
 }
 
 private fun getOrCreateRemoteImageCacheFile(context: android.content.Context, url: String): File? {
-    val cacheDir = File(context.cacheDir, "remote-image-cache").apply { mkdirs() }
+    val cacheDir = com.sbro.emucorea.data.CoverStorage.remoteImageRoot(context).apply { mkdirs() }
     pruneRemoteImageCacheOnce(cacheDir)
     val missFile = File(cacheDir, "${url.sha1()}.miss")
     if (missFile.exists()) {
