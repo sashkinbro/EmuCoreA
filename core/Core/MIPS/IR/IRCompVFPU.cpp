@@ -397,7 +397,11 @@ namespace MIPSComp {
 			}
 		}
 		const int out = destDirect ? destVec : destTemp;
-		ir.Write(IROp::Vec4VfpuMultiDot, out, base, vecReady ? vec[0].reg : vecTemp, terms | (transposed ? IRMULTIDOT_TRANSPOSED : 0));
+		// The lanes no dot goes to (in a temp or the caller's scratch, then).
+		u32 skip = 0xF;
+		for (int j = 0; j < count; j++)
+			skip &= ~(1 << laneOf[j]);
+		ir.Write(IROp::Vec4VfpuMultiDot, out, base, vecReady ? vec[0].reg : vecTemp, terms | (transposed ? IRMULTIDOT_TRANSPOSED : 0) | (skip << IRMULTIDOT_SKIP_SHIFT));
 		if (!destDirect) {
 			for (int j = 0; j < count; j++)
 				ir.Write(IROp::FMov, dots[j].dest, destTemp + laneOf[j]);
@@ -540,7 +544,9 @@ namespace MIPSComp {
 				break;
 			}
 
-			if (zeroedLanes != (u32)-1) {
+			// With ones, only where Vec4 ops are worth it: lane by lane, it's two ops per lane more than the
+			// constant alone.
+			if (zeroedLanes != (u32)-1 && (oneLanes == 0 || opts.preferVec4)) {
 				// A Vec4Init with ones in the lanes that get one, and zeroes in those that get zero.
 				static const struct { Vec4Init init; u32 ones; } inits[] = {
 					{ Vec4Init::AllZERO, 0x0 }, { Vec4Init::AllONE, 0xF }, { Vec4Init::Set_1000, 0x1 },
@@ -1058,7 +1064,7 @@ namespace MIPSComp {
 
 		// A run of vdots against one vector (a matrix times a vector, written out) goes as one
 		// Vec4VfpuMultiDot, eating the rest of the run.
-		if (opts.vfpuMultiDot && js.HasNoPrefix() && !js.inDelaySlot && n >= 2) {
+		if (opts.vfpuMultiDot && opts.vfpuDotRuns && js.HasNoPrefix() && !js.inDelaySlot && n >= 2) {
 			MultiDot dots[4];
 			int count = 0;
 			for (; count < 4; count++) {
@@ -1956,7 +1962,9 @@ namespace MIPSComp {
 		// row of s, which is a column of d. Whichever of those is a Vec4, so the results go straight to it
 		// (the shared row then is one too, as the matrices usually have the same orientation). The other
 		// way, each result and each lane of the shared row took an FMov.
-		const bool byColumn = dregs[4] == dregs[0] + 1;
+		// Without multi-dots it stays a row of d at a time: the row of t is then lined up once for its dots,
+		// where by column it would be for each of them.
+		const bool byColumn = opts.vfpuMultiDot && dregs[4] == dregs[0] + 1;
 		for (int x = 0; x < n; x++) {
 			DotLane sl[4], tl[4];
 			MultiDot dots[4];
