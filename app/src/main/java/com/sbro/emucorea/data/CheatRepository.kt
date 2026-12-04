@@ -13,7 +13,8 @@ data class CheatBlock(
     val title: String,
     val lines: List<String>,
     val enabled: Boolean,
-    val author: String? = null
+    val author: String? = null,
+    internal val sectioned: Boolean = false
 )
 
 data class CheatGameConfig(
@@ -34,7 +35,8 @@ data class InstalledCheatPack(
     val title: String,
     val crc: String = "",
     val blockCount: Int = 0,
-    val contents: String? = null
+    val contents: String? = null,
+    internal val installedContents: String? = null
 )
 
 class CheatRepository(private val context: Context) {
@@ -89,12 +91,17 @@ class CheatRepository(private val context: Context) {
                 .filter { old.contains(it.id) }
                 .map(::cheatBlockSignature)
                 .toSet()
-        val importedBlocks = parseCheatBlocks(contents, serialFromGameKey(normalizedGameKey))
-        if (importedBlocks.isEmpty()) return@synchronized 0
+        val parsedBlocks = parseCheatBlocks(contents, serialFromGameKey(normalizedGameKey))
+        if (parsedBlocks.isEmpty()) return@synchronized 0
         // The PSP core only runs CWCheat codes. PS2 patch files parse into
         // blocks but convert to nothing, so reject them instead of reporting a
         // successful import that never reaches the game.
-        if (importedBlocks.none { convertCheatBlock(it) != null }) return@synchronized 0
+        if (parsedBlocks.none { convertCheatBlock(it) != null }) return@synchronized 0
+        val importedBlocks = if (mergeWithExisting) {
+            nameImportedSections(existingBlocks, parsedBlocks)
+        } else {
+            parsedBlocks
+        }
         val blocks = if (mergeWithExisting) {
             mergeCheatBlocks(existingBlocks, importedBlocks)
         } else {
@@ -114,11 +121,19 @@ class CheatRepository(private val context: Context) {
         if (installedPack != null) {
             recordInstalledCheatPackLocked(
                 recordKey = installedPacksRecordKey(normalizedGameKey),
-                pack = installedPack.copy(contents = contents)
+                pack = installedPack.copy(
+                    contents = contents,
+                    installedContents = serializeCheatBlocks(importedBlocks)
+                )
             )
         }
         val enabledIds = if (enableAllByDefault) {
-            blocks.map { it.id }
+            parseCheatBlocks(storedContents).map { it.id }
+        } else if (mergeWithExisting) {
+            val enabledTitles = existingBlocks.filter { it.id in old }
+                .map { normalizedBlockTitle(it.title) }.toSet()
+            parseCheatBlocks(storedContents)
+                .filter { normalizedBlockTitle(it.title) in enabledTitles }.map { it.id }
         } else {
             // Parsed files mark every `_C1` block as enabled, which is just the
             // cheat type, not a user choice: only blocks enabled before the
@@ -131,6 +146,33 @@ class CheatRepository(private val context: Context) {
         if (normalizedGameKey != gameKey) state.remove(gameKey)
         writeEnabledIds(state)
         blocks.size
+    }
+
+    private fun nameImportedSections(
+        existing: List<CheatBlock>,
+        imported: List<CheatBlock>
+    ): List<CheatBlock> {
+        val existingByTitle = existing.associateBy { normalizedBlockTitle(it.title) }
+        val reservedTitles = imported.mapTo(mutableSetOf()) { normalizedBlockTitle(it.title) }
+        return imported.map { block ->
+            if (!block.sectioned) return@map block
+            val original = existingByTitle[normalizedBlockTitle(block.title)]
+            if (original == null || original.lines == block.lines) return@map block
+
+            var index = 2
+            var title: String
+            while (true) {
+                title = "${block.title} ($index)"
+                val key = normalizedBlockTitle(title)
+                val previous = existingByTitle[key]
+                if (key !in reservedTitles && (previous == null || previous.lines == block.lines)) {
+                    reservedTitles += key
+                    break
+                }
+                index++
+            }
+            block.copy(title = title)
+        }
     }
 
     private fun mergeCheatBlocks(
@@ -340,15 +382,22 @@ class CheatRepository(private val context: Context) {
             writeInstalledCheatPacksLocked(installs, recordKey, remainingPacks)
             return@synchronized false
         }
-        val packContents = target.contents?.takeIf(String::isNotBlank) ?: fallbackContents
+        // Old records only have the original file, whose titles must match the old parser.
+        val packContents = target.installedContents ?: target.contents?.takeIf(String::isNotBlank) ?: fallbackContents
         if (packContents.isNullOrBlank()) return@synchronized false
-        val packBlocks = parseCheatBlocks(packContents)
+        val packBlocks = parseCheatBlocks(
+            packContents, serialFromGameKey(normalizedGameKey), preserveSections = target.installedContents != null
+        )
         if (packBlocks.isEmpty()) return@synchronized false
 
         val packLinesByTitle = packBlocks.groupBy { normalizedBlockTitle(it.title) }
             .mapValues { (_, blocks) -> blocks.flatMap { it.lines }.toSet() }
         val otherLinesByTitle = remainingPacks
-            .flatMap { pack -> pack.contents?.let(::parseCheatBlocks).orEmpty() }
+            .flatMap { pack ->
+                (pack.installedContents ?: pack.contents)?.let {
+                    parseCheatBlocks(it, serialFromGameKey(normalizedGameKey), preserveSections = pack.installedContents != null)
+                }.orEmpty()
+            }
             .groupBy { normalizedBlockTitle(it.title) }
             .mapValues { (_, blocks) -> blocks.flatMap { it.lines }.toSet() }
         val stateKey = source.nameWithoutExtension
@@ -427,7 +476,8 @@ class CheatRepository(private val context: Context) {
                             title = entry.optString("title"),
                             crc = entry.optString("crc"),
                             blockCount = entry.optInt("blockCount"),
-                            contents = entry.optString("contents").takeIf(String::isNotEmpty)
+                            contents = entry.optString("contents").takeIf(String::isNotEmpty),
+                            installedContents = entry.optString("installedContents").takeIf(String::isNotEmpty)
                         )
                     }
                 }
@@ -450,6 +500,7 @@ class CheatRepository(private val context: Context) {
                     .put("crc", pack.crc)
                     .put("blockCount", pack.blockCount)
                     .put("contents", pack.contents.orEmpty())
+                    .put("installedContents", pack.installedContents)
             )
         }
         return array
@@ -702,7 +753,11 @@ private val GAME_SERIAL_REGEX = Regex(
 private fun normalizeCheatSerial(value: String?): String? =
     value?.uppercase(Locale.US)?.replace(Regex("[^A-Z0-9]"), "")?.takeIf { it.isNotBlank() }
 
-internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<CheatBlock> {
+internal fun parseCheatBlocks(
+    raw: String,
+    serialFilter: String? = null,
+    preserveSections: Boolean = true
+): List<CheatBlock> {
     val targetSerial = normalizeCheatSerial(serialFilter)
     val lines = raw.trimStart('\uFEFF').lineSequence().map { it.trimEnd() }.toList()
     val blocks = mutableListOf<CheatBlock>()
@@ -711,6 +766,19 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
     var currentEnabled = false
     var currentLines = mutableListOf<String>()
     var index = 1
+    var inNamedSection = false
+    var hasNamedSections = false
+    val usedTitles = mutableSetOf<String>()
+
+    fun sectionTitle(name: String): String {
+        var title = name
+        var suffix = 2
+        while (!usedTitles.add(title.lowercase())) {
+            title = "$name ($suffix)"
+            suffix++
+        }
+        return title
+    }
     var currentSection: String? = null
     var hasSections = false
 
@@ -732,14 +800,17 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
             currentLines = mutableListOf()
             return
         }
-        val title = currentTitle?.takeIf { it.isNotBlank() } ?: "Cheat $index"
+        val baseTitle = currentTitle?.takeIf { it.isNotBlank() } ?: "Cheat $index"
+        val title = if (inNamedSection) sectionTitle(baseTitle) else baseTitle
+        usedTitles += title.lowercase()
         val slug = title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
         blocks += CheatBlock(
             id = "${slug.ifBlank { "cheat" }}_$index",
             title = title,
             lines = usefulLines,
             enabled = currentEnabled,
-            author = currentAuthor?.takeIf { it.isNotBlank() }
+            author = currentAuthor?.takeIf { it.isNotBlank() },
+            sectioned = inNamedSection
         )
         index++
         currentTitle = null
@@ -761,7 +832,12 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
             ?.takeIf { it.startsWith("[") && it.endsWith("]") }
             ?.removeSurrounding("[", "]")
             ?.trim()
+        val section = trimmed.takeIf { it.startsWith("[") && it.endsWith("]") }
+            ?.removeSurrounding("[", "]")?.trim()?.takeIf { it.isNotEmpty() }
+        val namedSection = section ?: semicolonLabel?.takeIf { it.isNotEmpty() }
         val label = when {
+            preserveSections && namedSection != null -> namedSection
+            inNamedSection && (trimmed.startsWith("//") || trimmed.startsWith("comment=", ignoreCase = true)) -> null
             trimmed.startsWith("//") -> trimmed.removePrefix("//").trim()
             trimmed.startsWith("comment=", ignoreCase = true) -> trimmed.substringAfter('=').trim()
             trimmed.startsWith("[") && trimmed.endsWith("]") -> trimmed.removeSurrounding("[", "]").trim()
@@ -789,10 +865,12 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
                 hasSections = true
                 flush()
                 currentSection = normalizeCheatSerial(ppssppGameId.groupValues[1])
+                inNamedSection = false
             }
             ppssppCheatName != null -> {
                 flush()
                 currentTitle = ppssppCheatName.groupValues[2].trim()
+                inNamedSection = false
                 currentAuthor = null
                 currentEnabled = ppssppCheatName.groupValues[1] != "0"
             }
@@ -812,6 +890,8 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
                     flush()
                 }
                 currentTitle = label
+                inNamedSection = preserveSections && namedSection != null
+                hasNamedSections = hasNamedSections || inNamedSection
                 currentAuthor = null
             }
             AUTHOR_LINE_REGEX.matchEntire(trimmed) != null -> {
@@ -859,5 +939,15 @@ internal fun parseCheatBlocks(raw: String, serialFilter: String? = null): List<C
             )
         }
     }
-    return merged.values.toList()
+    if (!hasNamedSections) return merged.values.toList()
+    // An ID from before the update must never activate a different set of codes.
+    val legacyById = parseCheatBlocks(raw, serialFilter, preserveSections = false).associateBy { it.id }
+    return merged.values.map { block ->
+        val legacy = legacyById[block.id]
+        if (legacy != null && (legacy.title != block.title || legacy.lines != block.lines)) {
+            block.copy(id = "section:${block.id}")
+        } else {
+            block
+        }
+    }
 }
