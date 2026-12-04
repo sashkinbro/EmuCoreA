@@ -1434,6 +1434,11 @@ void FramebufferManagerCommon::UpdateFromMemory(u32 addr, int size) {
 }
 
 void FramebufferManagerCommon::DrawPixels(VirtualFramebuffer *vfb, int dstX, int dstY, const u8 *srcPixels, GEBufferFormat srcPixelFormat, int srcStride, int width, int height, RasterChannel channel, const char *tag, bool fresh) {
+	if (channel == RASTER_DEPTH && !draw_->GetDeviceCaps().fragmentShaderDepthWriteSupported) {
+		// There's no pipeline to write depth with (ES 2.0 without EXT_frag_depth).
+		WARN_LOG_ONCE(drawPixelsDepth, Log::G3D, "Can't draw pixels to depth (%s): no fragment depth writes", tag);
+		return;
+	}
 	textureCache_->ForgetLastTexture();
 	float u0 = 0.0f, u1 = 1.0f;
 	float v0 = 0.0f, v1 = 1.0f;
@@ -3000,7 +3005,11 @@ bool FramebufferManagerCommon::NotifyBlockTransferBefore(u32 dstBasePtr, int dst
 
 	// A small copy to RAM is likely read by the CPU, which can't see a buffer we create for it.
 	const bool readbackSmall = PSP_CoreParameter().compat.flags().BlockTransferReadbackSmall && !Memory::IsVRAMAddress(dstBasePtr) && width * height <= 64;
-	if (srcBuffer && !dstBuffer && !readbackSmall) {
+	// A copy to RAM the size of a save icon (ICON0.PNG) is for the CPU too: Silent Hill: Origins shrinks
+	// the screen to it at 04170000 and compresses it to PNG, once when its save menu opens. The copy is
+	// on the heap, so only the source address is checked.
+	const bool saveIcon = !Memory::IsVRAMAddress(dstBasePtr) && (srcBasePtr & 0x041FFFFF) == 0x04170000 && bpp == 4 && width == 144 && height == 80;
+	if (srcBuffer && !dstBuffer && !readbackSmall && !saveIcon) {
 		// In here, we can't read from dstRect.
 		if (PSP_CoreParameter().compat.flags().BlockTransferAllowCreateFB ||
 			GetSkipGPUReadbackMode() == SkipGPUReadbackMode::COPY_TO_TEXTURE ||
@@ -3676,7 +3685,7 @@ bool GetOutputFramebuffer(Draw::DrawContext *draw, GPUDebugBuffer &buffer) {
 	if (fmt != Draw::DataFormat::B8G8R8A8_UNORM)
 		fmt = Draw::DataFormat::R8G8B8A8_UNORM;
 
-	bool flipY = g_Config.iGPUBackend == (int)GPUBackend::OPENGL;
+	bool flipY = GetGPUBackend() == GPUBackend::OPENGL;
 
 	buffer.Allocate(w, h, fmt == Draw::DataFormat::R8G8B8A8_UNORM ? GPU_DBG_FORMAT_8888 : GPU_DBG_FORMAT_8888_BGRA, flipY);
 	buffer.SetIsBackbuffer(true);

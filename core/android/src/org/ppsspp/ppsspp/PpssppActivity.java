@@ -173,6 +173,7 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 	private NativeSurfaceManager surfaceManager = null;
 	private static LocationHelper mLocationHelper;
 	private static InfraredHelper mInfraredHelper;
+	private static boolean mInfraredHelperFailed = false;
 	private static CameraHelper mCameraHelper;
 
 	private static final String[] permissionsForStorage = {
@@ -547,14 +548,6 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		if (mLocationHelper == null) {
 			mLocationHelper = new LocationHelper(getApplicationContext());
 		}
-		try {
-			if (mInfraredHelper == null) {
-				mInfraredHelper = new InfraredHelper(getApplicationContext());
-			}
-		} catch (Exception e) {
-			mInfraredHelper = null;
-			Log.i(TAG, "InfraredHelper exception: " + e);
-		}
 		if (mCameraHelper == null) {
 			mCameraHelper = new CameraHelper(getApplicationContext());
 		}
@@ -645,8 +638,11 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		}
 	}
 
-	private boolean useImmersive() {
-		String immersive = NativeApp.queryConfig("immersiveMode");
+	// The setting is per orientation. During a rotation the native side still has the old one (it follows
+	// the surface size), so say which one we mean.
+	private boolean useImmersive(int orientation) {
+		boolean portrait = orientation == Configuration.ORIENTATION_PORTRAIT;
+		String immersive = NativeApp.queryConfig(portrait ? "immersiveModePortrait" : "immersiveModeLandscape");
 		return immersive.equals("1");
 	}
 
@@ -676,8 +672,9 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		);
 
 		// We always hide the status bar in landscape.
-		statusBarsHidden = useImmersive() || orientation == Configuration.ORIENTATION_LANDSCAPE;
-		navigationBarsHidden = useImmersive();
+		final boolean immersive = useImmersive(orientation);
+		statusBarsHidden = immersive || orientation == Configuration.ORIENTATION_LANDSCAPE;
+		navigationBarsHidden = immersive;
 		if (statusBarsHidden) {
 			controller.hide(WindowInsetsCompat.Type.statusBars());
 		} else {
@@ -2122,6 +2119,16 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 			}
 			return true;
 		} else if (command.equals("infrared_command")) {
+			// Created on first use: asking the IR service about the emitter can hang, and only the
+			// games that use the IR port need it.
+			if (mInfraredHelper == null && !mInfraredHelperFailed) {
+				try {
+					mInfraredHelper = new InfraredHelper(getApplicationContext());
+				} catch (Exception e) {
+					mInfraredHelperFailed = true;
+					Log.i(TAG, "InfraredHelper exception: " + e);
+				}
+			}
 			if (mInfraredHelper == null) {
 				return false;
 			}
