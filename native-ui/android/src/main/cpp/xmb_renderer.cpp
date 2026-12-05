@@ -333,9 +333,15 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 	fallback_glyphs_.clear();
 	text_width_cache_.clear();
 	pic1_texture_ = 0;
+	pic1_prev_texture_ = 0;
 	pic0_texture_ = 0;
 	pic1_loaded_path_.clear();
+	pic1_prev_path_.clear();
+	pic1_prev_alpha_ = 0.0f;
+	pic1_alpha_ = 0.0f;
 	pic0_loaded_path_.clear();
+	icon_video_texture_ = {};
+	icon_video_active_game_ = -1;
 	white_texture_ = 0;
 	bound_texture_ = 0;
 	background_texture_ = 0;
@@ -3533,11 +3539,18 @@ void XmbRenderer::SetGames(const std::vector<GameInfo> &games) {
 	                                 ? games_[game_page_index_].pic0_path
 	                                 : std::string();
 	if (cur_pic1 != pic1_loaded_path_) {
-		if (!pic1_loaded_path_.empty()) {
-			EvictImageTexture(pic1_loaded_path_);
-			pic1_loaded_path_.clear();
+		if (!pic1_prev_path_.empty() && pic1_prev_path_ != cur_pic1) {
+			EvictImageTexture(pic1_prev_path_);
+			pic1_prev_path_.clear();
+			pic1_prev_texture_ = 0;
+			pic1_prev_alpha_ = 0.0f;
 		}
+		if (!pic1_loaded_path_.empty() && pic1_loaded_path_ != pic1_prev_path_) {
+			EvictImageTexture(pic1_loaded_path_);
+		}
+		pic1_loaded_path_.clear();
 		pic1_texture_ = 0;
+		pic1_alpha_ = 0.0f;
 	}
 	if (cur_pic0 != pic0_loaded_path_) {
 		if (!pic0_loaded_path_.empty()) {
@@ -3637,6 +3650,79 @@ void XmbRenderer::SetState(int category, int item) {
 	items_fade_t_ = 1.0f;
 }
 
+void XmbRenderer::UpdateIconVideoFrame(int game_index, const uint8_t *rgba, int width, int height) {
+	if (rgba == nullptr || width <= 0 || height <= 0) return;
+	const size_t size = (size_t)width * (size_t)height * 4u;
+	std::lock_guard<std::mutex> lock(icon_video_mutex_);
+	icon_video_pending_rgba_.assign(rgba, rgba + size);
+	icon_video_pending_game_ = game_index;
+	icon_video_pending_w_ = width;
+	icon_video_pending_h_ = height;
+	icon_video_dirty_ = true;
+	icon_video_clear_requested_ = false;
+}
+
+void XmbRenderer::ClearIconVideo() {
+	std::lock_guard<std::mutex> lock(icon_video_mutex_);
+	icon_video_pending_rgba_.clear();
+	icon_video_pending_game_ = -1;
+	icon_video_pending_w_ = 0;
+	icon_video_pending_h_ = 0;
+	icon_video_dirty_ = false;
+	icon_video_clear_requested_ = true;
+}
+
+void XmbRenderer::UploadPendingIconVideoFrame() {
+	std::vector<uint8_t> rgba;
+	int game_index = -1;
+	int width = 0;
+	int height = 0;
+	bool dirty = false;
+	bool clear_requested = false;
+	{
+		std::lock_guard<std::mutex> lock(icon_video_mutex_);
+		if (icon_video_clear_requested_) {
+			clear_requested = true;
+			icon_video_clear_requested_ = false;
+		} else if (icon_video_dirty_) {
+			dirty = true;
+			icon_video_dirty_ = false;
+			game_index = icon_video_pending_game_;
+			width = icon_video_pending_w_;
+			height = icon_video_pending_h_;
+			rgba.swap(icon_video_pending_rgba_);
+		}
+	}
+	if (clear_requested) {
+		icon_video_active_game_ = -1;
+		return;
+	}
+	if (!dirty || width <= 0 || height <= 0 || rgba.size() < (size_t)width * (size_t)height * 4u) {
+		return;
+	}
+	if (icon_video_texture_.id == 0) {
+		glGenTextures(1, &icon_video_texture_.id);
+		glBindTexture(GL_TEXTURE_2D, icon_video_texture_.id);
+		bound_texture_ = icon_video_texture_.id;
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	} else {
+		glBindTexture(GL_TEXTURE_2D, icon_video_texture_.id);
+		bound_texture_ = icon_video_texture_.id;
+	}
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	if (icon_video_texture_.width == width && icon_video_texture_.height == height) {
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+	} else {
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+		icon_video_texture_.width = width;
+		icon_video_texture_.height = height;
+	}
+	icon_video_active_game_ = game_index;
+}
+
 void XmbRenderer::DrawMemoryStickPage() {
 	const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	auto arrow = textures_.find("arrow_l");
@@ -3665,28 +3751,71 @@ void XmbRenderer::DrawMemoryStickPage() {
 	const auto &selected_game = games_[game_page_index_];
 	const bool scroll_settled = std::abs((float)game_page_index_ - game_scroll_) < 0.25f;
 
-	// 1. Fullscreen PIC1.PNG background with crossfade (deferred until scrolling settles)
-	if (selected_game.pic1_path != pic1_loaded_path_) {
-		if (!pic1_loaded_path_.empty()) {
-			EvictImageTexture(pic1_loaded_path_);
-			pic1_loaded_path_.clear();
-		}
-		pic1_texture_ = 0;
-		pic1_alpha_ = 0.0f;
-		if (scroll_settled) {
-			pic1_loaded_path_ = selected_game.pic1_path;
-			if (!selected_game.pic1_path.empty()) {
-				if (const Texture *t = TextureForPath(selected_game.pic1_path)) {
-					pic1_texture_ = t->id;
-				}
+	// 1. Fullscreen PIC1.PNG background with true crossfade (deferred until scrolling settles)
+	if (scroll_settled && selected_game.pic1_path != pic1_loaded_path_) {
+		if (pic1_texture_ != 0 && pic1_alpha_ > 0.01f &&
+		    (pic1_prev_texture_ == 0 || pic1_alpha_ >= 0.5f)) {
+			if (!pic1_prev_path_.empty() && pic1_prev_path_ != pic1_loaded_path_ &&
+			    pic1_prev_path_ != selected_game.pic1_path) {
+				EvictImageTexture(pic1_prev_path_);
 			}
+			pic1_prev_texture_ = pic1_texture_;
+			pic1_prev_path_ = pic1_loaded_path_;
+			pic1_prev_alpha_ = pic1_alpha_;
+		} else if (!pic1_loaded_path_.empty() && pic1_loaded_path_ != pic1_prev_path_ &&
+		           pic1_loaded_path_ != selected_game.pic1_path) {
+			EvictImageTexture(pic1_loaded_path_);
+		}
+
+		pic1_loaded_path_ = selected_game.pic1_path;
+		pic1_texture_ = 0;
+		if (!selected_game.pic1_path.empty()) {
+			if (selected_game.pic1_path == pic1_prev_path_ && pic1_prev_texture_ != 0) {
+				pic1_texture_ = pic1_prev_texture_;
+				pic1_alpha_ = pic1_prev_alpha_;
+				pic1_prev_texture_ = 0;
+				pic1_prev_path_.clear();
+				pic1_prev_alpha_ = 0.0f;
+			} else if (const Texture *t = TextureForPath(selected_game.pic1_path)) {
+				pic1_texture_ = t->id;
+				pic1_alpha_ = 0.0f;
+			}
+		} else {
+			pic1_alpha_ = 0.0f;
 		}
 	}
 	if (pic1_texture_ != 0) {
 		pic1_alpha_ = std::min(1.0f, pic1_alpha_ + last_dt_ / 0.22f);
+		if (pic1_prev_texture_ != 0) {
+			BindTexture(pic1_prev_texture_);
+			const float prev_color[4] = {1.0f, 1.0f, 1.0f, pic1_prev_alpha_};
+			DrawQuad(0.0f, 0.0f, screen_width_, kScreenHeight, prev_color);
+		}
 		BindTexture(pic1_texture_);
 		const float pic1_color[4] = {1.0f, 1.0f, 1.0f, pic1_alpha_};
 		DrawQuad(0.0f, 0.0f, screen_width_, kScreenHeight, pic1_color);
+		if (pic1_alpha_ >= 1.0f && pic1_prev_texture_ != 0) {
+			if (!pic1_prev_path_.empty() && pic1_prev_path_ != pic1_loaded_path_) {
+				EvictImageTexture(pic1_prev_path_);
+			}
+			pic1_prev_texture_ = 0;
+			pic1_prev_path_.clear();
+			pic1_prev_alpha_ = 0.0f;
+		}
+	} else if (pic1_prev_texture_ != 0) {
+		pic1_prev_alpha_ = std::max(0.0f, pic1_prev_alpha_ - last_dt_ / 0.22f);
+		if (pic1_prev_alpha_ > 0.001f) {
+			BindTexture(pic1_prev_texture_);
+			const float prev_color[4] = {1.0f, 1.0f, 1.0f, pic1_prev_alpha_};
+			DrawQuad(0.0f, 0.0f, screen_width_, kScreenHeight, prev_color);
+		} else {
+			if (!pic1_prev_path_.empty()) {
+				EvictImageTexture(pic1_prev_path_);
+			}
+			pic1_prev_texture_ = 0;
+			pic1_prev_path_.clear();
+			pic1_prev_alpha_ = 0.0f;
+		}
 	}
 
 	// 2. PIC0.PNG logo banner (and title when no PIC0 banner)
@@ -3722,6 +3851,7 @@ void XmbRenderer::DrawMemoryStickPage() {
 	}
 
 	// 3. Vertical list of games
+	UploadPendingIconVideoFrame();
 	for (int i = 0; i < (int)games_.size(); ++i) {
 		const float offset = (float)i - game_scroll_;
 		const float y = 136.0f + offset * 75.5f;
@@ -3736,7 +3866,14 @@ void XmbRenderer::DrawMemoryStickPage() {
 				const float glow_color[4] = {1.0f, 1.0f, 1.0f, 0.70f * t};
 				DrawTexture(glow->second, 92.0f, y, 0.88f, glow_color);
 			}
-			DrawGameIcon(games_[i], 92.0f, y, 144.0f, 80.0f, white);
+			if (i == game_page_index_ && icon_video_active_game_ == i && icon_video_texture_.id != 0 &&
+			    icon_video_texture_.width > 0 && icon_video_texture_.height > 0) {
+				const float scale = std::min(144.0f / (float)icon_video_texture_.width,
+				                             80.0f / (float)icon_video_texture_.height);
+				DrawTexture(icon_video_texture_, 92.0f, y, scale, white);
+			} else {
+				DrawGameIcon(games_[i], 92.0f, y, 144.0f, 80.0f, white);
+			}
 		} else {
 			const float alpha = std::max(0.18f, 0.68f - (dist - 1.0f) * 0.22f);
 			const float icon_color[4] = {1.0f, 1.0f, 1.0f, alpha};
@@ -4224,8 +4361,12 @@ void XmbRenderer::Draw() {
 void XmbRenderer::Shutdown() {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	pic1_texture_ = 0;
+	pic1_prev_texture_ = 0;
 	pic0_texture_ = 0;
 	pic1_loaded_path_.clear();
+	pic1_prev_path_.clear();
+	pic1_prev_alpha_ = 0.0f;
+	pic1_alpha_ = 0.0f;
 	pic0_loaded_path_.clear();
 	bound_texture_ = 0;
 	text_width_cache_.clear();
@@ -4233,6 +4374,11 @@ void XmbRenderer::Shutdown() {
 		glDeleteTextures(1, &white_texture_);
 		white_texture_ = 0;
 	}
+	if (icon_video_texture_.id) {
+		glDeleteTextures(1, &icon_video_texture_.id);
+		icon_video_texture_ = {};
+	}
+	icon_video_active_game_ = -1;
 	if (background_texture_) {
 		glDeleteTextures(1, &background_texture_);
 		background_texture_ = 0;

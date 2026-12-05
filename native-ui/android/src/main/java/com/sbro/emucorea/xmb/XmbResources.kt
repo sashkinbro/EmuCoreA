@@ -50,18 +50,21 @@ object XmbResources {
     private var cached: Installed? = null
 
     /** The installed tree, or null when the user has not installed a firmware yet. */
-    fun installed(context: Context): Installed? = synchronized(this) {
+    fun installed(context: Context): Installed? {
         cached?.takeIf { it.directory.isDirectory }?.let { return it }
-        val root = root(context)
-        val current = File(root, "current")
-        val id = runCatching { current.readText().trim() }.getOrNull()
-        val found = id?.takeIf { ID_NAME.matches(it) }?.let { readComplete(File(root, it)) }
-        // First lookup in this process: nothing can be using an older tree any more, so
-        // drop it (one kept by a background upgrade, or the pack older builds installed
-        // from the APK).
-        cleanObsolete(root, keep = found?.id)
-        cached = found
-        found
+        return synchronized(this) {
+            cached?.takeIf { it.directory.isDirectory }?.let { return@synchronized it }
+            val root = root(context)
+            val current = File(root, "current")
+            val id = runCatching { current.readText().trim() }.getOrNull()
+            val found = id?.takeIf { ID_NAME.matches(it) }?.let { readComplete(File(root, it)) }
+            // First lookup in this process: nothing can be using an older tree any more, so
+            // drop it (one kept by a background upgrade, or the pack older builds installed
+            // from the APK).
+            cleanObsolete(root, keep = found?.id)
+            cached = found
+            found
+        }
     }
 
     fun isInstalled(context: Context): Boolean = installed(context) != null
@@ -76,7 +79,12 @@ object XmbResources {
      * With [keepPrevious] (a background upgrade while the XMB may be open) the
      * tree in use stays on disk; it is removed on the next process start.
      */
-    fun install(context: Context, flash0: File, keepPrevious: Boolean = false): Installed = synchronized(this) {
+    fun install(
+        context: Context,
+        flash0: File,
+        keepPrevious: Boolean = false,
+        fallbackFirmware: String = "",
+    ): Installed = synchronized(this) {
         require(File(flash0, "vsh/resource").isDirectory) {
             "no vsh/resource under ${flash0.absolutePath}"
         }
@@ -105,8 +113,11 @@ object XmbResources {
                     throw IllegalStateException("extractor wrote no manifest")
                 }
                 val manifestText = manifest.readText()
-                val firmware = FIRMWARE_FIELD.find(manifestText)?.groupValues?.get(1)
-                    ?.substringBefore(':')?.trim().orEmpty().ifEmpty { "unknown" }
+                val manifestFirmware = FIRMWARE_FIELD.find(manifestText)?.groupValues?.get(1)
+                    ?.substringBefore(':')?.trim().orEmpty()
+                val firmware = manifestFirmware
+                    .takeIf { it.isNotEmpty() && !it.equals("unknown", ignoreCase = true) }
+                    ?: fallbackFirmware.trim().ifEmpty { "unknown" }
                 val versionNumber = versionToInt(firmware)
                 if (versionNumber in 1 until MIN_FIRMWARE) {
                     staging.deleteRecursively()

@@ -51,6 +51,7 @@ import com.sbro.emucorea.data.SaveStateEntryInfo
 import com.sbro.emucorea.data.SaveStateRepository
 import com.sbro.emucorea.xmb.XmbAudio
 import com.sbro.emucorea.xmb.XmbHost
+import com.sbro.emucorea.xmb.XmbIconVideoPlayer
 import com.sbro.emucorea.xmb.XmbNative
 import com.sbro.emucorea.xmb.XmbResources
 import com.sbro.emucorea.xmb.XmbSurfaceRenderer
@@ -77,6 +78,7 @@ data class GameAssets(
     val pic1Path: String,
     val pic0Path: String,
     val wavPath: String,
+    val icon1Path: String = "",
     val serial: String,
     val version: String,
     val sysVersion: String,
@@ -463,11 +465,15 @@ fun XmbScreen(
 ) {
     val context = LocalContext.current
     var resourcesReady by remember { mutableStateOf(XmbResources.isInstalled(context)) }
+    var installedThisSession by remember { mutableStateOf(false) }
     if (!resourcesReady) {
         XmbFirmwareSetup(
             games = games,
             isLoadingGames = isLoadingGames,
-            onInstalled = { resourcesReady = true },
+            onInstalled = {
+                installedThisSession = true
+                resourcesReady = true
+            },
             onExit = onExitXmb,
             modifier = modifier,
         )
@@ -475,8 +481,8 @@ fun XmbScreen(
     }
     // Resources from a firmware other than 6.60/6.61: once the library is known, quietly look
     // for a better updater and rebuild from it; the new tree is used the next time the mode opens.
-    LaunchedEffect(isLoadingGames) {
-        if (!isLoadingGames && games.isNotEmpty()) {
+    LaunchedEffect(isLoadingGames, installedThisSession) {
+        if (!installedThisSession && !isLoadingGames && games.isNotEmpty()) {
             withContext(Dispatchers.IO) { XmbFirmwareInstaller.upgradeIfBetter(context, games) }
         }
     }
@@ -895,6 +901,7 @@ private fun XmbScene(
 
     DisposableEffect(surface, lifecycleOwner) {
         var bgmJob: Job? = null
+        var iconVideoJob: Job? = null
 
         applyAudioAndHostSettings(
             keyTone = preferences.getBoolean("key_tone", true),
@@ -931,15 +938,64 @@ private fun XmbScene(
                 saveState()
                 XmbAssetCache.returnedFromGame = true
                 bgmJob?.cancel()
+                iconVideoJob?.cancel()
                 XmbAudio.stopBgm()
+                XmbIconVideoPlayer.stop()
                 currentSelection.value(index)
             }
         }
 
         XmbHost.setFocusListener { index ->
             bgmJob?.cancel()
+            iconVideoJob?.cancel()
+            XmbIconVideoPlayer.stop()
             val assets = currentAssets.value
             val gamesSnapshot = currentGames.value
+            if (index in gamesSnapshot.indices) {
+                // Settle delay before starting the ICON1.PMF animated icon preview
+                iconVideoJob = coroutineScope.launch {
+                    delay(350)
+                    val game = gamesSnapshot[index]
+                    val cacheKey = XmbAssetCache.keyFor(game)
+                    var pmf = currentAssets.value.getOrNull(index)?.icon1Path.orEmpty()
+                    if (pmf.isEmpty()) {
+                        pmf = XmbAssetCache.games[cacheKey]?.icon1Path.orEmpty()
+                    }
+                    if (pmf.isEmpty()) {
+                        val cached = withContext(Dispatchers.IO) {
+                            PspGameMetadataReader.findCachedIcon1(
+                                context,
+                                game.path,
+                                game.fileSize,
+                                game.lastModified,
+                            )
+                        }
+                        pmf = when {
+                            cached == null -> withContext(Dispatchers.IO) {
+                                runCatching {
+                                    PspGameMetadataReader.extractIcon1(
+                                        context,
+                                        game.path,
+                                        game.fileSize,
+                                        game.lastModified,
+                                    )
+                                }.getOrNull().orEmpty()
+                            }
+                            else -> cached
+                        }
+                        if (pmf.isNotEmpty()) {
+                            XmbAssetCache.games[cacheKey]?.let { existing ->
+                                XmbAssetCache.games[cacheKey] = existing.copy(icon1Path = pmf)
+                            }
+                        }
+                    }
+                    if (pmf.isNotEmpty()) {
+                        XmbIconVideoPlayer.play(index, pmf)
+                    } else {
+                        XmbIconVideoPlayer.stop()
+                    }
+                }
+            }
             if (XmbAudio.bgmEnabled && index in assets.indices) {
                 // Settle delay before starting the SND0 music preview
                 bgmJob = coroutineScope.launch {
@@ -980,7 +1036,9 @@ private fun XmbScene(
                 saveState()
                 XmbAssetCache.returnedFromGame = true
                 bgmJob?.cancel()
+                iconVideoJob?.cancel()
                 XmbAudio.stopBgm()
+                XmbIconVideoPlayer.stop()
                 currentSaveSelection.value?.invoke(entry.gamePath, entry.slot)
             }
         }
@@ -1057,7 +1115,9 @@ private fun XmbScene(
         XmbHost.setExitListener {
             saveState()
             bgmJob?.cancel()
+            iconVideoJob?.cancel()
             XmbAudio.stopBgm()
+            XmbIconVideoPlayer.stop()
             mainActivity?.clearOrientationOverrideDeferred(orientationToken)
             currentExit.value()
         }
@@ -1086,7 +1146,9 @@ private fun XmbScene(
                 Lifecycle.Event.ON_PAUSE -> {
                     saveState()
                     bgmJob?.cancel()
+                    iconVideoJob?.cancel()
                     XmbAudio.stopBgm()
+                    XmbIconVideoPlayer.stop()
                     surface.onPause()
                 }
                 else -> Unit
@@ -1097,7 +1159,9 @@ private fun XmbScene(
         onDispose {
             saveState()
             bgmJob?.cancel()
+            iconVideoJob?.cancel()
             XmbAudio.stopBgm()
+            XmbIconVideoPlayer.stop()
             runCatching { context.unregisterReceiver(batteryReceiver) }
             runCatching { context.unregisterReceiver(statusReceiver) }
             lifecycleOwner.lifecycle.removeObserver(observer)

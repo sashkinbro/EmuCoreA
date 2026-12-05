@@ -592,6 +592,29 @@ Java_com_sbro_emucorea_xmb_XmbNative_nativeTouchSwipe(JNIEnv *, jclass, jint dir
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_sbro_emucorea_xmb_XmbNative_nativeUpdateIconVideoFrame(
+	JNIEnv *env, jclass, jint game_index, jbyteArray rgba, jint width, jint height
+) {
+	if (rgba == nullptr || width <= 0 || height <= 0) return;
+	const jsize expected = width * height * 4;
+	if (env->GetArrayLength(rgba) < expected) return;
+	jbyte *bytes = env->GetByteArrayElements(rgba, nullptr);
+	if (bytes != nullptr) {
+		g_renderer.UpdateIconVideoFrame(
+			(int)game_index,
+			reinterpret_cast<const uint8_t *>(bytes),
+			(int)width,
+			(int)height);
+		env->ReleaseByteArrayElements(rgba, bytes, JNI_ABORT);
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_sbro_emucorea_xmb_XmbNative_nativeClearIconVideo(JNIEnv *, jclass) {
+	g_renderer.ClearIconVideo();
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_sbro_emucorea_xmb_XmbNative_nativeShutdown(JNIEnv *, jclass) {
 	g_renderer.Shutdown();
 }

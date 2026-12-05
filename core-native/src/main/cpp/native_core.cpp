@@ -3463,7 +3463,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeGetRuntimeError(JNIEnv *env, jcla
 JNIEXPORT jbyteArray JNICALL
 Java_com_sbro_emucorea_core_NativePpsspp_nativeReadGameAsset(
     JNIEnv *env, jclass, jstring value, jint fd, jint asset) {
-    if (value == nullptr || (asset != 0 && asset != 1)) return nullptr;
+    if (value == nullptr || asset < 0 || asset > 5) return nullptr;
     const std::string path = ToString(env, value);
     std::unique_ptr<FileLoader> base(fd >= 0 ? static_cast<FileLoader *>(new FdFileLoader(fd, path))
                                              : ConstructFileLoader(Path(path)));
@@ -3477,19 +3477,31 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeReadGameAsset(
     std::vector<u8> data;
     if (fileType == IdentifiedFileType::PSP_PBP) {
         PBPReader pbp(loader.get());
-        if (asset == 0) {
-            pbp.GetSubFile(PBP_PARAM_SFO, &data);
-        } else {
-            pbp.GetSubFile(PBP_ICON0_PNG, &data);
-        }
+        static constexpr PBPSubFile kPbpAssets[6] = {
+            PBP_PARAM_SFO,
+            PBP_ICON0_PNG,
+            PBP_ICON1_PMF,
+            PBP_PIC0_PNG,
+            PBP_PIC1_PNG,
+            PBP_SND0_AT3,
+        };
+        pbp.GetSubFile(kPbpAssets[asset], &data);
     } else if (fileType == IdentifiedFileType::PSP_ISO || fileType == IdentifiedFileType::PSP_ISO_NP) {
         std::shared_ptr<BlockDevice> blockDev(ConstructBlockDevice(loader.get(), &errorString));
         if (!blockDev) return nullptr;
         SequentialHandleAllocator handles;
         ISOFileSystem umd(&handles, blockDev);
-        const std::string name = asset == 0 ? "/PSP_GAME/PARAM.SFO" : "/PSP_GAME/ICON0.PNG";
+        static constexpr const char *kIsoAssets[6] = {
+            "/PSP_GAME/PARAM.SFO",
+            "/PSP_GAME/ICON0.PNG",
+            "/PSP_GAME/ICON1.PMF",
+            "/PSP_GAME/PIC0.PNG",
+            "/PSP_GAME/PIC1.PNG",
+            "/PSP_GAME/SND0.AT3",
+        };
+        const std::string name = kIsoAssets[asset];
         PSPFileInfo info = umd.GetFileInfo(name);
-        if (!info.exists || info.size <= 0 || info.size > 8 * 1024 * 1024) return nullptr;
+        if (!info.exists || info.size <= 0 || info.size > 16 * 1024 * 1024) return nullptr;
         int handle = umd.OpenFile(name, FILEACCESS_READ);
         if (handle < 0) return nullptr;
         data.resize(static_cast<size_t>(info.size));

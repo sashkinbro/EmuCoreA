@@ -275,6 +275,50 @@ object PspGameMetadataReader {
         }
     }.getOrNull()
 
+    fun findCachedIcon1(
+        context: Context,
+        path: String,
+        knownSize: Long = -1L,
+        knownModified: Long = -1L,
+    ): String? = runCatching {
+        val directory = com.sbro.emucorea.data.CoverStorage.embeddedAssetDirectory(context)
+        val hash = assetHash(context, path, knownSize, knownModified)
+        val target = File(directory, "${hash}_icon1.pmf")
+        if (target.isFile && target.length() >= 0x800L) return@runCatching target.absolutePath
+        val noneMarker = File(directory, "${hash}_icon1.none")
+        if (noneMarker.isFile) return@runCatching ""
+        null
+    }.getOrNull()
+
+    fun extractIcon1(
+        context: Context,
+        path: String,
+        knownSize: Long = -1L,
+        knownModified: Long = -1L,
+    ): String? = runCatching {
+        val directory = com.sbro.emucorea.data.CoverStorage.embeddedAssetDirectory(context).apply { mkdirs() }
+        val hash = assetHash(context, path, knownSize, knownModified)
+        val target = File(directory, "${hash}_icon1.pmf")
+        if (target.isFile && target.length() >= 0x800L) return@runCatching target.absolutePath
+        val noneMarker = File(directory, "${hash}_icon1.none")
+        if (noneMarker.isFile) return@runCatching null
+        val bytes = readAsset(context, path, PSP_ASSET_ICON1)
+        if (bytes == null || bytes.size < 0x800 ||
+            !bytes.copyOfRange(0, 4).contentEquals("PSMF".toByteArray(Charsets.US_ASCII))
+        ) {
+            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            return@runCatching null
+        }
+        val temporary = File.createTempFile("${hash}_icon1", ".tmp", directory)
+        try {
+            temporary.writeBytes(bytes)
+            if (!temporary.renameTo(target)) temporary.copyTo(target, overwrite = true)
+            target.takeIf { it.isFile && it.length() >= 0x800L }?.absolutePath
+        } finally {
+            temporary.delete()
+        }
+    }.getOrNull()
+
     private fun readAsset(context: Context, path: String, asset: Int): ByteArray? =
         readAssetThroughCore(context, path, asset) ?: readAssetInProcess(context, path, asset)
 

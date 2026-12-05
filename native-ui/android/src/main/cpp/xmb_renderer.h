@@ -118,6 +118,8 @@ public:
 	void SetState(int category, int item);
 	void SetExitDialog(bool active);
 	bool IsExitDialogActive() const { return exit_dialog_active_; }
+	void UpdateIconVideoFrame(int game_index, const uint8_t *rgba, int width, int height);
+	void ClearIconVideo();
 	void Shutdown();
 
 private:
@@ -214,6 +216,7 @@ private:
 	void DrawNoticeDialog();
 	void DrawItemColumn(const std::vector<Item> &list, int selected, float scroll, float global_alpha);
 	void DrawGameIcon(const GameInfo &game, float center_x, float center_y, float width, float height, const float color[4]);
+	void UploadPendingIconVideoFrame();
 	void DrawDialogFrame(float box_x, float box_y, float box_w, float box_h);
 	void DrawDialogHints(float box_x, float box_y, float box_w, float box_h, bool show_enter);
 	void DrawYesNoDialog(const std::string &line1, const std::string &line2, int selected);
@@ -322,6 +325,9 @@ private:
 	float save_scroll_ = 0.0f;
 	GLuint pic1_texture_ = 0;
 	std::string pic1_loaded_path_;
+	GLuint pic1_prev_texture_ = 0;
+	std::string pic1_prev_path_;
+	float pic1_prev_alpha_ = 0.0f;
 	GLuint pic0_texture_ = 0;
 	std::string pic0_loaded_path_;
 	float pic1_alpha_ = 0.0f;
@@ -356,6 +362,15 @@ private:
 	float item_t_ = 1.0f;
 	std::chrono::steady_clock::time_point last_draw_ = std::chrono::steady_clock::now();
 	std::recursive_mutex mutex_;
+	std::mutex icon_video_mutex_;
+	int icon_video_pending_game_ = -1;
+	int icon_video_pending_w_ = 0;
+	int icon_video_pending_h_ = 0;
+	std::vector<uint8_t> icon_video_pending_rgba_;
+	bool icon_video_dirty_ = false;
+	bool icon_video_clear_requested_ = false;
+	Texture icon_video_texture_{};
+	int icon_video_active_game_ = -1;
 };
 
 }  // namespace xmb

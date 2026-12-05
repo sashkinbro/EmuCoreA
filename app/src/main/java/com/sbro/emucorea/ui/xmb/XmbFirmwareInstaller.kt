@@ -128,7 +128,12 @@ object XmbFirmwareInstaller {
                 check(error.isEmpty()) { error }
                 val flash0 = findFlash0(work) ?: error("the updater holds no XMB resources")
                 onProgress(90)
-                val installed = XmbResources.install(context, flash0, keepPrevious = upgrade)
+                val installed = XmbResources.install(
+                    context,
+                    flash0,
+                    keepPrevious = upgrade,
+                    fallbackFirmware = source.version,
+                )
                 onProgress(100)
                 Log.i(TAG, "XMB resources built from ${source.version} (${installed.files} files)")
                 installed

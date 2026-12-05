@@ -102,6 +102,10 @@ object XmbNative {
 
     external fun nativeKey(key: Int)
 
+    external fun nativeUpdateIconVideoFrame(gameIndex: Int, rgba: ByteArray, width: Int, height: Int)
+
+    external fun nativeClearIconVideo()
+
     external fun nativeDecodeAt3(at3Path: String, wavPath: String): Boolean
 
     external fun nativeDecodeAt3Bytes(at3Bytes: ByteArray, wavPath: String): Boolean
