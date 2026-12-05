@@ -6,7 +6,9 @@ package com.sbro.emucorea.xmb
 import android.media.Image
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.os.Build
 import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -249,7 +251,7 @@ object XmbIconVideoPlayer {
                     MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
                 )
             }
-            codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            codec = createAvcDecoder(DEFAULT_WIDTH, DEFAULT_HEIGHT)
             codec.configure(format, null, null, 0)
             codec.start()
 
@@ -403,6 +405,29 @@ object XmbIconVideoPlayer {
                 outRgba[dst++] = 0xFF.toByte()
             }
         }
+    }
+
+    private fun createAvcDecoder(width: Int, height: Int): MediaCodec {
+        val candidates = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { info ->
+            !info.isEncoder && info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, ignoreCase = true) }
+        }
+        val softwareFirst = candidates.sortedBy { info ->
+            val isSoft = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                info.isSoftwareOnly
+            } else {
+                info.name.startsWith("c2.android.", ignoreCase = true) ||
+                    info.name.startsWith("OMX.google.", ignoreCase = true)
+            }
+            if (isSoft) 0 else 1
+        }
+        for (info in softwareFirst) {
+            val caps = runCatching { info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC) }.getOrNull()
+            val supported = caps?.videoCapabilities?.isSizeSupported(width, height) ?: true
+            if (supported) {
+                runCatching { return MediaCodec.createByCodecName(info.name) }
+            }
+        }
+        return MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     }
 
     private fun readU16BE(bytes: ByteArray, offset: Int): Int =

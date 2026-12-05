@@ -793,6 +793,22 @@ private fun XmbScene(
             isFocusableInTouchMode = true
             defaultFocusHighlightEnabled = false
             requestFocus()
+            addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: android.view.View) {
+                    // Compose AndroidView can attach a SurfaceView during a single-frame
+                    // transition (e.g. XmbFirmwareSetup -> XmbScene) after ViewTreeObserver's
+                    // onPreDraw has already run. Without another scheduled traversal, SurfaceView
+                    // never calls updateSurface() / surfaceCreated(). Posting requestLayout()
+                    // guarantees a follow-up traversal on the next frame.
+                    v.post {
+                        if (v.isAttachedToWindow) {
+                            v.requestLayout()
+                            v.invalidate()
+                        }
+                    }
+                }
+                override fun onViewDetachedFromWindow(v: android.view.View) = Unit
+            })
             setOnKeyListener { _, _, event -> XmbHost.handleKeyEvent(event) }
             setOnTouchListener { v, event ->
                 if (!preferences.getBoolean("touch_controls_enabled", true)) {
