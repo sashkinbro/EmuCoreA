@@ -151,14 +151,13 @@ static void LaunchFile(ScreenManager *screenManager, Screen *currentScreen, cons
 		case IdentifiedFileType::PSP_PBP:
 		case IdentifiedFileType::PSP_PBP_DIRECTORY:
 		{
-			// Check if it's an update file. If so, we'll offer to install it directly,
-			// instead of running it (which currently will not work).
+			// A firmware updater can't be run (CPU_Init refuses it), only installed.
 			waitForParamSFO();
 			if (info->id == "MSTKUPDATE") {
 				std::string title = info->GetTitle();  // includes the version.
 				// The unpacker wants the PBP itself, not the folder it happens to sit in.
 				const Path pbpPath = info->fileType == IdentifiedFileType::PSP_PBP ? path : path / "EBOOT.PBP";
-				screenManager->push(new InstallUpdateScreen(pbpPath, title, true));
+				screenManager->push(new InstallUpdateScreen(pbpPath, title));
 				return;
 			}
 			break;
@@ -547,7 +546,7 @@ void MainScreen::CreateViews() {
 
 		LinearLayout *buttonGroup = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT, 1.0f, UI::Gravity::G_VCENTER));
 
-		buttonGroup->SetPadding(Margins(0, 0, 0, 12));
+		// buttonGroup->SetPadding(Margins(0, 0, 0, 12));
 
 		CreateMainButtons(buttonGroup, vertical);
 		header->Add(buttonGroup);

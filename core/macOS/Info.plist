@@ -59,6 +59,10 @@
 	<string></string>
 	<key>CFBundleIconFile</key>
 	<string>ppsspp.icns</string>
+	<!-- Only exempt encryption: HTTPS goes through the OS (NSURLSession). Saves answering the export
+	     compliance question in App Store Connect for every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleIdentifier</key>
 	<string>org.ppsspp.ppsspp</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -137,6 +141,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
 	<key>NSCameraUsageDescription</key>
 	<string>PPSSPP needs camera access to emulate the PSP camera for games that rely on it (for example, Invizimals).</string>
 	<key>NSMicrophoneUsageDescription</key>

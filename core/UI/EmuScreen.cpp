@@ -120,6 +120,18 @@ public:
 	}
 };
 
+// Touch only: a controller's input is the game's, even while it's shown on a TV. Outlined, since the item
+// background doesn't show on the black screen it's on.
+class TouchOnlyButton : public UI::Button {
+public:
+	using UI::Button::Button;
+	bool CanBeFocused() const override { return false; }
+	void Draw(UIContext &dc) override {
+		UI::Button::Draw(dc);
+		dc.Draw()->DrawRoundRect(bounds_, dc.GetTheme().choiceRoundRadius * 0.5f, 0xFF808080, RoundRectStyle::OutlineThin, roundCorners_);
+	}
+};
+
 // Handles control rotation due to internal screen rotation.
 void EmuScreen::UpdatePSPButtons(uint32_t bitsToSet, uint32_t bitsToClear) {
 	if (!IsOnTop()) {
@@ -348,6 +360,7 @@ void EmuScreen::ProcessGameBoot(const Path &filename) {
 	coreParam.vshmainArgs = vshmainArgs_;
 	coreParam.mountRoot = g_Config.mountRoot;
 	coreParam.startBreak = !g_Config.bAutoRun;
+	coreParam.updateRecent = !g_emuScreenAutomation.noRecent;
 	coreParam.headLess = false;
 
 	if (g_Config.iInternalResolution == 0) {
@@ -416,9 +429,13 @@ void EmuScreen::bootComplete() {
 	System_Notify(SystemNotification::DISASSEMBLY);
 
 	NOTICE_LOG(Log::Boot, "Booted %s...", PSP_CoreParameter().fileToStart.c_str());
+	bool stateLoadStarted = false;
 	if (!Achievements::HardcoreModeActive() && !bootIsReset_) {
 		// Don't auto-load savestates in hardcore mode.
-		AutoLoadSaveState();
+		stateLoadStarted = AutoLoadSaveState();
+	}
+	if (!stateLoadStarted) {
+		SetAutomationReady();
 	}
 
 #ifndef MOBILE_DEVICE
@@ -1368,6 +1385,27 @@ void EmuScreen::CreateViews() {
 	cardboardDisableButton_->SetVisibility(V_GONE);
 	cardboardDisableButton_->SetScale(0.65f);  // make it smaller - this button can be in the way otherwise.
 
+	// Under "Playing on TV" (drawGameOnOutputMessage), for anyone who didn't expect the game to move there.
+	auto gr = GetI18NCategory(I18NCat::GRAPHICS);
+	auto ms = GetI18NCategory(I18NCat::MAINSETTINGS);
+	LinearLayout *playHere = root_->Add(new LinearLayout(ORIENT_VERTICAL, new AnchorLayoutParams(bounds.w - 40.0f, WRAP_CONTENT, bounds.centerX(), bounds.centerY() + 40.0f, NONE, NONE, Centering::Horizontal)));
+	playHere->SetSpacing(10.0f);
+	// In a row of its own, so it's as wide as its text (a vertical layout makes it as wide as itself).
+	LinearLayout *playHereRow = playHere->Add(new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT)));
+	playHereRow->SetContentGravity(Gravity::G_HCENTER);
+	Button *playHereButton = playHereRow->Add(new TouchOnlyButton(di->T("Play on this screen"), new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)));
+	playHereButton->SetRoundCorners();
+	playHereButton->OnClick.Add([](UI::EventParams &) {
+		g_Config.iExternalDisplay = (int)ExternalDisplayMode::MIRROR;
+		g_Config.Save("EmuScreen::PlayOnThisScreen");
+		System_Notify(SystemNotification::EXTERNAL_DISPLAY_CHANGED);
+	});
+	TextView *playHereHint = playHere->Add(new TextView(ApplySafeSubstitutions(di->T("PlayOnThisScreenHint", "You can change this back in %1 settings, under %2."), ms->T("Graphics"), gr->T("External display")),
+		ALIGN_HCENTER | FLAG_WRAP_TEXT, true, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT)));
+	playHereHint->SetTextColor(0xFF808080);
+	playHereView_ = playHere;
+	playHereView_->SetVisibility(V_GONE);
+
 	chatButton_ = nullptr;
 	chatMenu_ = nullptr;
 	if (g_Config.bEnableNetworkChat) {
@@ -1556,6 +1594,7 @@ void EmuScreen::update() {
 	saveStateSpinner_->SetVisibility(showSaveStateSpinner ? V_VISIBLE : V_GONE);
 
 	resumeButton_->SetVisibility(coreState == CoreState::CORE_RUNTIME_ERROR && Memory::MemFault_MayBeResumable() ? V_VISIBLE : V_GONE);
+	playHereView_->SetVisibility(gameOnOutput_ ? V_VISIBLE : V_GONE);
 	resetButton_->SetVisibility(coreState == CoreState::CORE_RUNTIME_ERROR ? V_VISIBLE : V_GONE);
 	backButton_->SetVisibility(coreState == CoreState::CORE_RUNTIME_ERROR ? V_VISIBLE : V_GONE);
 
@@ -1619,6 +1658,13 @@ void EmuScreen::update() {
 	}
 
 	if (g_controlMapper.PollPauseTrigger()) {
+		pauseTrigger_ = true;
+	}
+
+	// --pause-screen-after
+	if (g_emuScreenAutomation.pauseScreenAfter >= 0.0 && g_emuScreenAutomation.readyTime != 0.0 && g_emuScreenAutomation.screenshotClockStart == 0.0 &&
+		time_now_d() - g_emuScreenAutomation.readyTime >= g_emuScreenAutomation.pauseScreenAfter && screenManager()->topScreen() == this) {
+		g_emuScreenAutomation.screenshotClockStart = time_now_d();
 		pauseTrigger_ = true;
 	}
 
@@ -1724,7 +1770,8 @@ void EmuScreen::drawGameOnOutputMessage() {
 	auto di = GetI18NCategory(I18NCat::DIALOG);
 	const Bounds &bounds = dc.GetBounds();
 	dc.Begin();
-	dc.DrawText(dc.GetTheme().uiFont, di->T("Playing on TV"), bounds.centerX(), bounds.centerY(), 0xFF505050, ALIGN_CENTER);
+	// The same grey as the hint under "Play on this screen".
+	dc.DrawText(dc.GetTheme().uiFont, di->T("Playing on TV"), bounds.centerX(), bounds.centerY(), 0xFF808080, ALIGN_CENTER);
 	dc.Flush();
 }
 
@@ -2109,6 +2156,9 @@ bool EmuScreen::hasVisibleUI() {
 		return true;
 	if (imposeHome_->IsVisible())
 		return true;
+	// "Play on this screen".
+	if (gameOnOutput_)
+		return true;
 	// Regular but uncommon UI.
 	if (saveStatePreview_->GetVisibility() != UI::V_GONE || loadingSpinner_->GetVisibility() == UI::V_VISIBLE || saveStateSpinner_->GetVisibility() == UI::V_VISIBLE)
 		return true;
@@ -2203,19 +2253,34 @@ void EmuScreen::renderUI() {
 	ctx->Flush();
 }
 
-void EmuScreen::AutoLoadSaveState() {
-	if (autoLoadFailed_) {
+void EmuScreen::SetAutomationReady() {
+	if (g_emuScreenAutomation.readyTime != 0.0) {
 		return;
+	}
+	g_emuScreenAutomation.readyTime = time_now_d();
+	if (g_emuScreenAutomation.pauseScreenAfter < 0.0) {
+		g_emuScreenAutomation.screenshotClockStart = g_emuScreenAutomation.readyTime;
+	}
+}
+
+bool EmuScreen::AutoLoadSaveState() {
+	if (autoLoadFailed_) {
+		return false;
 	}
 
 	int autoSlot = -1;
 
 	std::string gamePrefix = SaveState::GetGamePrefix(g_paramSFO);
 
+	int autoLoadMode = g_Config.iAutoLoadSaveState;
+	if (g_emuScreenAutomation.loadNewestState) {
+		autoLoadMode = (int)AutoLoadSaveState::NEWEST;
+	}
+
 	//check if save state has save, if so, load
-	switch (g_Config.iAutoLoadSaveState) {
+	switch (autoLoadMode) {
 	case (int)AutoLoadSaveState::OFF: // "AutoLoad Off"
-		return;
+		return false;
 	case (int)AutoLoadSaveState::OLDEST: // "Oldest Save"
 		autoSlot = SaveState::GetOldestSlot(gamePrefix);
 		break;
@@ -2227,24 +2292,40 @@ void EmuScreen::AutoLoadSaveState() {
 		break;
 	}
 
-	if (g_Config.iAutoLoadSaveState && autoSlot != -1) {
+	if (autoLoadMode && autoSlot != -1) {
 		SaveState::LoadSlot(gamePrefix, autoSlot, [this, autoSlot](SaveState::Status status, std::string_view message, std::string_view metadata) {
-			ShowMessageAfterSaveStateAction(status, message, metadata);
-			auto sy = GetI18NCategory(I18NCat::SYSTEM);
+			SetAutomationReady();
 			if (status == SaveState::Status::FAILURE) {
 				autoLoadFailed_ = true;
-			} else {
+			}
+			if (g_emuScreenAutomation.loadNewestState) {
+				// Taking screenshots: keep the messages out of them.
+				if (status == SaveState::Status::FAILURE) {
+					ERROR_LOG(Log::SaveState, "--load-newest-state: Failed to load slot %d: %.*s", autoSlot, STR_VIEW(message));
+				}
+				return;
+			}
+			ShowMessageAfterSaveStateAction(status, message, metadata);
+			if (status != SaveState::Status::FAILURE) {
+				auto sy = GetI18NCategory(I18NCat::SYSTEM);
 				std::string msg = std::string(sy->T("Auto load savestate")) + ": " + StringFromFormat("%d", autoSlot);
 				g_OSD.Show(OSDType::MESSAGE_SUCCESS, msg, 2.0f, "autoload");
 			}
 		});
 		g_Config.iCurrentStateSlot = autoSlot;
+		return true;
 	}
+	if (g_emuScreenAutomation.loadNewestState) {
+		WARN_LOG(Log::SaveState, "--load-newest-state: This game has no savestates");
+	}
+	return false;
 }
 
 void EmuScreen::resized() {
 	RecreateViews();
 }
+
+EmuScreenAutomation g_emuScreenAutomation;
 
 bool MustRunBehind() {
 	return IsNetworkConnected();
