@@ -482,7 +482,7 @@ object EmulatorBridge {
                     if (!NativeApp.hasDiscMedia()) {
                         NativeApp.logCrashBreadcrumb("disc image failed to mount; aborting launch")
                         Log.w(TAG, "Disc image could not be mounted; aborting $pathType launch")
-                        runCatching { NativeApp.shutdown() }
+                        val _ = runCatching { NativeApp.shutdown() }
                         result = false
                     }
                 }
@@ -534,7 +534,7 @@ object EmulatorBridge {
 
     private fun setAutoProgressiveScanButtons(pressed: Boolean) {
         if (!isNativeLoaded) return
-        runCatching {
+        val _ = runCatching {
             NativeApp.setPadButton(
                 AUTO_PROGRESSIVE_SCAN_PAD_INDEX,
                 AUTO_PROGRESSIVE_SCAN_TRIANGLE,
@@ -815,7 +815,7 @@ object EmulatorBridge {
         } ?: return
         val preview = bitmap
         withContext(Dispatchers.IO) {
-            runCatching {
+            val _ = runCatching {
                 FileOutputStream("$savePath.png").use { output ->
                     preview.compress(Bitmap.CompressFormat.PNG, 100, output)
                 }
@@ -831,8 +831,8 @@ object EmulatorBridge {
             try {
                 val success = NativeApp.loadStateFromSlot(slot)
                 if (success) {
-                    runCatching { rebindSurface() }
-                    runCatching { NativeApp.resume() }
+                    val _ = runCatching { rebindSurface() }
+                    val _ = runCatching { NativeApp.resume() }
                 }
                 success
             } catch (_: Exception) {

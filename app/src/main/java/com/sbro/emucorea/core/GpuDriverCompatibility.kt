@@ -423,7 +423,7 @@ object GpuDriverCompatibility {
 
     fun writeInstalledDriverVendor(libraryFile: File, vendor: GpuDriverVendor) {
         if (vendor == GpuDriverVendor.UNKNOWN) return
-        runCatching {
+        val _ = runCatching {
             libraryFile.parentFile?.let { File(it, DRIVER_VENDOR_METADATA).writeText(vendor.name) }
         }
     }

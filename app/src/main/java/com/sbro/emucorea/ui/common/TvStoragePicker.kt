@@ -127,7 +127,7 @@ fun TvStoragePickerHost(
 
     LaunchedEffect(request, sources) {
         delay(100.milliseconds)
-        runCatching { firstSourceFocusRequester.requestFocus() }
+        val _ = runCatching { firstSourceFocusRequester.requestFocus() }
     }
 
     AppAlertDialog(

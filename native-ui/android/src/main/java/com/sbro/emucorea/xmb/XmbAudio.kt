@@ -293,12 +293,12 @@ object XmbAudio {
         } catch (e: Exception) {
             Log.w(TAG, "BGM stream error for $wavPath", e)
         } finally {
-            runCatching {
+            val _ = runCatching {
                 track.pause()
                 track.flush()
                 track.stop()
             }
-            runCatching { track.release() }
+            val _ = runCatching { track.release() }
         }
     }
 }

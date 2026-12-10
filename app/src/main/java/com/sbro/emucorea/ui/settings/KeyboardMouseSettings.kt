@@ -574,7 +574,7 @@ private fun KeyboardMouseMappingDialog(
         // see their key/pointer events. Capture them here while the listener is open.
         val captureFocusRequester = remember { FocusRequester() }
         LaunchedEffect(activeCapture.source, activeCapture.actionId) {
-            runCatching { captureFocusRequester.requestFocus() }
+            val _ = runCatching { captureFocusRequester.requestFocus() }
         }
         AppAlertDialog(
             modifier = Modifier

@@ -128,7 +128,7 @@ fun XmbFirmwareSetup(
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
+        val _ = runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         state = SetupState.Scanning(0, 0)
@@ -203,7 +203,6 @@ fun XmbFirmwareSetup(
                         SetupState.PickedFileHasNoUpdater -> stringResource(R.string.xmb_fw_no_updater_in_file)
                         is SetupState.Failed -> stringResource(R.string.xmb_fw_failed, current.message)
                         is SetupState.Unsupported -> stringResource(R.string.xmb_fw_unsupported, current.version)
-                        else -> ""
                     }
                     Text(message, color = Color(0xFFFFD27A), fontSize = 14.sp, textAlign = TextAlign.Center)
                     Text(

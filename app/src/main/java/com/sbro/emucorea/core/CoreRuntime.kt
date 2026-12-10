@@ -555,11 +555,11 @@ internal object CoreRuntime {
             // Hold-to-rewind must work even when the option was never toggled:
             // start capturing snapshots right away (the first snapshot takes
             // two seconds, then the control rewinds).
-            runCatching { NativePpsspp.nativeSetRewindEnabled(true) }
+            val _ = runCatching { NativePpsspp.nativeSetRewindEnabled(true) }
         }
         if (previous == 2 && normalized != 2) {
             // Rewinding pauses the core in stepping mode; release resumes it.
-            runCatching { NativePpsspp.nativeRewindRelease() }
+            val _ = runCatching { NativePpsspp.nativeRewindRelease() }
         }
     }
 
@@ -1012,7 +1012,7 @@ internal object CoreRuntime {
     private fun closeGameDescriptor() {
         val descriptor = pendingGameDescriptor ?: return
         pendingGameDescriptor = null
-        runCatching { descriptor.close() }
+        val _ = runCatching { descriptor.close() }
     }
 
     /** File name hint for the native loader, so Identify_File sees the extension. */

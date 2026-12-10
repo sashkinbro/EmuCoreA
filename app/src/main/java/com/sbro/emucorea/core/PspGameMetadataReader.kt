@@ -52,7 +52,7 @@ object PspGameMetadataReader {
         }
         var sizeBytes = knownSize.coerceAtLeast(0L)
         var lastModified = knownModified.coerceAtLeast(0L)
-        runCatching {
+        val _ = runCatching {
             if (path.startsWith("content://")) {
                 val doc = androidx.documentfile.provider.DocumentFile.fromSingleUri(context, Uri.parse(path))
                 if (sizeBytes <= 0L) sizeBytes = doc?.length() ?: 0L
@@ -152,18 +152,18 @@ object PspGameMetadataReader {
         if (noneMarker.isFile) return@runCatching null
         val bytes = readAsset(context, path, assetId)
         if (bytes == null) {
-            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
             return@runCatching null
         }
         if (bytes.size < 8 || !bytes.copyOfRange(0, 8).contentEquals(PNG_SIGNATURE)) {
-            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
             return@runCatching null
         }
         val temporary = File.createTempFile(hash, ".tmp", directory)
         try {
             temporary.writeBytes(bytes)
             if (!isImage(temporary)) {
-                runCatching { noneMarker.writeBytes(ByteArray(0)) }
+                val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
                 return@runCatching null
             }
             if (!temporary.renameTo(target)) temporary.copyTo(target, overwrite = true)
@@ -254,18 +254,18 @@ object PspGameMetadataReader {
         if (noneMarker.isFile) return@runCatching null
         val bytes = readAsset(context, path, PSP_ASSET_SND0)
         if (bytes == null) {
-            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
             return@runCatching null
         }
         if (bytes.size < 44 || !bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray(Charsets.US_ASCII))) {
-            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
             return@runCatching null
         }
         val temporary = File.createTempFile("${hash}_snd0", ".tmp", directory)
         try {
             val ok = XmbNative.nativeDecodeAt3Bytes(bytes, temporary.absolutePath)
             if (!ok || temporary.length() <= 44L) {
-                runCatching { noneMarker.writeBytes(ByteArray(0)) }
+                val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
                 return@runCatching null
             }
             if (!temporary.renameTo(target)) temporary.copyTo(target, overwrite = true)
@@ -306,7 +306,7 @@ object PspGameMetadataReader {
         if (bytes == null || bytes.size < 0x800 ||
             !bytes.copyOfRange(0, 4).contentEquals("PSMF".toByteArray(Charsets.US_ASCII))
         ) {
-            runCatching { noneMarker.writeBytes(ByteArray(0)) }
+            val _ = runCatching { noneMarker.writeBytes(ByteArray(0)) }
             return@runCatching null
         }
         val temporary = File.createTempFile("${hash}_icon1", ".tmp", directory)
@@ -387,8 +387,8 @@ object PspGameMetadataReader {
         }
 
         override fun close() {
-            runCatching { channel.close() }
-            runCatching { owner?.close() }
+            val _ = runCatching { channel.close() }
+            val _ = runCatching { owner?.close() }
         }
     }
 

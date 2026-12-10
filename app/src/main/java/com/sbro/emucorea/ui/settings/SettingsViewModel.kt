@@ -713,7 +713,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val activePreset = _uiState.value.shaderChainPreset
         return try {
             withContext(Dispatchers.IO) {
-                retroArchShaderRepository.removePresets(paths).getOrThrow()
+                val _ = retroArchShaderRepository.removePresets(paths).getOrThrow()
                 removalCommitted = true
                 com.sbro.emucorea.data.ShaderPresetSelectionCleanup.clearRemovedSelections(
                     preferences, com.sbro.emucorea.data.PerGameSettingsRepository(getApplication()), paths
@@ -731,9 +731,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     val runtimePreset = withContext(Dispatchers.IO) {
                         EmulatorBridge.getSetting("EmuCoreA/GS", "ShaderChainPreset", "string")
                     }
-                    if (removed.contains(runtimePreset)) runCatching {
-                        EmulatorBridge.setSetting("EmuCoreA/GS", "ShaderChainEnabled", "bool", "false")
-                        EmulatorBridge.setSetting("EmuCoreA/GS", "ShaderChainPreset", "string", "")
+                    if (removed.contains(runtimePreset)) {
+                        val _ = runCatching {
+                            EmulatorBridge.setSetting("EmuCoreA/GS", "ShaderChainEnabled", "bool", "false")
+                            EmulatorBridge.setSetting("EmuCoreA/GS", "ShaderChainPreset", "string", "")
+                        }
                     }
                     val remaining = runCatching {
                         withContext(Dispatchers.IO) { retroArchShaderRepository.listPresets() }

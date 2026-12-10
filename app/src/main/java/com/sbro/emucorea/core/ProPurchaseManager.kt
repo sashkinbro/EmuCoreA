@@ -230,13 +230,13 @@ class ProPurchaseManager private constructor(context: Context) : PurchasesUpdate
                         TAG,
                         "Purchase restore returned=" +
                             purchases.joinToString(prefix = "[", postfix = "]") { purchase ->
-                                "${purchase.products}:${purchase.purchaseState}"
+                                "${purchase.productsList.map { it.productId }}:${purchase.purchaseState}"
                             }
                     )
                 }
                 val activePurchases = purchases.filter(::isActiveProPurchase)
                 val ownedProductIds = activePurchases
-                    .flatMap { it.products }
+                    .flatMap { purchase -> purchase.productsList.map { it.productId } }
                     .filterTo(linkedSetOf(), ProPurchaseTier.productIds::contains)
                 val hasPro = activePurchases.isNotEmpty()
                 if (hasPro) logPendingPurchaseResult("completed")
@@ -399,7 +399,7 @@ class ProPurchaseManager private constructor(context: Context) : PurchasesUpdate
     private fun handlePurchases(purchases: List<Purchase>, showUnlockMessage: Boolean) {
         val activePurchases = purchases.filter(::isActiveProPurchase)
         val ownedProductIds = activePurchases
-            .flatMap { it.products }
+            .flatMap { purchase -> purchase.productsList.map { it.productId } }
             .filterTo(linkedSetOf(), ProPurchaseTier.productIds::contains)
         _state.value = _state.value.copy(ownedProductIds = ownedProductIds)
 
@@ -457,7 +457,7 @@ class ProPurchaseManager private constructor(context: Context) : PurchasesUpdate
 
     private fun isActiveProPurchase(purchase: Purchase): Boolean {
         return purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-            purchase.products.any(ProPurchaseTier.productIds::contains)
+            purchase.productsList.any { ProPurchaseTier.productIds.contains(it.productId) }
     }
 
     companion object {

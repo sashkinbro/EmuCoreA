@@ -152,7 +152,7 @@ object PpssppCoreOptionLocalization {
         val file = languageFiles[language] ?: languageFiles.getValue("en")
         val values = LinkedHashMap<String, String>()
         if (file.isBlank()) return Catalog(emptyMap())
-        runCatching {
+        val _ = runCatching {
             assets.open("lang/$file").bufferedReader().useLines { lines ->
                 lines.forEach { raw ->
                     val line = raw.trim()

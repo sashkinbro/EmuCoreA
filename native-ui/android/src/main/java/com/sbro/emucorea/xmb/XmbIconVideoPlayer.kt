@@ -349,8 +349,8 @@ object XmbIconVideoPlayer {
         } catch (error: Throwable) {
             Log.w(TAG, "ICON1.PMF playback failed for $pmfPath", error)
         } finally {
-            runCatching { codec?.stop() }
-            runCatching { codec?.release() }
+            val _ = runCatching { codec?.stop() }
+            val _ = runCatching { codec?.release() }
         }
     }
 
@@ -424,7 +424,7 @@ object XmbIconVideoPlayer {
             val caps = runCatching { info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC) }.getOrNull()
             val supported = caps?.videoCapabilities?.isSizeSupported(width, height) ?: true
             if (supported) {
-                runCatching { return MediaCodec.createByCodecName(info.name) }
+                val _ = runCatching { return MediaCodec.createByCodecName(info.name) }
             }
         }
         return MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)

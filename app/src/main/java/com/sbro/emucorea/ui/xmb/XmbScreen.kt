@@ -947,7 +947,7 @@ private fun XmbScene(
             addAction(ConnectivityManager.CONNECTIVITY_ACTION)
             addAction("android.media.VOLUME_CHANGED_ACTION")
         }
-        runCatching { context.registerReceiver(statusReceiver, statusFilter) }
+        val _ = runCatching { context.registerReceiver(statusReceiver, statusFilter) }
 
         XmbHost.setGameListener { index ->
             if (index in currentGames.value.indices) {
@@ -1121,7 +1121,7 @@ private fun XmbScene(
         }
 
         XmbHost.setBrowserListener { url ->
-            runCatching {
+            val _ = runCatching {
                 context.startActivity(
                     Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
@@ -1178,8 +1178,8 @@ private fun XmbScene(
             iconVideoJob?.cancel()
             XmbAudio.stopBgm()
             XmbIconVideoPlayer.stop()
-            runCatching { context.unregisterReceiver(batteryReceiver) }
-            runCatching { context.unregisterReceiver(statusReceiver) }
+            val _ = runCatching { context.unregisterReceiver(batteryReceiver) }
+            val _ = runCatching { context.unregisterReceiver(statusReceiver) }
             lifecycleOwner.lifecycle.removeObserver(observer)
             XmbHost.setGameListener(null)
             XmbHost.setFocusListener(null)

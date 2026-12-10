@@ -889,7 +889,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private fun syncCachedPlayTimeInBackground(forceCloud: Boolean = true) {
         val app = getApplication<Application>() as EmuCoreAApp
         app.applicationScope.launch {
-            runCatching { syncPendingPlayTime(forceCloud = forceCloud) }
+            val _ = runCatching { syncPendingPlayTime(forceCloud = forceCloud) }
         }
     }
 
@@ -993,7 +993,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         cancelPendingStart = false
         pausedForBackground = false
         if (pendingPlayTimeSyncMs > 0L) {
-            runCatching {
+            val _ = runCatching {
                 kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                     cachePendingPlayTime()
                 }
@@ -1489,7 +1489,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 return@launch
             }
 
-            runCatching {
+            val _ = runCatching {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -1510,7 +1510,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
             // VMManager restores the old image when opening the selected image fails.
             // Either way the tray cycle must continue, so close the menu and resume.
-            runCatching { EmulatorBridge.resume() }
+            val _ = runCatching { EmulatorBridge.resume() }
             pausedForBackground = false
             _uiState.value = _uiState.value.copy(
                 isPaused = false,
@@ -3994,7 +3994,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         NativeApp.setPerformanceMetricsEnabled(visible = false, detailed = false)
         if (_uiState.value.isRunning) {
             EmulatorBridge.resetKeyStatus()
-            runCatching {
+            val _ = runCatching {
                 kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                     EmulatorBridge.shutdown()
                 }

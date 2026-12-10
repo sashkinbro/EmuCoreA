@@ -453,7 +453,7 @@ fun AppNavigation(
                     },
                     onSaveSelected = launchXmbGame,
                     onDeleteGame = { game ->
-                        runCatching {
+                        val _ = runCatching {
                             com.sbro.emucorea.core.DocumentPathResolver.resolveFilePath(context, game.path)?.let {
                                 java.io.File(it).delete()
                             }

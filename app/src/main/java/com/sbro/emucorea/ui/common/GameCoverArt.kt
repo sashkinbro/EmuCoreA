@@ -366,7 +366,7 @@ private fun getOrCreateRemoteImageCacheFile(context: android.content.Context, ur
         tempFile.delete()
     }
     if (allSourcesNotFound) {
-        runCatching { missFile.writeText("$REMOTE_CONFIRMED_MISS_PREFIX${System.currentTimeMillis()}") }
+        val _ = runCatching { missFile.writeText("$REMOTE_CONFIRMED_MISS_PREFIX${System.currentTimeMillis()}") }
     }
     return null
 }

@@ -26,7 +26,7 @@ object PspStorageBridge {
     fun removeLegacyImageCache(context: Context) {
         if (!legacyCacheRemoved.compareAndSet(false, true)) return
         for (name in listOf("swanstation-cue", "swanstation-disc", "psp-achievements")) {
-            runCatching {
+            val _ = runCatching {
                 val root = context.cacheDir.toPath().resolve(name)
                 // walkFileTree does not follow symlinks (old versions created descriptor links).
                 if (Files.exists(root)) Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
