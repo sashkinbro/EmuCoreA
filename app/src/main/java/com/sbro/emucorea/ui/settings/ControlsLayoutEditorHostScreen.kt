@@ -129,6 +129,7 @@ fun ControlsLayoutEditorHostScreen(
             stickToggleTarget = stickToggleTarget,
             customControls = customControls
         ).copy(
+            globalLayout = normalizedGamePath == null,
             // The global layout is also the PS1 games' one.
             extendedControls = normalizedGamePath == null || withContext(Dispatchers.IO) {
                 // A PS1 EBOOT is only known by its serial.

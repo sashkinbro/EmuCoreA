@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cctype>
 #include <condition_variable>
 #include <cstdio>
@@ -65,6 +66,7 @@
 #include "Core/ELF/ParamSFO.h"
 #include "Core/FileSystems/BlockDevices.h"
 #include "Core/FileSystems/ISOFileSystem.h"
+#include "Core/HLE/PopsBoot.h"
 #include "Core/HLE/sceCtrl.h"
 #include "Core/HLE/sceDisplay.h"
 #include "Core/HLE/sceKernelMemory.h"
@@ -1785,8 +1787,42 @@ void FailStateRestoration(std::string_view detail) {
     NLOGE("%s", g_bootError.c_str());
 }
 
+// A PS1 game's own menu (screen mode, memory cards, reset) opens with the PSP's HOME button, which
+// the frontend doesn't have: holding L3 presses it. HOME stays down until L3 is released, so the
+// menu opens once per hold; L3 still reaches the game meanwhile.
+static constexpr int64_t kPopsMenuHoldUs = 800000;
+static std::atomic<int64_t> g_popsMenuL3DownUs{-1};
+static std::atomic<bool> g_popsMenuHomeDown{false};
+
+static int64_t MonotonicUs() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+static void UpdatePopsMenuHold(bool l3Down) {
+    if (l3Down) {
+        int64_t idle = -1;
+        g_popsMenuL3DownUs.compare_exchange_strong(idle, MonotonicUs());
+        return;
+    }
+    g_popsMenuL3DownUs.store(-1);
+    if (g_popsMenuHomeDown.exchange(false)) {
+        __CtrlUpdateButtons(0, CTRL_HOME);
+    }
+}
+
+static void PressPopsMenuHome() {
+    const int64_t since = g_popsMenuL3DownUs.load();
+    if (since < 0 || g_popsMenuHomeDown.load() || !PopsBootActive() || MonotonicUs() - since < kPopsMenuHoldUs) {
+        return;
+    }
+    g_popsMenuHomeDown.store(true);
+    __CtrlUpdateButtons(CTRL_HOME, 0);
+}
+
 void RunFrame() {
     std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+    PressPopsMenuHome();
     if (g_graphicsContext == nullptr || !g_renderReady || !g_bootError.empty()) return;
     // A queued GL swap may fail after the preceding frame returned. Consume
     // the error before submitting further emulation work to the dead window.
@@ -3442,6 +3478,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeSetPadButtons(JNIEnv *, jclass, j
     constexpr u32 kFrontendPadMask = 0xFFFF;
     const u32 released = static_cast<u32>(buttons) & kFrontendPadMask;
     __CtrlUpdateButtons((~released) & kFrontendPadMask, released);
+    UpdatePopsMenuHold(!(released & CTRL_L3));
 }
 
 // The frontend packs each axis as an unsigned byte with 0x80 as the center

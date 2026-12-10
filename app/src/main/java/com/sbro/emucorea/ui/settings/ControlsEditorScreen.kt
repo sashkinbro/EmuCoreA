@@ -139,8 +139,10 @@ data class ControlsEditorState(
     val stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     val controlLayouts: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts(),
     val customControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty,
-    // Whether the layout has the PS1's L2/R2/L3/R3 (see buildOverlayCanvasLayout).
-    val extendedControls: Boolean = false
+    // Whether the layout has the PS1's L2/R2/L3/R3 and right stick (see buildOverlayCanvasLayout).
+    val extendedControls: Boolean = false,
+    // The global layout, which serves both PS1 and PSP games.
+    val globalLayout: Boolean = false
 )
 
 fun EmulationUiState.toControlsEditorState(): ControlsEditorState = ControlsEditorState(
@@ -549,6 +551,11 @@ private fun ControlsEditorScreenContent(
     val selectedLayout = selectedControlId?.let { id ->
         editorControlLayouts[id] ?: defaultLayouts[id] ?: OverlayControlLayout()
     }
+    // A PS1 game keeps the right stick's visibility in its own entry.
+    fun visibilityLayoutFor(controlId: String): OverlayControlLayout {
+        val id = AppPreferences.visibilityControlId(controlId, state.extendedControls)
+        return AppPreferences.storedOrDefaultLayout(editorControlLayouts, id, state.stickScale)
+    }
     val selectedCustomControlId = selectedControlId?.toCustomControlIdOrNull()
     val selectedCustomControl = selectedCustomControlId?.let { id ->
         editorCustomControls.controls.firstOrNull { it.id == id }
@@ -739,11 +746,18 @@ private fun ControlsEditorScreenContent(
     }
 
     fun setControlVisibleLocally(controlId: String, visible: Boolean) {
-        val current = currentLayoutFor(controlId, if (controlId.contains("stick")) state.stickScale else 100)
-        editorControlLayouts = editorControlLayouts.toMutableMap().apply {
-            put(controlId, current.copy(visible = visible))
+        val ids = buildList {
+            add(AppPreferences.visibilityControlId(controlId, state.extendedControls))
+            // The global layout serves PSP games too, so it shows or hides their right stick as well.
+            if (state.globalLayout) add(controlId)
+        }.distinct()
+        ids.forEach { id ->
+            val current = currentLayoutFor(id, if (id.contains("stick")) state.stickScale else 100)
+            editorControlLayouts = editorControlLayouts.toMutableMap().apply {
+                put(id, current.copy(visible = visible))
+            }
+            onSetControlVisible(id, visible)
         }
-        onSetControlVisible(controlId, visible)
     }
 
     fun createComboFromStandardControl(
@@ -862,6 +876,12 @@ private fun ControlsEditorScreenContent(
         onSetControlVisible(controlId, default.visible)
         if (controlId == "left_stick" || controlId == "right_stick") {
             onSetStickSurfaceMode(controlId, default.surfaceOnly)
+        }
+        val visibilityId = AppPreferences.visibilityControlId(controlId, state.extendedControls)
+        if (visibilityId != controlId) {
+            val defaultVisibility = AppPreferences.storedOrDefaultLayout(emptyMap(), visibilityId)
+            editorControlLayouts = editorControlLayouts.toMutableMap().apply { put(visibilityId, defaultVisibility) }
+            onSetControlVisible(visibilityId, defaultVisibility.visible)
         }
     }
 
@@ -1056,7 +1076,7 @@ private fun ControlsEditorScreenContent(
                                     )
                                 }
                                 controlId !in ControlGroupIds -> {
-                                    val nextVisible = !(selectedLayout?.visible ?: true)
+                                    val nextVisible = !visibilityLayoutFor(controlId).visible
                                     // The stick and its toggle D-pad share one slot. Showing
                                     // either hides the other, but hiding one never forces its
                                     // counterpart back on, so both can stay hidden.
@@ -1081,7 +1101,7 @@ private fun ControlsEditorScreenContent(
                         contentColor = Color.White
                     )
                 ) {
-                    val isVisible = selectedCustomControl?.enabled ?: (selectedLayout?.visible != false)
+                    val isVisible = selectedCustomControl?.enabled ?: (selectedControlId?.let { visibilityLayoutFor(it).visible } != false)
                     Icon(
                         imageVector = if (isVisible) {
                             Icons.Rounded.Visibility

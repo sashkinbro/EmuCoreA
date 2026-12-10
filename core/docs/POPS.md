@@ -57,9 +57,20 @@ The emulator's PS1 controller is a digital pad (ID 0x41) that only answers a pol
 PSP's buttons: no L3/R3 or sticks, and L2/R2 only by remapping PSP buttons or the stick. Its byte exchange
 (the function the SIO port calls for each byte after the 0x01 address byte, with the byte's index, the port
 and what the game sent) is found by its start and replaced with a DualShock: the config commands (0x43
-to 0x4D) libpad uses to detect it and switch its mode, analog mode at reset, all its buttons and both
+to 0x4D) libpad uses to detect it and switch its mode, all its buttons and both
 sticks from the PSP's controller state (the PSP's L/R are L1/R1, and the frontend's L2/R2/L3/R3 and right
 stick are the rest). In digital mode the left stick moves the D-pad. Rumble isn't passed on.
+
+It starts digital, as a DualShock does, and turns analog when the game first asks for config mode (0x43):
+games from before the DualShock only accept a digital pad (Dragon Ball GT: Final Bout says its controllers
+aren't connected), and the ones that know it always probe it that way first.
+
+## Screen mode
+
+The emulator's settings (Other Settings in its menu: screen mode, black level, volume, disc speed) are
+saved as the game's savedata, CONFIG.BIN, "POPS.CFG" then words, the screen mode at 0x10 (0xA
+Original, 0xB Normal). Until it's saved it starts in Original: the PS1's pixels 1:1, small with black
+bars all around. The defaults' 0xA, written after the magic, is made 0xB, so games start in Normal.
 
 ## Store and converted games
 

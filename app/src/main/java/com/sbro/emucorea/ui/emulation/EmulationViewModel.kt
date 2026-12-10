@@ -1836,7 +1836,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             NativeApp.setPadAnalogMode(0, true)
 
             val profile = current.toTouchControlsLayoutProfile()
-            val toggled = profile.toggleStick(current.stickToggleTarget)
+            val toggled = profile.toggleStick(current.stickToggleTarget, current.isPs1Game)
             persistTouchControlsLayout(current.withTouchControlsLayout(toggled))
         }
     }

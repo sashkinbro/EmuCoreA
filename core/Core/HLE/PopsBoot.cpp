@@ -110,6 +110,7 @@ static const u32 SCE_POPSMAN_LOAD_MODULE_NID = 0x29B3FB24;
 struct PopsPad {
 	u8 analog;
 	u8 locked;
+	u8 probed;  // the game has sent a config command (0x43)
 	u8 config;
 	u8 command;
 	u8 length;  // of the response after the ID and 0x5A
@@ -121,9 +122,10 @@ static PopsPad g_popsPads[2];
 static void ResetPopsPads() {
 	for (PopsPad &pad : g_popsPads) {
 		pad = {};
-		// Its analog light on, as a DualShock after its ANALOG button: games that support the sticks
-		// read them, the others read the buttons the same way. A game can still switch it (0x44).
-		pad.analog = 1;
+		// Its analog light off, as a DualShock at power-on: it answers as the digital pad (0x41), which
+		// is all the games from before the DualShock accept. A game that knows the DualShock asks it
+		// for config mode (0x43) first, and it turns analog then, as after its ANALOG button: those
+		// games read the sticks, and can still switch it themselves (0x44).
 		memset(pad.rumbleMap, 0xFF, sizeof(pad.rumbleMap));
 	}
 }
@@ -169,7 +171,7 @@ static void DoHelperThread(PointerWrap &p, std::unique_ptr<HLEHelperThread> &thr
 }
 
 void __PopsBootDoState(PointerWrap &p) {
-	auto s = p.Section("PopsBoot", 0, 4);
+	auto s = p.Section("PopsBoot", 0, 5);
 	if (!s) {
 		if (p.mode == PointerWrap::MODE_READ) {
 			__PopsBootShutdown();
@@ -204,6 +206,12 @@ void __PopsBootDoState(PointerWrap &p) {
 			Do(p, pad.length);
 			DoArray(p, pad.rumbleMap, ARRAY_SIZE(pad.rumbleMap));
 			DoArray(p, pad.response, ARRAY_SIZE(pad.response));
+			if (s >= 5) {
+				Do(p, pad.probed);
+			} else {
+				// These started analog.
+				pad.probed = 1;
+			}
 		}
 	} else {
 		ResetPopsPads();
@@ -442,6 +450,10 @@ static u32 __PopsPadTransfer(u32 index, u32 port, u32 sent) {
 		return hleNoLog(0xFF);
 	}
 	if (index == 1) {
+		if (sent == 0x43 && !pad.probed) {
+			pad.probed = 1;
+			pad.analog = 1;
+		}
 		const u8 id = pad.config ? 0xF3 : pad.analog ? 0x73 : 0x41;
 		pad.command = (u8)sent;
 		pad.length = 0;
@@ -692,6 +704,36 @@ void __PopsBootPatchEmulator(u32 textAddr, u32 textSize, u32 decodeStub) {
 		INFO_LOG(Log::sceKernel, "POPS: the controller is a DualShock (%08x)", padTransfer);
 	} else {
 		WARN_LOG(Log::sceKernel, "POPS: didn't find the controller's byte exchange, it stays a digital pad");
+	}
+
+	// The settings a game starts with until its menu saves them (CONFIG.BIN in its savedata): their
+	// screen mode is Original, the PS1's pixels 1:1, small and with wide black bars all around. Start
+	// in Normal instead, the 4:3 picture the height of the screen. A saved choice still wins. The
+	// defaults are written after the "POPS.CFG" magic: lui rX, 0x5350; ori rX, rX, 0x4F50, then
+	// li rT, 0xA (Original; Normal is 0xB); sw rT, 0x10(the settings).
+	bool screenModePatched = false;
+	for (u32 addr = textAddr; addr + 8 <= textAddr + textSize && !screenModePatched; addr += 4) {
+		const u32 lui = Memory::ReadUnchecked_U32(addr);
+		const u32 rX = (lui >> 16) & 31;
+		if ((lui & 0xFFE0FFFF) != 0x3C005350 || Memory::ReadUnchecked_U32(addr + 4) != (0x34004F50 | (rX << 21) | (rX << 16))) {
+			continue;
+		}
+		for (u32 at = addr + 8; at + 8 <= addr + 0x60 && at + 8 <= textAddr + textSize; at += 4) {
+			const u32 li = Memory::ReadUnchecked_U32(at);
+			const u32 rT = (li >> 16) & 31;
+			const u32 sw = Memory::ReadUnchecked_U32(at + 4);
+			if ((li & 0xFFE0FFFF) == 0x2400000A && (sw & 0xFC1FFFFF) == (0xAC000010 | (rT << 16))) {
+				Memory::WriteUnchecked_U32(li | 1, at);
+				currentMIPS->InvalidateICacheRangeDeferred(at, 4);
+				screenModePatched = true;
+				break;
+			}
+		}
+	}
+	if (screenModePatched) {
+		INFO_LOG(Log::sceKernel, "POPS: games start in the Normal screen mode");
+	} else {
+		WARN_LOG(Log::sceKernel, "POPS: didn't find the default settings, games start in the Original screen mode");
 	}
 
 	if (!g_popsConvertedPBP) {

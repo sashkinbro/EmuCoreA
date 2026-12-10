@@ -101,7 +101,8 @@ fun buildOverlayCanvasLayout(
     previewMode: Boolean = false,
     stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     // PS1 games get a DualShock: L2/R2 beside L1/R1 and L3/R3 at the ends of the centre row, shown
-    // until hidden in the layout editor. PSP games don't have them.
+    // until hidden in the layout editor. PSP games don't have them. The right stick is hidden until
+    // shown, for PS1 and PSP games apart.
     extendedControls: Boolean = false
 ): OverlayCanvasLayout {
     fun pxToDp(value: Float): Dp = with(density) { value.toDp() }
@@ -116,6 +117,10 @@ fun buildOverlayCanvasLayout(
 
     val leftStickLayout = layoutFor("left_stick", (stickScaleFactor * 100f).toInt())
     val rightStickLayout = layoutFor("right_stick", (stickScaleFactor * 100f).toInt())
+    val rightStickShown = AppPreferences.storedOrDefaultLayout(
+        controlLayouts,
+        AppPreferences.visibilityControlId("right_stick", extendedControls)
+    ).visible
     val extraDpadLayout = layoutFor("dpad_cluster")
     val responsiveScale = calculateOverlayResponsiveScale(
         canvasWidth = canvasWidth,
@@ -133,7 +138,7 @@ fun buildOverlayCanvasLayout(
         } else {
             1f
         },
-        rightStickVisible = rightStickLayout.visible,
+        rightStickVisible = rightStickShown,
         rightStickFootprintScale = if (rightStickLayout.surfaceOnly) {
             (rightStickLayout.widthScale / 100f).coerceAtLeast(1f)
         } else {
@@ -647,7 +652,7 @@ fun buildOverlayCanvasLayout(
         x = rightStickBaseX + pxToDp(rightStickLayout.offset.first),
         y = rightStickBaseY + pxToDp(rightStickLayout.offset.second),
         opacity = rightStickLayout.opacity,
-        visible = rightStickLayout.visible
+        visible = rightStickShown
     )
 
     // Dedicated toggle D-pad: it replaces whichever stick the on-screen toggle targets.

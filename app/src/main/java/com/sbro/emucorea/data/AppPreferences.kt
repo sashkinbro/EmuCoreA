@@ -291,6 +291,25 @@ class AppPreferences(private val context: Context) {
         const val OVERLAY_OPACITY_MAX = 100
         const val DEFAULT_OVERLAY_OPACITY = 80
         const val DEFAULT_TOUCHSCREEN_RIGHT_STICK = false
+        // PS1 games keep the right stick's visibility apart from PSP games, so showing it for one
+        // never shows it for the other. Hidden until shown. Only `visible` of this entry is used.
+        const val PS1_RIGHT_STICK_VISIBILITY_ID = "right_stick_ps1"
+
+        /** The stored layout of [controlId], or its default when the user never changed it. */
+        fun storedOrDefaultLayout(
+            layouts: Map<String, OverlayControlLayout>,
+            controlId: String,
+            stickScale: Int = OVERLAY_CONTROL_SCALE_DEFAULT
+        ): OverlayControlLayout = layouts[controlId]
+            ?: if (controlId == PS1_RIGHT_STICK_VISIBILITY_ID) {
+                OverlayControlLayout(visible = false)
+            } else {
+                defaultOverlayControlLayouts(stickScale)[controlId] ?: OverlayControlLayout(scale = stickScale)
+            }
+
+        /** The layout entry that holds the visibility of [controlId] in a PS1 or PSP game. */
+        fun visibilityControlId(controlId: String, ps1Game: Boolean): String =
+            if (ps1Game && controlId == "right_stick") PS1_RIGHT_STICK_VISIBILITY_ID else controlId
         const val TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN = 50
         const val TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX = 200
         const val DEFAULT_TOUCHSCREEN_RIGHT_STICK_SENSITIVITY = 100

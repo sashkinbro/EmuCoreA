@@ -3,12 +3,14 @@ package com.sbro.emucorea.data
 const val PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY = "touchControlsLayout"
 const val PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY = "customTouchControls"
 
-fun TouchControlsLayoutProfile.toggleStick(target: Int): TouchControlsLayoutProfile {
+fun TouchControlsLayoutProfile.toggleStick(target: Int, ps1Game: Boolean = false): TouchControlsLayoutProfile {
     val layouts = controlLayouts.toMutableMap()
     val defaults = AppPreferences.defaultOverlayControlLayouts(stickScale)
     val toggleLeft = AppPreferences.normalizeStickToggleTarget(target) == AppPreferences.STICK_TOGGLE_LEFT
     val stickId = if (toggleLeft) "left_stick" else "right_stick"
-    val stick = layouts[stickId] ?: defaults.getValue(stickId)
+    // A PS1 game keeps the right stick's visibility in its own entry.
+    val visibilityId = AppPreferences.visibilityControlId(stickId, ps1Game)
+    val stick = AppPreferences.storedOrDefaultLayout(layouts, visibilityId, stickScale)
 
     // Dedicated second D-pad owned by the toggle. It replaces the selected stick and is
     // never the extra D-pad users manage in the layout editor.
@@ -20,7 +22,7 @@ fun TouchControlsLayoutProfile.toggleStick(target: Int): TouchControlsLayoutProf
     } else {
         stick.copy(visible = true) to toggleDpad.copy(visible = false)
     }
-    layouts[stickId] = nextStick
+    layouts[visibilityId] = nextStick
     layouts["dpad_toggle"] = nextToggleDpad
     return copy(controlLayouts = layouts)
 }
