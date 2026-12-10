@@ -28,6 +28,9 @@
     <string name="home_sort_recent_asc">सबसे पुराने अपडेट किए गए</string>
     <string name="home_sort_size_desc">सबसे बड़े</string>
     <string name="home_sort_size_asc">सबसे छोटे</string>
+    <string name="home_sort_platform">कंसोल के अनुसार</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">कोई परिणाम नहीं</string>
     <string name="home_empty_search_subtitle">कोई अलग नाम आज़माएं या सॉर्टिंग बदलें।</string>
     <string name="home_status_ready">तैयार</string>
@@ -1227,6 +1230,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">अन्य एमुलेटर</string>
     <string name="hub_clear_filters">फ़िल्टर साफ़ करें</string>
     <string name="hub_scroll_to_top">ऊपर जाएँ</string>
@@ -2289,4 +2293,28 @@
     <string name="companion_speed_normal">1× गति</string>
     <string name="companion_speed_fast">असीमित</string>
     <string name="settings_dual_screen_gameplay">गेम दूसरी स्क्रीन पर दिखाएँ</string>
+    <string name="settings_firmware_title">PSP फ़र्मवेयर</string>
+    <string name="settings_firmware_installed">इंस्टॉल किया गया फ़र्मवेयर</string>
+    <string name="settings_firmware_checking">जाँच हो रही है…</string>
+    <string name="settings_firmware_not_installed">इंस्टॉल नहीं है</string>
+    <string name="settings_firmware_fonts_only">केवल फ़ॉन्ट</string>
+    <string name="settings_help_firmware">एमुलेटर फ़र्मवेयर के बिना भी चलता है, लेकिन इसे इंस्टॉल करने पर गेम अपने फ़ॉन्ट इस्तेमाल करते हैं, PS1 गेम चलते हैं और बूट एनिमेशन व सिस्टम ध्वनियाँ उपलब्ध होती हैं। जिस गेम की डिस्क में फ़र्मवेयर अपडेट हो, उसे शुरू करने पर यह अपने-आप इंस्टॉल हो जाता है।</string>
+    <string name="settings_firmware_ps1">PS1 गेम</string>
+    <string name="settings_firmware_ps1_full">समर्थित</string>
+    <string name="settings_firmware_ps1_discs">केवल डिस्क इमेज</string>
+    <string name="settings_firmware_ps1_none">फ़र्मवेयर 6.00–6.61 चाहिए</string>
+    <string name="settings_help_firmware_ps1">PS1 गेम PSP फ़र्मवेयर के अंदर मौजूद PS1 एमुलेटर पर चलते हैं। फ़र्मवेयर 6.00 से 6.61 PS1 Classics EBOOT और डिस्क इमेज (.cue, .ccd, .mds, .chd) चलाता है; 3.95 से 5.55 केवल डिस्क इमेज। 6.61 की सलाह दी जाती है।</string>
+    <string name="settings_firmware_install">फ़र्मवेयर इंस्टॉल करें</string>
+    <string name="settings_firmware_installing">इंस्टॉल हो रहा है… %1$d%%</string>
+    <string name="settings_firmware_install_desc">आधिकारिक PSP अपडेट (EBOOT.PBP) या उसे रखने वाली गेम डिस्क से</string>
+    <string name="settings_firmware_install_done">फ़र्मवेयर इंस्टॉल हो गया</string>
+    <string name="settings_firmware_install_failed">फ़र्मवेयर इंस्टॉल नहीं हुआ</string>
+    <string name="settings_firmware_erase">फ़र्मवेयर हटाएँ</string>
+    <string name="settings_firmware_erase_desc">इंस्टॉल किया गया फ़र्मवेयर और उसके फ़ॉन्ट हटाएँ</string>
+    <string name="settings_firmware_erase_done">फ़र्मवेयर हटा दिया गया</string>
+    <string name="settings_firmware_erase_failed">फ़र्मवेयर नहीं हटाया गया</string>
+    <string name="settings_firmware_locked">फ़र्मवेयर बदलने के लिए गेम बंद करें</string>
+    <string name="settings_firmware_erase_confirm_title">फ़र्मवेयर हटाएँ?</string>
+    <string name="settings_firmware_erase_confirm_body">इंस्टॉल किया गया PSP फ़र्मवेयर और उसके फ़ॉन्ट हटा दिए जाएँगे। फ़र्मवेयर फिर से इंस्टॉल होने तक PS1 गेम शुरू नहीं होंगे।</string>
+    <string name="formats_ps1_firmware_note">PS1 गेम्स के लिए PSP फ़र्मवेयर चाहिए: इसे सेटिंग्स में इंस्टॉल करें।</string>
 </resources>

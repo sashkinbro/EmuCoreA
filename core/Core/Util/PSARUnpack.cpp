@@ -19,6 +19,7 @@
 #include <condition_variable>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1734,7 +1735,28 @@ static bool SwapStagingIntoPlace(const Path &nandRoot, const Path &staging, std:
 	return true;
 }
 
+// EmuCoreA: InstallFirmware's body, with where the firmware comes from left to the caller, so an
+// updater already read into memory (from an Android document descriptor) installs the same way.
+using FirmwareUnpackFunc = std::function<bool(const Path &staging, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error)>;
+static bool InstallFirmwareWith(const std::string &source, const FirmwareUnpackFunc &unpack, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error);
+
 bool InstallFirmware(const Path &updater, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error) {
+	return InstallFirmwareWith(updater.empty() ? "the mounted disc" : updater.ToString(),
+		[&updater](const Path &staging, const PSARUnpackOptions &stagingOptions, PSARUnpackStats *unpackStats, std::string *unpackError) {
+			return updater.empty()
+				? UnpackUpdaterFromMountedDisc(staging, stagingOptions, unpackStats, unpackError)
+				: UnpackUpdater(updater, staging, stagingOptions, unpackStats, unpackError);
+		}, nandRoot, options, stats, error);
+}
+
+bool InstallFirmwareFromPSAR(const u8 *psar, size_t size, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error) {
+	return InstallFirmwareWith("an updater in memory",
+		[psar, size](const Path &staging, const PSARUnpackOptions &stagingOptions, PSARUnpackStats *unpackStats, std::string *unpackError) {
+			return UnpackPSAR(psar, size, staging, stagingOptions, unpackStats, unpackError);
+		}, nandRoot, options, stats, error);
+}
+
+static bool InstallFirmwareWith(const std::string &source, const FirmwareUnpackFunc &unpack, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error) {
 	PSARUnpackStats localStats;
 	if (!stats) {
 		stats = &localStats;
@@ -1745,7 +1767,7 @@ bool InstallFirmware(const Path &updater, const Path &nandRoot, const PSARUnpack
 	}
 
 	INFO_LOG(Log::Loader, "Installing the firmware from %s into %s (model %s)",
-		updater.empty() ? "the mounted disc" : updater.c_str(), nandRoot.c_str(),
+		source.c_str(), nandRoot.c_str(),
 		PSPModelGenerationToString(options.model));
 
 	// Unpack somewhere harmless first, so that everything below can refuse the install without
@@ -1760,9 +1782,7 @@ bool InstallFirmware(const Path &updater, const Path &nandRoot, const PSARUnpack
 	// The staging directory was just cleared, so the unpack can skip checking for each file.
 	PSARUnpackOptions stagingOptions = options;
 	stagingOptions.outputDirIsEmpty = true;
-	bool ok = updater.empty()
-		? UnpackUpdaterFromMountedDisc(staging, stagingOptions, stats, error)
-		: UnpackUpdater(updater, staging, stagingOptions, stats, error);
+	bool ok = unpack(staging, stagingOptions, stats, error);
 
 	if (ok && stats->written == 0) {
 		// Nothing came out, so the archive had no file list for the model we asked for - old

@@ -28,6 +28,9 @@
     <string name="home_sort_recent_asc">古い更新</string>
     <string name="home_sort_size_desc">サイズが大きい順</string>
     <string name="home_sort_size_asc">サイズが小さい順</string>
+    <string name="home_sort_platform">機種別</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">検索結果なし</string>
     <string name="home_empty_search_subtitle">別の名前を試すか、並べ替えを変更してください。</string>
     <string name="home_status_ready">準備完了</string>
@@ -1226,6 +1229,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">その他のエミュレーター</string>
     <string name="hub_clear_filters">フィルターを解除</string>
     <string name="hub_scroll_to_top">先頭へ移動</string>
@@ -2288,4 +2292,28 @@
     <string name="companion_speed_normal">1× 速度</string>
     <string name="companion_speed_fast">無制限</string>
     <string name="settings_dual_screen_gameplay">ゲームをセカンドディスプレイに表示</string>
+    <string name="settings_firmware_title">PSPシステムソフトウェア</string>
+    <string name="settings_firmware_installed">インストール済みのファームウェア</string>
+    <string name="settings_firmware_checking">確認中…</string>
+    <string name="settings_firmware_not_installed">未インストール</string>
+    <string name="settings_firmware_fonts_only">フォントのみ</string>
+    <string name="settings_help_firmware">エミュレーターはファームウェアなしでも動作しますが、インストールするとゲーム本来のフォントが使われ、PS1ゲームが動作し、起動アニメーションやシステムサウンドも利用できます。ファームウェア更新を含むディスクのゲームを起動すると自動でインストールされます。</string>
+    <string name="settings_firmware_ps1">PS1ゲーム</string>
+    <string name="settings_firmware_ps1_full">対応</string>
+    <string name="settings_firmware_ps1_discs">ディスクイメージのみ</string>
+    <string name="settings_firmware_ps1_none">ファームウェア6.00～6.61が必要</string>
+    <string name="settings_help_firmware_ps1">PS1ゲームはPSPファームウェア内のPS1エミュレーターで動作します。6.00～6.61はゲームアーカイブスのEBOOTとディスクイメージ（.cue、.ccd、.mds、.chd）を、3.95～5.55はディスクイメージのみを実行できます。6.61を推奨します。</string>
+    <string name="settings_firmware_install">ファームウェアをインストール</string>
+    <string name="settings_firmware_installing">インストール中… %1$d%%</string>
+    <string name="settings_firmware_install_desc">公式のPSPアップデート（EBOOT.PBP）またはそれを含むゲームディスクから</string>
+    <string name="settings_firmware_install_done">ファームウェアをインストールしました</string>
+    <string name="settings_firmware_install_failed">ファームウェアをインストールできませんでした</string>
+    <string name="settings_firmware_erase">ファームウェアを削除</string>
+    <string name="settings_firmware_erase_desc">インストール済みのファームウェアとフォントを削除します</string>
+    <string name="settings_firmware_erase_done">ファームウェアを削除しました</string>
+    <string name="settings_firmware_erase_failed">ファームウェアを削除できませんでした</string>
+    <string name="settings_firmware_locked">ファームウェアを変更するにはゲームを終了してください</string>
+    <string name="settings_firmware_erase_confirm_title">ファームウェアを削除しますか？</string>
+    <string name="settings_firmware_erase_confirm_body">インストール済みのPSPファームウェアとフォントが削除されます。再度インストールするまでPS1ゲームは起動しません。</string>
+    <string name="formats_ps1_firmware_note">PS1ゲームにはPSPファームウェアが必要です。設定からインストールしてください。</string>
 </resources>

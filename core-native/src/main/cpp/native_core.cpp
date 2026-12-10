@@ -36,6 +36,7 @@
 #include "Common/CPUDetect.h"
 #include "Common/Crypto/md5.h"
 #include "Common/File/FileUtil.h"
+#include "Common/File/AndroidStorage.h"
 #include "Common/File/Path.h"
 #include "Common/File/VFS/VFS.h"
 #include "Common/File/VFS/ZipFileReader.h"
@@ -2859,6 +2860,38 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
     return JNI_VERSION_1_6;
 }
 
+// The activity PPSSPP's Storage Access Framework bridge (Common/File/AndroidStorage.cpp
+// and org.ppsspp.ppsspp.ContentUri) hands to its Java side, so the core can open
+// and list content:// documents by URI: a PS1 cue sheet's tracks, a PS1 EBOOT's
+// folder. The first call registers the bridge; it has to come from a Java thread,
+// whose class loader can see ContentUri. A null activity is ignored rather than
+// cleared, so a game running across an activity recreation keeps its reads working.
+static std::mutex g_storageActivityMutex;
+static jobject g_storageActivity = nullptr;
+static bool g_storageCallbacksRegistered = false;
+
+JNIEXPORT void JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeSetStorageActivity(JNIEnv *env, jclass, jobject activity) {
+    if (activity == nullptr) return;
+    std::lock_guard<std::mutex> lock(g_storageActivityMutex);
+    if (!g_storageCallbacksRegistered) {
+        Android_RegisterStorageCallbacks(env);
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+            NLOGE("Storage bridge registration failed: content:// paths stay unavailable to the core");
+            return;
+        }
+        g_storageCallbacksRegistered = true;
+    }
+    jobject previous = g_storageActivity;
+    g_storageActivity = env->NewGlobalRef(activity);
+    // AndroidStorage takes a local ref of its own under its lock before every call,
+    // so the old global ref can go once the new one is in place.
+    Android_StorageSetActivity(g_storageActivity);
+    if (previous != nullptr) env->DeleteGlobalRef(previous);
+}
+
 // Hands the Android application context to the core so PPGe/PSPSaveDialog text
 // can be rendered through the Java TextRenderer (fonts load from the APK's
 // assets). Must be called before the first boot.
@@ -3029,6 +3062,25 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeBootFd(JNIEnv *env, jclass, jint 
     return JNI_TRUE;
 }
 
+// What the core would boot the file behind fd as: "PSP_ISO", "PSX_ISO" (a PS1 disc
+// image), "PSP_PS1_PBP" (a PS1 EBOOT) and so on, or "" if it can't tell. Reads only
+// the headers Identify_File needs. The caller keeps ownership of fd.
+JNIEXPORT jstring JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeIdentifyFd(JNIEnv *env, jclass, jint fd, jstring pathHint) {
+    std::string type;
+    if (fd >= 0) {
+        FdFileLoader loader(fd, ToString(env, pathHint));
+        if (loader.Exists()) {
+            std::string error;
+            const IdentifiedFileType identified = Identify_File(&loader, &error);
+            if (identified != IdentifiedFileType::UNKNOWN && identified != IdentifiedFileType::ERROR_IDENTIFYING) {
+                type = IdentifiedFileTypeToString(identified);
+            }
+        }
+    }
+    return env->NewStringUTF(type.c_str());
+}
+
 // Firmware version ("6.60") of the updater behind fd, or "" if there is none.
 // Reads the PARAM.SFO and the first 64 KiB of the archive only.
 JNIEXPORT jstring JNICALL
@@ -3122,6 +3174,120 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeUnpackUpdaterFd(JNIEnv *env, jcla
         report(100);
     } while (false);
     if (!error.empty()) NLOGE("nativeUnpackUpdaterFd: %s", error.c_str());
+    return env->NewStringUTF(error.c_str());
+}
+
+// Installs the firmware in the updater behind fd into nandDir (the core's PSP/NAND), the
+// way the core's own InstallFirmware does: unpacked to a staging directory first, swapped in only
+// when complete. Every PSP model's files are kept, so changing the emulated model later still finds
+// its own. Returns "" on success, else a short English error. progress may be null (0..100).
+// Must not run while a game is running: that game has flash0 mounted from nandDir.
+JNIEXPORT jstring JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeInstallFirmwareFd(JNIEnv *env, jclass, jint fd,
+                                                                 jstring pathHint, jstring nandDir,
+                                                                 jobject progress) {
+    std::string error;
+    do {
+        if (fd < 0) {
+            error = "Invalid file descriptor";
+            break;
+        }
+        const std::string nand = ToString(env, nandDir);
+        if (nand.empty()) {
+            error = "No NAND directory";
+            break;
+        }
+        std::vector<u8> psar;
+        {
+            UpdaterInput input(fd, ToString(env, pathHint));
+            if (!input.Open()) {
+                error = "Not a PSP updater, a game disc with one, or a PSAR file";
+                break;
+            }
+            if (!input.ReadArchive(0, &psar) || !HasPsarMagic(psar)) {
+                error = "This file does not contain a firmware update";
+                break;
+            }
+        }
+        if (!File::CreateFullPath(Path(nand))) {
+            error = "Cannot create " + nand;
+            break;
+        }
+
+        jmethodID accept = nullptr;
+        if (progress != nullptr) {
+            jclass cls = env->GetObjectClass(progress);
+            accept = env->GetMethodID(cls, "accept", "(I)V");
+            env->DeleteLocalRef(cls);
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        }
+        int lastPercent = -1;
+        auto report = [&](int percent) {
+            if (accept == nullptr || percent == lastPercent) return;
+            lastPercent = percent;
+            env->CallVoidMethod(progress, accept, static_cast<jint>(percent));
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        };
+
+        PSARUnpackOptions options;
+        options.model = PSPModelGeneration::Any;
+        options.progress = [&](float fraction) {
+            report(std::clamp(static_cast<int>(fraction * 100.0f), 0, 99));
+        };
+        PSARUnpackStats stats;
+        if (!InstallFirmwareFromPSAR(psar.data(), psar.size(), Path(nand), options, &stats, &error)) {
+            if (error.empty()) error = "Installing the firmware failed";
+            break;
+        }
+        NLOGI("Installed firmware %s into %s: %d files", stats.firmwareVersion.c_str(), nand.c_str(),
+              stats.written);
+        report(100);
+    } while (false);
+    if (!error.empty()) NLOGE("nativeInstallFirmwareFd: %s", error.c_str());
+    return env->NewStringUTF(error.c_str());
+}
+
+// What is installed in nandDir: { version ("6.61", "" if none or unknown), kernel module count,
+// font count, "1" if the PS1 manager (kd/popsman.prx) is there, "1" if the XMB (VSH) is there }.
+JNIEXPORT jobjectArray JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeReadFirmwareInfo(JNIEnv *env, jclass, jstring nandDir) {
+    InstalledFirmwareInfo info;
+    const Path nand(ToString(env, nandDir));
+    bool hasPopsMan = false;
+    if (!nand.empty()) {
+        ReadInstalledFirmwareInfo(nand, &info, false);
+        hasPopsMan = File::Exists(nand / "flash0/kd/popsman.prx");
+    }
+    const std::string values[] = {
+        info.version,
+        std::to_string(info.kernelModuleCount),
+        std::to_string(info.fontCount),
+        hasPopsMan ? "1" : "0",
+        info.hasVsh ? "1" : "0",
+    };
+    jclass stringClass = env->FindClass("java/lang/String");
+    jobjectArray result = env->NewObjectArray(static_cast<jsize>(std::size(values)), stringClass, nullptr);
+    env->DeleteLocalRef(stringClass);
+    for (size_t i = 0; i < std::size(values); ++i) {
+        jstring value = env->NewStringUTF(values[i].c_str());
+        env->SetObjectArrayElement(result, static_cast<jsize>(i), value);
+        env->DeleteLocalRef(value);
+    }
+    return result;
+}
+
+// Deletes the firmware in nandDir (flash0, flash1, ipl). Returns "" on success, else the error.
+// Must not run while a game is running.
+JNIEXPORT jstring JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeEraseFirmware(JNIEnv *env, jclass, jstring nandDir) {
+    std::string error;
+    const Path nand(ToString(env, nandDir));
+    if (nand.empty()) {
+        error = "No NAND directory";
+    } else if (!EraseInstalledFirmware(nand, &error) && error.empty()) {
+        error = "Deleting the firmware failed";
+    }
+    if (!error.empty()) NLOGE("nativeEraseFirmware: %s", error.c_str());
     return env->NewStringUTF(error.c_str());
 }
 

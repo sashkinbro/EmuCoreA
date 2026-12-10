@@ -15,6 +15,7 @@ import com.sbro.emucorea.core.ProPurchaseTier
 import com.sbro.emucorea.core.SetupValidator
 import com.sbro.emucorea.core.StorageAccess
 import com.sbro.emucorea.data.AppPreferences
+import com.sbro.emucorea.data.ps1.isPs1Game
 import com.sbro.emucorea.data.HomeBackgroundRepository
 import com.sbro.emucorea.data.HomeBackgroundPreset
 import com.sbro.emucorea.data.HomeBackgroundType
@@ -59,8 +60,17 @@ enum class HomeSortOption {
     RECENT_DESC,
     RECENT_ASC,
     SIZE_DESC,
-    SIZE_ASC
+    SIZE_ASC,
+    PLATFORM
 }
+
+/** The consoles the library groups by, in display order. */
+enum class LibraryPlatform { PSP, PS1 }
+
+fun libraryPlatformOf(game: GameItem): LibraryPlatform =
+    if (game.isPs1Game()) LibraryPlatform.PS1 else LibraryPlatform.PSP
+
+data class HomeLibrarySection(val platform: LibraryPlatform, val games: List<GameItem>)
 
 enum class HomeLibraryViewMode {
     GRID, LIST, SHELF
@@ -84,6 +94,8 @@ data class HomeUiState(
     val homeBackgroundDim: Int = AppPreferences.DEFAULT_HOME_BACKGROUND_DIM,
     val searchQuery: String = "",
     val sortOption: HomeSortOption = HomeSortOption.TITLE_ASC,
+    /** Games split by console; only filled when sorting by console. */
+    val platformSections: List<HomeLibrarySection> = emptyList(),
     val showDlc: Boolean = false,
     val libraryViewMode: HomeLibraryViewMode = HomeLibraryViewMode.GRID,
     val lastStandardLibraryViewMode: HomeLibraryViewMode = HomeLibraryViewMode.GRID,
@@ -736,6 +748,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 compareBy<GameItem> { it.fileSize }
                     .thenBy { normalizeSortToken(it.title) }
             )
+            HomeSortOption.PLATFORM -> filtered.sortedWith(
+                compareBy<GameItem> { libraryPlatformOf(it).ordinal }
+                    .thenBy { normalizeSortToken(it.title) }
+                    .thenBy { normalizeSortToken(it.fileName) }
+            )
         }
         val games = sorted.filterNot { it.isDlc }
         val dlcGames = if (hideDlcInLibrary) emptyList() else sorted.filter { it.isDlc }
@@ -750,10 +767,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     normalizeSearchToken(game.serial).contains(query)
                 )
         }.takeIf { state.showRecentGames }.orEmpty()
+        val platformSections = if (state.sortOption == HomeSortOption.PLATFORM) {
+            val byPlatform = games.groupBy(::libraryPlatformOf)
+            LibraryPlatform.entries.mapNotNull { platform ->
+                byPlatform[platform]?.let { HomeLibrarySection(platform, it) }
+            }
+        } else {
+            emptyList()
+        }
         _uiState.value = _uiState.value.copy(
             games = games,
             dlcGames = dlcGames,
-            recentGames = recentGames
+            recentGames = recentGames,
+            platformSections = platformSections
         )
     }
 

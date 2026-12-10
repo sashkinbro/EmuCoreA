@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -149,6 +150,7 @@ import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.core.TvUiMetrics
 import com.sbro.emucorea.core.availableProSupportOffers
 import com.sbro.emucorea.data.CustomGameCoverRepository
+import com.sbro.emucorea.data.ps1.isPs1Game
 import com.sbro.emucorea.data.GameItem
 import com.sbro.emucorea.data.HomeBackgroundRepository
 import com.sbro.emucorea.data.HomeBackgroundType
@@ -691,7 +693,37 @@ fun HomeScreen(
                                     }
                                 }
 
-                                homeLibraryItems(uiState.games, columnsCount, isListView, "games") { rowGames, _ ->
+                                // Sorted by console: one titled section per console, like the DLC one.
+                                val gameSections = uiState.platformSections.ifEmpty { null }
+                                    ?.map { section -> section.platform to section.games }
+                                    ?: listOf(null to uiState.games)
+                                gameSections.forEach { (platform, sectionGames) ->
+                                if (platform != null) {
+                                    item(key = "platform_header_${platform.name}", contentType = "header",
+                                        span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = horizontalInset)
+                                                .padding(top = sectionTopSpacing, bottom = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    when (platform) {
+                                                        LibraryPlatform.PSP -> R.string.home_platform_psp
+                                                        LibraryPlatform.PS1 -> R.string.home_platform_ps1
+                                                    }
+                                                ) + "  ·  " + sectionGames.size,
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            HomeSectionDivider(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                                homeLibraryItems(sectionGames, columnsCount, isListView, platform?.let { "games_${it.name}" } ?: "games") { rowGames, _ ->
                                     val rowFocusRequester = libraryFocusRegistry.rememberRowRequester("games_${rowGames.first().path}")
                                     HomeGameGridRow(
                                         games = rowGames,
@@ -709,6 +741,7 @@ fun HomeScreen(
                                         onLongClickCustomCover = { game -> gameAwaitingPickerLaunch = game },
                                         onLongClickRestoreCover = { game -> restoreCustomCover(game) }
                                     )
+                                }
                                 }
                                 if (uiState.dlcGames.isNotEmpty()) {
                                     item(key = "dlc_header", contentType = "header",
@@ -1105,6 +1138,7 @@ private fun HomeHeader(
                                     HomeSortOption.RECENT_ASC -> R.string.home_sort_recent_asc
                                     HomeSortOption.SIZE_DESC -> R.string.home_sort_size_desc
                                     HomeSortOption.SIZE_ASC -> R.string.home_sort_size_asc
+                                    HomeSortOption.PLATFORM -> R.string.home_sort_platform
                                 }
                                 GameContextMenuItem(
                                     text = stringResource(label),
@@ -1115,6 +1149,7 @@ private fun HomeHeader(
                                         HomeSortOption.RECENT_ASC -> Icons.Rounded.History
                                         HomeSortOption.SIZE_DESC,
                                         HomeSortOption.SIZE_ASC -> Icons.Rounded.Storage
+                                        HomeSortOption.PLATFORM -> Icons.Rounded.Devices
                                     },
                                     selected = sortOption == option,
                                     onClick = { onSortSelected(option); showLibraryOptions = false }
@@ -1504,7 +1539,8 @@ private fun RecentGameCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (isPressed) 0.95f else 1f, tween(100))
     var showMenu by remember { mutableStateOf(false) }
-    val is3dCover = isGenerated3dCover(game.coverArtPath)
+    // A PS1 case is wider than a PSP one: it keeps the PSP card size and sits centred in it.
+    val is3dCover = isGenerated3dCover(game.coverArtPath) || game.isPs1Game()
     var coverAspectRatio by remember(game.coverArtPath) { mutableStateOf<Float?>(null) }
     val coverShape = if (is3dCover || !showCenteredTitlePlaceholder) {
         RectangleShape
@@ -1631,7 +1667,8 @@ private fun GameCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (isPressed) 0.96f else 1f, tween(100))
     var showMenu by remember { mutableStateOf(false) }
-    val is3dCover = isGenerated3dCover(game.coverArtPath)
+    // A PS1 case is wider than a PSP one: it keeps the PSP card size and sits centred in it.
+    val is3dCover = isGenerated3dCover(game.coverArtPath) || game.isPs1Game()
     var coverAspectRatio by remember(game.coverArtPath) { mutableStateOf<Float?>(null) }
     // Real covers keep their own proportions inside a plain rectangle, so nothing is
     // cropped by rounded corners and no empty bars appear inside the frame.
@@ -1765,7 +1802,7 @@ private fun GameListCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (isPressed) 0.985f else 1f, tween(100))
     var showMenu by remember { mutableStateOf(false) }
-    val is3dCover = isGenerated3dCover(game.coverArtPath)
+    val is3dCover = isGenerated3dCover(game.coverArtPath) || game.isPs1Game()
 
     Box(modifier = modifier.fillMaxWidth()) {
         Surface(

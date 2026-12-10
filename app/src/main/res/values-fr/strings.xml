@@ -19,6 +19,9 @@
     <string name="home_recent_title">Récemment ouverts</string>
     <string name="home_sort_size_desc">Plus grand</string>
     <string name="home_sort_size_asc">Plus petit</string>
+    <string name="home_sort_platform">Par console</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Aucun résultat</string>
     <string name="home_empty_search_subtitle">Essayez un nom différent ou modifiez le tri.</string>
     <string name="home_status_ready">Prêt</string>
@@ -1229,6 +1232,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Autres émulateurs</string>
     <string name="hub_clear_filters">Effacer les filtres</string>
     <string name="hub_scroll_to_top">Revenir en haut</string>
@@ -2291,4 +2295,28 @@
     <string name="companion_speed_normal">Vitesse 1×</string>
     <string name="companion_speed_fast">Illimitée</string>
     <string name="settings_dual_screen_gameplay">Afficher le jeu sur le deuxième écran</string>
+    <string name="settings_firmware_title">Firmware PSP</string>
+    <string name="settings_firmware_installed">Firmware installé</string>
+    <string name="settings_firmware_checking">Vérification…</string>
+    <string name="settings_firmware_not_installed">Non installé</string>
+    <string name="settings_firmware_fonts_only">Polices uniquement</string>
+    <string name="settings_help_firmware">L’émulateur fonctionne sans firmware, mais avec un firmware installé les jeux utilisent leurs propres polices, les jeux PS1 fonctionnent et l’animation de démarrage ainsi que les sons système sont disponibles. Il s’installe automatiquement au lancement d’un jeu dont le disque contient une mise à jour du firmware.</string>
+    <string name="settings_firmware_ps1">Jeux PS1</string>
+    <string name="settings_firmware_ps1_full">Pris en charge</string>
+    <string name="settings_firmware_ps1_discs">Images disque uniquement</string>
+    <string name="settings_firmware_ps1_none">Firmware 6.00–6.61 requis</string>
+    <string name="settings_help_firmware_ps1">Les jeux PS1 tournent sur l’émulateur PS1 intégré au firmware PSP. Les firmwares 6.00 à 6.61 lancent les EBOOT PS1 Classics et les images disque (.cue, .ccd, .mds, .chd) ; 3.95 à 5.55 uniquement les images disque. 6.61 est recommandé.</string>
+    <string name="settings_firmware_install">Installer le firmware</string>
+    <string name="settings_firmware_installing">Installation… %1$d%%</string>
+    <string name="settings_firmware_install_desc">Depuis une mise à jour PSP officielle (EBOOT.PBP) ou un disque de jeu qui en contient une</string>
+    <string name="settings_firmware_install_done">Firmware installé</string>
+    <string name="settings_firmware_install_failed">Firmware non installé</string>
+    <string name="settings_firmware_erase">Supprimer le firmware</string>
+    <string name="settings_firmware_erase_desc">Effacer le firmware installé et ses polices</string>
+    <string name="settings_firmware_erase_done">Firmware supprimé</string>
+    <string name="settings_firmware_erase_failed">Firmware non supprimé</string>
+    <string name="settings_firmware_locked">Fermez le jeu pour modifier le firmware</string>
+    <string name="settings_firmware_erase_confirm_title">Supprimer le firmware ?</string>
+    <string name="settings_firmware_erase_confirm_body">Le firmware PSP installé et ses polices seront effacés. Les jeux PS1 ne démarreront plus tant qu’un firmware n’aura pas été réinstallé.</string>
+    <string name="formats_ps1_firmware_note">Les jeux PS1 nécessitent le firmware PSP : installez-le dans les Paramètres.</string>
 </resources>

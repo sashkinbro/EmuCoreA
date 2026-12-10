@@ -53,6 +53,7 @@ import com.sbro.emucorea.xmb.XmbAudio
 import com.sbro.emucorea.xmb.XmbHost
 import com.sbro.emucorea.xmb.XmbIconVideoPlayer
 import com.sbro.emucorea.xmb.XmbNative
+import com.sbro.emucorea.xmb.XmbPs1Icon
 import com.sbro.emucorea.xmb.XmbResources
 import com.sbro.emucorea.xmb.XmbSurfaceRenderer
 import kotlinx.coroutines.Dispatchers
@@ -545,7 +546,9 @@ private fun XmbScene(
                         async {
                             val cacheKey = XmbAssetCache.keyFor(game)
                             val cached = XmbAssetCache.games[cacheKey]
-                            if (cached != null && hasValidCachedFiles(cached)) {
+                            // A PS1 icon made before its cover was available is made again.
+                            if (cached != null && hasValidCachedFiles(cached) &&
+                                !(cached.iconPath.isEmpty() && XmbPs1Icon.isPs1(game))) {
                                 val cachedWav = PspGameMetadataReader.findCachedSnd0(
                                     context,
                                     game.path,
@@ -560,6 +563,7 @@ private fun XmbScene(
                             semaphore.withPermit {
                                 val icon = runCatching {
                                     PspGameMetadataReader.extractIcon0(context, game.path, game.fileSize, game.lastModified)
+                                        ?: XmbPs1Icon.iconFor(context, game)
                                 }.getOrNull().orEmpty()
                                 val pic1 = runCatching {
                                     PspGameMetadataReader.extractPic1(context, game.path, game.fileSize, game.lastModified)

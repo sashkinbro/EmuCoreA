@@ -135,6 +135,51 @@ object NativePpsspp {
         progress: java.util.function.IntConsumer?,
     ): String
 
+    /**
+     * Installs the firmware in the updater behind [fd] (same input shapes as
+     * [nativeReadUpdaterVersionFd]) into [nandDir], the core's `PSP/NAND`. The
+     * archive is unpacked to a staging directory first and only replaces the
+     * installed firmware once complete, so a failure leaves it untouched. Every
+     * PSP model's files are kept. [progress] receives 0..100 (may be null).
+     * Returns "" on success, otherwise a short English error. Blocking; call off
+     * the main thread, and never while a game is running (it has flash0 mounted).
+     */
+    @JvmStatic
+    external fun nativeInstallFirmwareFd(
+        fd: Int,
+        pathHint: String,
+        nandDir: String,
+        progress: java.util.function.IntConsumer?,
+    ): String
+
+    /**
+     * The firmware installed in [nandDir]: version ("" if none or unknown), kernel
+     * module count, font count, "1" if the PS1 manager is present, "1" if the XMB
+     * is present. Blocking file reads; call off the main thread.
+     */
+    @JvmStatic
+    external fun nativeReadFirmwareInfo(nandDir: String): Array<String>
+
+    /** Deletes the firmware in [nandDir]. Returns "" on success, else an error. Never while a game runs. */
+    @JvmStatic
+    external fun nativeEraseFirmware(nandDir: String): String
+
+    /**
+     * Registers PPSSPP's Storage Access Framework bridge (org.ppsspp.ppsspp.ContentUri)
+     * on the first call and hands it [activity], so the core can open and list
+     * content:// documents by URI. Main thread. A null activity is ignored.
+     */
+    @JvmStatic
+    external fun nativeSetStorageActivity(activity: android.app.Activity?)
+
+    /**
+     * What the core would boot the file behind [fd] as ("PSP_ISO", "PSX_ISO" for a
+     * PS1 disc image, "PSP_PS1_PBP" for a PS1 EBOOT, ...), or "" if it can't tell.
+     * Reads only the file's headers. The caller keeps ownership of [fd].
+     */
+    @JvmStatic
+    external fun nativeIdentifyFd(fd: Int, pathHint: String): String
+
     external fun nativeSetSurface(surface: Surface?, width: Int, height: Int): Boolean
 
     external fun nativeRunFrame(): Long

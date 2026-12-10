@@ -148,6 +148,8 @@ open class MainActivity : ComponentActivity() {
         applyEdgeToEdge()
         super.onCreate(savedInstanceState)
         restoredFromSavedState = savedInstanceState != null
+        // Lets the core open content:// games by URI (PS1 cue sheets and EBOOTs).
+        NativeApp.attachStorageActivity(this)
 
         GamepadManager.ensureInitialized(this)
         KeyboardMouseManager.ensureInitialized(this)

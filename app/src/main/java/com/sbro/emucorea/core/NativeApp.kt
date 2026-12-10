@@ -235,6 +235,17 @@ object NativeApp {
         CoreRuntime.setTextureReplacementsPathOverride(path)
     @JvmStatic fun hasDiscMedia(): Boolean = CoreRuntime.hasDiscMedia()
 
+    /**
+     * Hands [activity] to the core's Storage Access Framework bridge
+     * (org.ppsspp.ppsspp.ContentUri), so it can open and list content:// documents
+     * itself. Call from every activity creation; the newest activity replaces the last.
+     */
+    @JvmStatic fun attachStorageActivity(activity: android.app.Activity) {
+        if (!hasNativeCore) return
+        runCatching { NativePpsspp.nativeSetStorageActivity(activity) }
+            .onFailure { Log.w(TAG, "Unable to attach the storage bridge", it) }
+    }
+
     // RetroAchievements run on rcheevos inside libemucorea_core through the
     // achievements bridge (nativeAchievements*), reading guest RAM directly
     // from the core's kernel memory base.

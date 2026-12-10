@@ -30,6 +30,9 @@
     <string name="home_sort_recent_asc">Nejstarší aktualizované</string>
     <string name="home_sort_size_desc">Největší</string>
     <string name="home_sort_size_asc">Nejmenší</string>
+    <string name="home_sort_platform">Podle konzole</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Žádné výsledky</string>
     <string name="home_empty_search_subtitle">Zkuste jiný název nebo změňte řazení.</string>
     <string name="home_status_ready">Připraveno</string>
@@ -1248,6 +1251,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Ostatní emulátory</string>
     <string name="hub_clear_filters">Vymazat filtry</string>
     <string name="hub_scroll_to_top">Posunout nahoru</string>
@@ -2310,4 +2314,28 @@
     <string name="companion_speed_normal">Rychlost 1×</string>
     <string name="companion_speed_fast">Bez limitu</string>
     <string name="settings_dual_screen_gameplay">Zobrazit hru na druhém displeji</string>
+    <string name="settings_firmware_title">Firmware PSP</string>
+    <string name="settings_firmware_installed">Nainstalovaný firmware</string>
+    <string name="settings_firmware_checking">Kontrola…</string>
+    <string name="settings_firmware_not_installed">Nenainstalováno</string>
+    <string name="settings_firmware_fonts_only">Pouze písma</string>
+    <string name="settings_help_firmware">Emulátor funguje i bez firmwaru, ale s nainstalovaným firmwarem hry používají vlastní písma, běží hry PS1 a je k dispozici úvodní animace a systémové zvuky. Nainstaluje se automaticky, když spustíte hru, jejíž disk obsahuje aktualizaci firmwaru.</string>
+    <string name="settings_firmware_ps1">Hry PS1</string>
+    <string name="settings_firmware_ps1_full">Podporováno</string>
+    <string name="settings_firmware_ps1_discs">Pouze obrazy disků</string>
+    <string name="settings_firmware_ps1_none">Vyžaduje firmware 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">Hry PS1 běží na emulátoru PS1 uvnitř firmwaru PSP. Firmware 6.00 až 6.61 spouští EBOOTy PS1 Classics a obrazy disků (.cue, .ccd, .mds, .chd); 3.95 až 5.55 pouze obrazy disků. Doporučuje se 6.61.</string>
+    <string name="settings_firmware_install">Nainstalovat firmware</string>
+    <string name="settings_firmware_installing">Instalace… %1$d%%</string>
+    <string name="settings_firmware_install_desc">Z oficiální aktualizace PSP (EBOOT.PBP) nebo z disku hry, který ji obsahuje</string>
+    <string name="settings_firmware_install_done">Firmware nainstalován</string>
+    <string name="settings_firmware_install_failed">Firmware nebyl nainstalován</string>
+    <string name="settings_firmware_erase">Odebrat firmware</string>
+    <string name="settings_firmware_erase_desc">Smazat nainstalovaný firmware a jeho písma</string>
+    <string name="settings_firmware_erase_done">Firmware odebrán</string>
+    <string name="settings_firmware_erase_failed">Firmware nebyl odebrán</string>
+    <string name="settings_firmware_locked">Pro změnu firmwaru ukončete hru</string>
+    <string name="settings_firmware_erase_confirm_title">Odebrat firmware?</string>
+    <string name="settings_firmware_erase_confirm_body">Nainstalovaný firmware PSP a jeho písma budou smazány. Hry PS1 se nespustí, dokud firmware znovu nenainstalujete.</string>
+    <string name="formats_ps1_firmware_note">Hry PS1 potřebují firmware PSP: nainstalujte ho v Nastavení.</string>
 </resources>

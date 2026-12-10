@@ -30,6 +30,9 @@
     <string name="home_sort_recent_asc">قدیمی‌ترین به‌روزرسانی</string>
     <string name="home_sort_size_desc">بزرگترین</string>
     <string name="home_sort_size_asc">کوچکترین</string>
+    <string name="home_sort_platform">بر اساس کنسول</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">بدون نتیجه</string>
     <string name="home_empty_search_subtitle">نام دیگری را امتحان کنید یا مرتب‌سازی را تغییر دهید.</string>
     <string name="home_status_ready">آماده</string>
@@ -1242,6 +1245,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">شبیه‌سازهای دیگر</string>
     <string name="hub_clear_filters">پاک کردن فیلترها</string>
     <string name="hub_scroll_to_top">رفتن به بالا</string>
@@ -2304,4 +2308,28 @@
     <string name="companion_speed_normal">سرعت 1×</string>
     <string name="companion_speed_fast">نامحدود</string>
     <string name="settings_dual_screen_gameplay">نمایش بازی روی صفحه‌نمایش دوم</string>
+    <string name="settings_firmware_title">فرم‌ویر PSP</string>
+    <string name="settings_firmware_installed">فرم‌ویر نصب‌شده</string>
+    <string name="settings_firmware_checking">در حال بررسی…</string>
+    <string name="settings_firmware_not_installed">نصب نشده</string>
+    <string name="settings_firmware_fonts_only">فقط فونت‌ها</string>
+    <string name="settings_help_firmware">شبیه‌ساز بدون فرم‌ویر هم کار می‌کند، اما با نصب آن بازی‌ها از فونت‌های خودشان استفاده می‌کنند، بازی‌های PS1 اجرا می‌شوند و انیمیشن شروع و صداهای سیستم در دسترس هستند. هنگام اجرای بازی‌ای که دیسک آن به‌روزرسانی فرم‌ویر دارد، خودکار نصب می‌شود.</string>
+    <string name="settings_firmware_ps1">بازی‌های PS1</string>
+    <string name="settings_firmware_ps1_full">پشتیبانی می‌شود</string>
+    <string name="settings_firmware_ps1_discs">فقط ایمیج دیسک</string>
+    <string name="settings_firmware_ps1_none">به فرم‌ویر 6.00 تا 6.61 نیاز دارد</string>
+    <string name="settings_help_firmware_ps1">بازی‌های PS1 روی شبیه‌ساز PS1 داخل فرم‌ویر PSP اجرا می‌شوند. فرم‌ویر 6.00 تا 6.61 فایل‌های EBOOT نسخه PS1 Classics و ایمیج‌های دیسک (.cue، .ccd، .mds، .chd) را اجرا می‌کند و 3.95 تا 5.55 فقط ایمیج‌های دیسک را. نسخه 6.61 توصیه می‌شود.</string>
+    <string name="settings_firmware_install">نصب فرم‌ویر</string>
+    <string name="settings_firmware_installing">در حال نصب… %1$d%%</string>
+    <string name="settings_firmware_install_desc">از به‌روزرسانی رسمی PSP (EBOOT.PBP) یا دیسک بازی‌ای که آن را دارد</string>
+    <string name="settings_firmware_install_done">فرم‌ویر نصب شد</string>
+    <string name="settings_firmware_install_failed">فرم‌ویر نصب نشد</string>
+    <string name="settings_firmware_erase">حذف فرم‌ویر</string>
+    <string name="settings_firmware_erase_desc">حذف فرم‌ویر نصب‌شده و فونت‌های آن</string>
+    <string name="settings_firmware_erase_done">فرم‌ویر حذف شد</string>
+    <string name="settings_firmware_erase_failed">فرم‌ویر حذف نشد</string>
+    <string name="settings_firmware_locked">برای تغییر فرم‌ویر، بازی را ببندید</string>
+    <string name="settings_firmware_erase_confirm_title">فرم‌ویر حذف شود؟</string>
+    <string name="settings_firmware_erase_confirm_body">فرم‌ویر نصب‌شده PSP و فونت‌های آن حذف می‌شوند. تا نصب دوباره فرم‌ویر، بازی‌های PS1 اجرا نمی‌شوند.</string>
+    <string name="formats_ps1_firmware_note">بازی‌های PS1 به فرم‌ور PSP نیاز دارند: آن را از تنظیمات نصب کنید.</string>
 </resources>

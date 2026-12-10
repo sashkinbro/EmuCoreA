@@ -4,7 +4,24 @@ import java.util.Locale
 
 /** File candidates accepted by Core/Loaders.cpp; Archive contents are checked before launch. */
 object PspGameFormats {
-    val extensions = setOf("iso", "cso", "chd", "pbp", "elf", "prx", "plf", "zip", "rar", "7z")
+    /**
+     * PS1 disc descriptions: a cue sheet, CloneCD's .ccd and Alcohol's .mds. Their
+     * track files sit next to them, so they only boot from a folder (by URI, through
+     * the core's storage bridge), never from inside an archive. The tracks (.bin,
+     * .img, .sub) are not listed: the sheet stands for the whole disc.
+     */
+    val ps1DiscSheetExtensions = setOf("cue", "ccd", "mds")
+
+    val extensions = setOf("iso", "cso", "chd", "pbp", "elf", "prx", "plf", "zip", "rar", "7z") + ps1DiscSheetExtensions
+
+    /** Shown to the user as PS1 formats: disc sheets, CHD discs and PS1 EBOOTs (.pbp). */
+    val ps1DisplayExtensions = ps1DiscSheetExtensions + setOf("chd", "pbp")
+
+    /** Shown to the user as PSP formats. */
+    val pspDisplayExtensions = extensions - ps1DiscSheetExtensions
+
+    fun isPs1DiscSheetName(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase(Locale.ROOT) in ps1DiscSheetExtensions
 
     fun isSupportedName(name: String): Boolean {
         val fileName = name.substringAfterLast('/').lowercase(Locale.ROOT)

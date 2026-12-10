@@ -20,6 +20,9 @@
     <string name="home_recent_title">Нещодавно відкриті</string>
     <string name="home_sort_size_desc">Найбільші</string>
     <string name="home_sort_size_asc">Найменші</string>
+    <string name="home_sort_platform">За консоллю</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Немає результатів</string>
     <string name="home_empty_search_subtitle">Спробуйте іншу назву або змініть сортування.</string>
     <string name="home_status_ready">Готово</string>
@@ -1253,6 +1256,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Інші емулятори</string>
     <string name="hub_clear_filters">Скинути фільтри</string>
     <string name="hub_scroll_to_top">Прокрутити вгору</string>
@@ -2294,4 +2298,28 @@
     <string name="companion_speed_normal">1× Швидкість</string>
     <string name="companion_speed_fast">Без ліміту</string>
     <string name="settings_dual_screen_gameplay">Показувати гру на другому екрані</string>
+    <string name="settings_firmware_title">Прошивка PSP</string>
+    <string name="settings_firmware_installed">Встановлена прошивка</string>
+    <string name="settings_firmware_checking">Перевірка…</string>
+    <string name="settings_firmware_not_installed">Не встановлена</string>
+    <string name="settings_firmware_fonts_only">Лише шрифти</string>
+    <string name="settings_help_firmware">Емулятор працює й без прошивки, але з нею ігри отримують власні шрифти, запускаються ігри PS1, а також доступні анімація запуску та системні звуки. Вона встановлюється автоматично, коли ви запускаєте гру, на диску якої є оновлення прошивки.</string>
+    <string name="settings_firmware_ps1">Ігри PS1</string>
+    <string name="settings_firmware_ps1_full">Підтримуються</string>
+    <string name="settings_firmware_ps1_discs">Лише образи дисків</string>
+    <string name="settings_firmware_ps1_none">Потрібна прошивка 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">Ігри PS1 працюють на емуляторі PS1 усередині прошивки PSP. Прошивка 6.00–6.61 запускає EBOOT PS1 Classics та образи дисків (.cue, .ccd, .mds, .chd); 3.95–5.55 — лише образи дисків. Рекомендовано 6.61.</string>
+    <string name="settings_firmware_install">Встановити прошивку</string>
+    <string name="settings_firmware_installing">Встановлення… %1$d%%</string>
+    <string name="settings_firmware_install_desc">З офіційного оновлення PSP (EBOOT.PBP) або диска гри з ним</string>
+    <string name="settings_firmware_install_done">Прошивку встановлено</string>
+    <string name="settings_firmware_install_failed">Прошивку не встановлено</string>
+    <string name="settings_firmware_erase">Видалити прошивку</string>
+    <string name="settings_firmware_erase_desc">Видалити встановлену прошивку та її шрифти</string>
+    <string name="settings_firmware_erase_done">Прошивку видалено</string>
+    <string name="settings_firmware_erase_failed">Прошивку не видалено</string>
+    <string name="settings_firmware_locked">Закрийте гру, щоб змінити прошивку</string>
+    <string name="settings_firmware_erase_confirm_title">Видалити прошивку?</string>
+    <string name="settings_firmware_erase_confirm_body">Встановлену прошивку PSP та її шрифти буде видалено. Ігри PS1 не запускатимуться, доки прошивку не буде встановлено знову.</string>
+    <string name="formats_ps1_firmware_note">Для ігор PS1 потрібна прошивка PSP: встановіть її в Налаштуваннях.</string>
 </resources>

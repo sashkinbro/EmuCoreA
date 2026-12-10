@@ -28,6 +28,9 @@
     <string name="home_sort_recent_asc">En eski güncellenenler</string>
     <string name="home_sort_size_desc">En büyük</string>
     <string name="home_sort_size_asc">En küçük</string>
+    <string name="home_sort_platform">Konsola göre</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Sonuç yok</string>
     <string name="home_empty_search_subtitle">Farklı bir isim deneyin veya sıralamayı değiştirin.</string>
     <string name="home_status_ready">Hazır</string>
@@ -1227,6 +1230,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Diğer emülatörler</string>
     <string name="hub_clear_filters">Filtreleri temizle</string>
     <string name="hub_scroll_to_top">Başa dön</string>
@@ -2289,4 +2293,28 @@
     <string name="companion_speed_normal">1× Hız</string>
     <string name="companion_speed_fast">Sınırsız</string>
     <string name="settings_dual_screen_gameplay">Oyunu ikinci ekranda göster</string>
+    <string name="settings_firmware_title">PSP yazılımı</string>
+    <string name="settings_firmware_installed">Yüklü yazılım</string>
+    <string name="settings_firmware_checking">Denetleniyor…</string>
+    <string name="settings_firmware_not_installed">Yüklü değil</string>
+    <string name="settings_firmware_fonts_only">Yalnızca yazı tipleri</string>
+    <string name="settings_help_firmware">Emülatör yazılım olmadan da çalışır, ancak yüklü bir yazılımla oyunlar kendi yazı tiplerini kullanır, PS1 oyunları çalışır ve açılış animasyonu ile sistem sesleri kullanılabilir. Diskinde yazılım güncellemesi bulunan bir oyunu başlattığınızda otomatik olarak yüklenir.</string>
+    <string name="settings_firmware_ps1">PS1 oyunları</string>
+    <string name="settings_firmware_ps1_full">Destekleniyor</string>
+    <string name="settings_firmware_ps1_discs">Yalnızca disk kalıpları</string>
+    <string name="settings_firmware_ps1_none">6.00–6.61 yazılımı gerekir</string>
+    <string name="settings_help_firmware_ps1">PS1 oyunları, PSP yazılımındaki PS1 emülatöründe çalışır. 6.00–6.61 yazılımı PS1 Classics EBOOT dosyalarını ve disk kalıplarını (.cue, .ccd, .mds, .chd) çalıştırır; 3.95–5.55 yalnızca disk kalıplarını çalıştırır. 6.61 önerilir.</string>
+    <string name="settings_firmware_install">Yazılımı yükle</string>
+    <string name="settings_firmware_installing">Yükleniyor… %%%1$d</string>
+    <string name="settings_firmware_install_desc">Resmî bir PSP güncellemesinden (EBOOT.PBP) veya onu içeren bir oyun diskinden</string>
+    <string name="settings_firmware_install_done">Yazılım yüklendi</string>
+    <string name="settings_firmware_install_failed">Yazılım yüklenemedi</string>
+    <string name="settings_firmware_erase">Yazılımı kaldır</string>
+    <string name="settings_firmware_erase_desc">Yüklü yazılımı ve yazı tiplerini sil</string>
+    <string name="settings_firmware_erase_done">Yazılım kaldırıldı</string>
+    <string name="settings_firmware_erase_failed">Yazılım kaldırılamadı</string>
+    <string name="settings_firmware_locked">Yazılımı değiştirmek için oyunu kapatın</string>
+    <string name="settings_firmware_erase_confirm_title">Yazılım kaldırılsın mı?</string>
+    <string name="settings_firmware_erase_confirm_body">Yüklü PSP yazılımı ve yazı tipleri silinecek. Yeniden bir yazılım yüklenene kadar PS1 oyunları başlamaz.</string>
+    <string name="formats_ps1_firmware_note">PS1 oyunları PSP yazılımı gerektirir: Ayarlar’dan yükleyin.</string>
 </resources>

@@ -1690,7 +1690,7 @@ internal fun SupportedConsolesCard() {
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = stringResource(R.string.hub_filter_psp),
+                        text = stringResource(R.string.hub_filter_psp) + " · " + stringResource(R.string.hub_filter_ps1),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1720,9 +1720,20 @@ internal fun SupportedConsolesCard() {
                         Text(stringResource(R.string.hub_filter_psp),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface)
-                        Text(PspGameFormats.extensions.sorted().joinToString("  ") { ".$it" },
+                        Text(PspGameFormats.pspDisplayExtensions.sorted().joinToString("  ") { ".$it" },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column {
+                        Text(stringResource(R.string.hub_filter_ps1),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Text(PspGameFormats.ps1DisplayExtensions.sorted().joinToString("  ") { ".$it" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.formats_ps1_firmware_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
                     }
                 }
             }

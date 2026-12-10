@@ -28,6 +28,9 @@
     <string name="home_sort_recent_asc">오래된 업데이트순</string>
     <string name="home_sort_size_desc">크기순 (큰 순서)</string>
     <string name="home_sort_size_asc">크기순 (작은 순서)</string>
+    <string name="home_sort_platform">콘솔별</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">결과 없음</string>
     <string name="home_empty_search_subtitle">다른 이름을 시도하거나 정렬 방식을 변경해 보세요.</string>
     <string name="home_status_ready">준비됨</string>
@@ -1226,6 +1229,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">기타 에뮬레이터</string>
     <string name="hub_clear_filters">필터 지우기</string>
     <string name="hub_scroll_to_top">맨 위로 이동</string>
@@ -2288,4 +2292,28 @@
     <string name="companion_speed_normal">1× 속도</string>
     <string name="companion_speed_fast">제한 없음</string>
     <string name="settings_dual_screen_gameplay">두 번째 화면에 게임 표시</string>
+    <string name="settings_firmware_title">PSP 펌웨어</string>
+    <string name="settings_firmware_installed">설치된 펌웨어</string>
+    <string name="settings_firmware_checking">확인 중…</string>
+    <string name="settings_firmware_not_installed">설치되지 않음</string>
+    <string name="settings_firmware_fonts_only">글꼴만</string>
+    <string name="settings_help_firmware">에뮬레이터는 펌웨어 없이도 동작하지만, 펌웨어를 설치하면 게임이 고유 글꼴을 사용하고 PS1 게임이 실행되며 부팅 애니메이션과 시스템 사운드를 사용할 수 있습니다. 펌웨어 업데이트가 들어 있는 디스크의 게임을 실행하면 자동으로 설치됩니다.</string>
+    <string name="settings_firmware_ps1">PS1 게임</string>
+    <string name="settings_firmware_ps1_full">지원됨</string>
+    <string name="settings_firmware_ps1_discs">디스크 이미지만</string>
+    <string name="settings_firmware_ps1_none">펌웨어 6.00–6.61 필요</string>
+    <string name="settings_help_firmware_ps1">PS1 게임은 PSP 펌웨어에 포함된 PS1 에뮬레이터에서 실행됩니다. 6.00–6.61은 PS1 클래식 EBOOT와 디스크 이미지(.cue, .ccd, .mds, .chd)를, 3.95–5.55는 디스크 이미지만 실행합니다. 6.61을 권장합니다.</string>
+    <string name="settings_firmware_install">펌웨어 설치</string>
+    <string name="settings_firmware_installing">설치 중… %1$d%%</string>
+    <string name="settings_firmware_install_desc">공식 PSP 업데이트(EBOOT.PBP) 또는 업데이트가 들어 있는 게임 디스크에서</string>
+    <string name="settings_firmware_install_done">펌웨어를 설치했습니다</string>
+    <string name="settings_firmware_install_failed">펌웨어를 설치하지 못했습니다</string>
+    <string name="settings_firmware_erase">펌웨어 제거</string>
+    <string name="settings_firmware_erase_desc">설치된 펌웨어와 글꼴을 삭제합니다</string>
+    <string name="settings_firmware_erase_done">펌웨어를 제거했습니다</string>
+    <string name="settings_firmware_erase_failed">펌웨어를 제거하지 못했습니다</string>
+    <string name="settings_firmware_locked">펌웨어를 변경하려면 게임을 종료하세요</string>
+    <string name="settings_firmware_erase_confirm_title">펌웨어를 제거할까요?</string>
+    <string name="settings_firmware_erase_confirm_body">설치된 PSP 펌웨어와 글꼴이 삭제됩니다. 펌웨어를 다시 설치할 때까지 PS1 게임은 시작되지 않습니다.</string>
+    <string name="formats_ps1_firmware_note">PS1 게임에는 PSP 펌웨어가 필요합니다. 설정에서 설치하세요.</string>
 </resources>

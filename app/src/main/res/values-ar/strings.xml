@@ -28,6 +28,9 @@
     <string name="home_sort_recent_asc">الأقدم تحديثًا</string>
     <string name="home_sort_size_desc">الأكبر حجمًا</string>
     <string name="home_sort_size_asc">الأصغر حجمًا</string>
+    <string name="home_sort_platform">حسب المنصة</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">لا توجد نتائج</string>
     <string name="home_empty_search_subtitle">جرب اسمًا مختلفًا أو قم بتغيير طريقة الفرز.</string>
     <string name="home_status_ready">جاهز</string>
@@ -1231,6 +1234,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">محاكيات أخرى</string>
     <string name="hub_clear_filters">مسح عوامل التصفية</string>
     <string name="hub_scroll_to_top">التمرير إلى الأعلى</string>
@@ -2297,4 +2301,28 @@
     <string name="companion_speed_normal">السرعة 1×</string>
     <string name="companion_speed_fast">بلا حد</string>
     <string name="settings_dual_screen_gameplay">عرض اللعبة على الشاشة الثانية</string>
+    <string name="settings_firmware_title">برنامج PSP الثابت</string>
+    <string name="settings_firmware_installed">البرنامج الثابت المثبّت</string>
+    <string name="settings_firmware_checking">جارٍ التحقق…</string>
+    <string name="settings_firmware_not_installed">غير مثبّت</string>
+    <string name="settings_firmware_fonts_only">الخطوط فقط</string>
+    <string name="settings_help_firmware">يعمل المحاكي دون برنامج ثابت، لكن عند تثبيته تستخدم الألعاب خطوطها الخاصة وتعمل ألعاب PS1 وتتوفر رسوم بدء التشغيل وأصوات النظام. يُثبَّت تلقائيًا عند تشغيل لعبة يحتوي قرصها على تحديث للبرنامج الثابت.</string>
+    <string name="settings_firmware_ps1">ألعاب PS1</string>
+    <string name="settings_firmware_ps1_full">مدعومة</string>
+    <string name="settings_firmware_ps1_discs">صور الأقراص فقط</string>
+    <string name="settings_firmware_ps1_none">يتطلب البرنامج الثابت 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">تعمل ألعاب PS1 على محاكي PS1 المدمج في برنامج PSP الثابت. الإصدارات 6.00 إلى 6.61 تشغّل ملفات EBOOT من PS1 Classics وصور الأقراص (.cue و.ccd و.mds و.chd)، والإصدارات 3.95 إلى 5.55 تشغّل صور الأقراص فقط. يُنصح بالإصدار 6.61.</string>
+    <string name="settings_firmware_install">تثبيت البرنامج الثابت</string>
+    <string name="settings_firmware_installing">جارٍ التثبيت… %1$d%%</string>
+    <string name="settings_firmware_install_desc">من تحديث PSP رسمي (EBOOT.PBP) أو قرص لعبة يحتوي عليه</string>
+    <string name="settings_firmware_install_done">تم تثبيت البرنامج الثابت</string>
+    <string name="settings_firmware_install_failed">لم يتم تثبيت البرنامج الثابت</string>
+    <string name="settings_firmware_erase">إزالة البرنامج الثابت</string>
+    <string name="settings_firmware_erase_desc">حذف البرنامج الثابت المثبّت وخطوطه</string>
+    <string name="settings_firmware_erase_done">تمت إزالة البرنامج الثابت</string>
+    <string name="settings_firmware_erase_failed">لم تتم إزالة البرنامج الثابت</string>
+    <string name="settings_firmware_locked">أغلق اللعبة لتغيير البرنامج الثابت</string>
+    <string name="settings_firmware_erase_confirm_title">إزالة البرنامج الثابت؟</string>
+    <string name="settings_firmware_erase_confirm_body">سيُحذف برنامج PSP الثابت المثبّت وخطوطه. لن تبدأ ألعاب PS1 حتى يُثبَّت برنامج ثابت مجددًا.</string>
+    <string name="formats_ps1_firmware_note">تحتاج ألعاب PS1 إلى برنامج PSP الثابت: ثبّته من الإعدادات.</string>
 </resources>

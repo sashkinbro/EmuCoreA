@@ -30,6 +30,9 @@
     <string name="home_sort_recent_asc">Najdawniej aktualizowane</string>
     <string name="home_sort_size_desc">Największe</string>
     <string name="home_sort_size_asc">Najmniejsze</string>
+    <string name="home_sort_platform">Według konsoli</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Brak wyników</string>
     <string name="home_empty_search_subtitle">Spróbuj innej nazwy lub zmień sortowanie.</string>
     <string name="home_status_ready">Gotowe</string>
@@ -1248,6 +1251,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Inne emulatory</string>
     <string name="hub_clear_filters">Wyczyść filtry</string>
     <string name="hub_scroll_to_top">Przewiń na górę</string>
@@ -2310,4 +2314,28 @@
     <string name="companion_speed_normal">Prędkość 1×</string>
     <string name="companion_speed_fast">Bez limitu</string>
     <string name="settings_dual_screen_gameplay">Wyświetl grę na drugim ekranie</string>
+    <string name="settings_firmware_title">Oprogramowanie PSP</string>
+    <string name="settings_firmware_installed">Zainstalowane oprogramowanie</string>
+    <string name="settings_firmware_checking">Sprawdzanie…</string>
+    <string name="settings_firmware_not_installed">Nie zainstalowano</string>
+    <string name="settings_firmware_fonts_only">Tylko czcionki</string>
+    <string name="settings_help_firmware">Emulator działa bez oprogramowania, ale po jego instalacji gry korzystają z własnych czcionek, działają gry PS1 oraz dostępne są animacja startowa i dźwięki systemowe. Instaluje się automatycznie, gdy uruchomisz grę, której płyta zawiera aktualizację oprogramowania.</string>
+    <string name="settings_firmware_ps1">Gry PS1</string>
+    <string name="settings_firmware_ps1_full">Obsługiwane</string>
+    <string name="settings_firmware_ps1_discs">Tylko obrazy płyt</string>
+    <string name="settings_firmware_ps1_none">Wymaga oprogramowania 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">Gry PS1 działają na emulatorze PS1 wbudowanym w oprogramowanie PSP. Wersje 6.00–6.61 uruchamiają EBOOT-y PS1 Classics i obrazy płyt (.cue, .ccd, .mds, .chd); 3.95–5.55 tylko obrazy płyt. Zalecana jest wersja 6.61.</string>
+    <string name="settings_firmware_install">Zainstaluj oprogramowanie</string>
+    <string name="settings_firmware_installing">Instalowanie… %1$d%%</string>
+    <string name="settings_firmware_install_desc">Z oficjalnej aktualizacji PSP (EBOOT.PBP) lub płyty z grą, która ją zawiera</string>
+    <string name="settings_firmware_install_done">Zainstalowano oprogramowanie</string>
+    <string name="settings_firmware_install_failed">Nie zainstalowano oprogramowania</string>
+    <string name="settings_firmware_erase">Usuń oprogramowanie</string>
+    <string name="settings_firmware_erase_desc">Usuń zainstalowane oprogramowanie i jego czcionki</string>
+    <string name="settings_firmware_erase_done">Usunięto oprogramowanie</string>
+    <string name="settings_firmware_erase_failed">Nie usunięto oprogramowania</string>
+    <string name="settings_firmware_locked">Zamknij grę, aby zmienić oprogramowanie</string>
+    <string name="settings_firmware_erase_confirm_title">Usunąć oprogramowanie?</string>
+    <string name="settings_firmware_erase_confirm_body">Zainstalowane oprogramowanie PSP i jego czcionki zostaną usunięte. Gry PS1 nie uruchomią się, dopóki ponownie nie zainstalujesz oprogramowania.</string>
+    <string name="formats_ps1_firmware_note">Gry PS1 wymagają firmware PSP: zainstaluj go w Ustawieniach.</string>
 </resources>

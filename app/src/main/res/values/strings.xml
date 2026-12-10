@@ -31,6 +31,9 @@
     <string name="home_sort_recent_asc">Oldest updated</string>
     <string name="home_sort_size_desc">Largest</string>
     <string name="home_sort_size_asc">Smallest</string>
+    <string name="home_sort_platform">By console</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">No results</string>
     <string name="home_empty_search_subtitle">Try a different name or change the sorting.</string>
     <string name="home_status_ready">Ready</string>
@@ -1277,6 +1280,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Other emulators</string>
     <string name="hub_clear_filters">Clear filters</string>
     <string name="hub_scroll_to_top">Scroll to top</string>
@@ -2312,4 +2316,28 @@
     <string name="companion_speed_normal">1× Speed</string>
     <string name="companion_speed_fast">Uncapped</string>
     <string name="settings_dual_screen_gameplay">Show game on second display</string>
+    <string name="settings_firmware_title">PSP firmware</string>
+    <string name="settings_firmware_installed">Installed firmware</string>
+    <string name="settings_firmware_checking">Checking…</string>
+    <string name="settings_firmware_not_installed">Not installed</string>
+    <string name="settings_firmware_fonts_only">Fonts only</string>
+    <string name="settings_help_firmware">The emulator works without a firmware, but with one installed games get their own fonts, PS1 games run and the boot animation and system sounds are available. It is installed automatically when you start a game whose disc carries a firmware update.</string>
+    <string name="settings_firmware_ps1">PS1 games</string>
+    <string name="settings_firmware_ps1_full">Supported</string>
+    <string name="settings_firmware_ps1_discs">Disc images only</string>
+    <string name="settings_firmware_ps1_none">Needs firmware 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">PS1 games run on the PS1 emulator inside the PSP firmware. Firmware 6.00 to 6.61 runs PS1 Classics EBOOTs and disc images (.cue, .ccd, .mds, .chd); 3.95 to 5.55 runs disc images only. 6.61 is recommended.</string>
+    <string name="settings_firmware_install">Install firmware</string>
+    <string name="settings_firmware_installing">Installing… %1$d%%</string>
+    <string name="settings_firmware_install_desc">From an official PSP update (EBOOT.PBP) or a game disc with one</string>
+    <string name="settings_firmware_install_done">Firmware installed</string>
+    <string name="settings_firmware_install_failed">Firmware not installed</string>
+    <string name="settings_firmware_erase">Remove firmware</string>
+    <string name="settings_firmware_erase_desc">Delete the installed firmware and its fonts</string>
+    <string name="settings_firmware_erase_done">Firmware removed</string>
+    <string name="settings_firmware_erase_failed">Firmware not removed</string>
+    <string name="settings_firmware_locked">Close the game to change the firmware</string>
+    <string name="settings_firmware_erase_confirm_title">Remove the firmware?</string>
+    <string name="settings_firmware_erase_confirm_body">The installed PSP firmware and its fonts will be deleted. PS1 games will not start until a firmware is installed again.</string>
+    <string name="formats_ps1_firmware_note">PS1 games need PSP firmware: install it in Settings.</string>
 </resources>

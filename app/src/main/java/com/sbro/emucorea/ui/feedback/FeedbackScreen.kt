@@ -144,6 +144,8 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
                     ).games
                 }
                 .orEmpty()
+                // A report is about a game; DLC is never started on its own.
+                .filterNot { it.isDlc }
                 .distinctBy { it.path }
                 .sortedBy { it.title.lowercase(Locale.getDefault()) }
         }

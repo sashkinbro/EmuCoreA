@@ -975,6 +975,15 @@ internal object CoreRuntime {
         val path = pendingGamePath ?: return
         if (path.startsWith("content://")) {
             val descriptor = openGameDescriptor(path)
+            if (descriptor != null && isPs1Content(descriptor.fd, path)) {
+                // PS1 runs on the firmware's POPS, which reads the game by path: a cue
+                // sheet's tracks and an EBOOT's folder. The core opens those itself
+                // through the Storage Access Framework bridge (org.ppsspp.ppsspp.ContentUri).
+                closeGameDescriptor()
+                Log.i(TAG, "PS1 content boots by URI")
+                finishBoot(path, NativePpsspp.nativeBoot(path))
+                return
+            }
             val started = descriptor != null &&
                 NativePpsspp.nativeBootFd(descriptor.fd, safPathHint(path))
             if (!started) closeGameDescriptor()
@@ -1013,6 +1022,15 @@ internal object CoreRuntime {
         val descriptor = pendingGameDescriptor ?: return
         pendingGameDescriptor = null
         val _ = runCatching { descriptor.close() }
+    }
+
+    /** A PS1 disc image or PS1 EBOOT, which POPS has to read by path rather than through a descriptor. */
+    private fun isPs1Content(fd: Int, path: String): Boolean {
+        val type = runCatching { NativePpsspp.nativeIdentifyFd(fd, safPathHint(path)) }
+            .onFailure { Log.w(TAG, "Unable to identify $path", it) }
+            .getOrNull()
+            .orEmpty()
+        return type == "PSX_ISO" || type == "PSP_PS1_PBP"
     }
 
     /** File name hint for the native loader, so Identify_File sees the extension. */

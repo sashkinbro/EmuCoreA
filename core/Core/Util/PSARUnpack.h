@@ -235,6 +235,8 @@ bool InstalledFirmwareRunsPS1Discs();
 // updater is an updater EBOOT.PBP, a disc image, or the folder holding one; pass an empty path to
 // install from the disc mounted as disc0:, i.e. the running game's own disc.
 bool InstallFirmware(const Path &updater, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error);
+// EmuCoreA: the same, for a PSAR archive (DATA.PSAR / DATA.BIN) already read into memory.
+bool InstallFirmwareFromPSAR(const u8 *psar, size_t size, const Path &nandRoot, const PSARUnpackOptions &options, PSARUnpackStats *stats, std::string *error);
 
 // Called while a game boots, with its disc mounted as disc0:. Most UMDs carry a firmware updater,
 // and having a real firmware is what the LLE modules want - so if the disc's is newer than what's

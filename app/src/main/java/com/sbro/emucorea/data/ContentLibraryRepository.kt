@@ -21,7 +21,8 @@ class ContentLibraryRepository(context: Context) {
         val preferEnglish = preferences.preferEnglishGameTitles.first()
         return cache.loadSnapshot(GameLibraryCacheRepository.libraryKey(paths), preferEnglish)
             .games
-            .filter { !it.serial.isNullOrBlank() }
+            // DLC is content for a game, not a game: it has no cheats or textures of its own.
+            .filter { !it.isDlc && !it.serial.isNullOrBlank() }
             .sortedBy { it.title.lowercase(Locale.getDefault()) }
     }
 

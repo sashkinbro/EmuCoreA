@@ -30,6 +30,9 @@
     <string name="home_sort_recent_asc">Pembaruan terlama</string>
     <string name="home_sort_size_desc">Terbesar</string>
     <string name="home_sort_size_asc">Terkecil</string>
+    <string name="home_sort_platform">Menurut konsol</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">Tidak ada hasil</string>
     <string name="home_empty_search_subtitle">Coba nama lain atau ubah penyortiran.</string>
     <string name="home_status_ready">Siap</string>
@@ -1241,6 +1244,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">Emulator lainnya</string>
     <string name="hub_clear_filters">Hapus filter</string>
     <string name="hub_scroll_to_top">Gulir ke atas</string>
@@ -2303,4 +2307,28 @@
     <string name="companion_speed_normal">Kecepatan 1×</string>
     <string name="companion_speed_fast">Tanpa batas</string>
     <string name="settings_dual_screen_gameplay">Tampilkan game di layar kedua</string>
+    <string name="settings_firmware_title">Firmware PSP</string>
+    <string name="settings_firmware_installed">Firmware terpasang</string>
+    <string name="settings_firmware_checking">Memeriksa…</string>
+    <string name="settings_firmware_not_installed">Belum terpasang</string>
+    <string name="settings_firmware_fonts_only">Hanya font</string>
+    <string name="settings_help_firmware">Emulator tetap berjalan tanpa firmware, tetapi dengan firmware terpasang game memakai font aslinya, game PS1 dapat dijalankan, serta animasi boot dan suara sistem tersedia. Firmware dipasang otomatis saat Anda memulai game yang disknya berisi pembaruan firmware.</string>
+    <string name="settings_firmware_ps1">Game PS1</string>
+    <string name="settings_firmware_ps1_full">Didukung</string>
+    <string name="settings_firmware_ps1_discs">Hanya image disk</string>
+    <string name="settings_firmware_ps1_none">Perlu firmware 6.00–6.61</string>
+    <string name="settings_help_firmware_ps1">Game PS1 berjalan di emulator PS1 dalam firmware PSP. Firmware 6.00 hingga 6.61 menjalankan EBOOT PS1 Classics dan image disk (.cue, .ccd, .mds, .chd); 3.95 hingga 5.55 hanya image disk. Disarankan 6.61.</string>
+    <string name="settings_firmware_install">Pasang firmware</string>
+    <string name="settings_firmware_installing">Memasang… %1$d%%</string>
+    <string name="settings_firmware_install_desc">Dari pembaruan PSP resmi (EBOOT.PBP) atau disk game yang memuatnya</string>
+    <string name="settings_firmware_install_done">Firmware terpasang</string>
+    <string name="settings_firmware_install_failed">Firmware gagal dipasang</string>
+    <string name="settings_firmware_erase">Hapus firmware</string>
+    <string name="settings_firmware_erase_desc">Hapus firmware terpasang beserta fontnya</string>
+    <string name="settings_firmware_erase_done">Firmware dihapus</string>
+    <string name="settings_firmware_erase_failed">Firmware gagal dihapus</string>
+    <string name="settings_firmware_locked">Tutup game untuk mengubah firmware</string>
+    <string name="settings_firmware_erase_confirm_title">Hapus firmware?</string>
+    <string name="settings_firmware_erase_confirm_body">Firmware PSP terpasang beserta fontnya akan dihapus. Game PS1 tidak akan berjalan sampai firmware dipasang lagi.</string>
+    <string name="formats_ps1_firmware_note">Game PS1 memerlukan firmware PSP: pasang di Pengaturan.</string>
 </resources>

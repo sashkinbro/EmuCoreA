@@ -9,6 +9,7 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import com.sbro.emucorea.data.psp.PspCoverIndexRepository
+import com.sbro.emucorea.data.ps1.Ps1Serials
 import java.security.MessageDigest
 
 data class CoverCacheClearResult(
@@ -31,6 +32,9 @@ class CoverArtRepository(context: Context) {
 
         /** Versioned cache directory; bump to discard stale downloaded covers and .miss markers. */
         const val CACHE_DIR_NAME = "igdb-psp-v15"
+        /** PS1 covers by disc serial (the source EmuCoreR uses): flat scans and 3D jewel cases. */
+        const val PS1_COVER_BASE_URL = "https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default"
+        const val PS1_COVER_3D_BASE_URL = "https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/3d"
         private val downloadFlightsLock = Any()
         private val downloadFlights = HashMap<String, PendingCoverDownload>()
     }
@@ -73,12 +77,15 @@ class CoverArtRepository(context: Context) {
     fun isMissingManagedCover(path: String?): Boolean =
         isManagedCoverCachePath(path) && !path.isNullOrBlank() && !isUsableCoverFile(File(path))
 
+    // A PS1 game never takes a PSP cover, even when its title matches one.
     fun hasIndexedCover(serial: String?, title: String?): Boolean =
-        com.sbro.emucorea.data.psp.PspCoverIndexRepository(context).find(serial, title) != null
+        !Ps1Serials.isPs1Serial(serial) &&
+            com.sbro.emucorea.data.psp.PspCoverIndexRepository(context).find(serial, title) != null
 
     fun hasCoverSource(serial: String?, title: String?, styleOverride: Int? = null): Boolean {
         val style = resolveCoverArtStyle(styleOverride)
         if (style == AppPreferences.COVER_ART_STYLE_DISABLED) return false
+        if (Ps1Serials.isPs1Serial(serial)) return true
         return if (resolveCoverBaseUrl(style) != null) normalizeSerial(serial) != null
         else hasIndexedCover(serial, title)
     }
@@ -99,6 +106,7 @@ class CoverArtRepository(context: Context) {
     /** Never flash an embedded icon or a previous style before the selected artwork loads. */
     fun displayCoverPath(serial: String?, title: String?, candidate: String?): String? {
         if (candidate != null && !isManagedCoverCachePath(candidate)) return candidate
+        if (Ps1Serials.isPs1Serial(serial)) return findCachedCoverPath(serial) ?: candidate
         if (hasIndexedCover(serial, title)) return findCachedCoverPath(serial, title = title)
         return candidate
     }
@@ -118,7 +126,9 @@ class CoverArtRepository(context: Context) {
             Log.d(TAG, "No serial or title provided")
             return null
         }
-        val directory = cacheDirectoryForSource(resolveCoverBaseUrl(style))
+        val directory = cacheDirectoryForSource(
+            if (Ps1Serials.isPs1Serial(serial)) ps1CoverBaseUrl(style) else resolveCoverBaseUrl(style)
+        )
         val preferredFiles = coverKeys.flatMap { key ->
             if (style == AppPreferences.COVER_ART_STYLE_3D) {
                 listOf(
@@ -158,6 +168,7 @@ class CoverArtRepository(context: Context) {
      * title so games without a readable serial still resolve through the bundled title index.
      */
     private fun coverKeys(serial: String?, title: String?): List<String> {
+        Ps1Serials.normalize(serial)?.let { return listOf(it) }
         val keys = mutableListOf<String>()
         normalizeSerial(serial)?.let { keys += it }
         if (!title.isNullOrBlank()) {
@@ -182,8 +193,9 @@ class CoverArtRepository(context: Context) {
             Log.d(TAG, "Cover download skipped: cover art style is disabled")
             return null
         }
-        val coverBaseUrl = resolveCoverBaseUrl(style)
-        val normalizedSerial = normalizeSerial(serial)
+        val ps1Serial = Ps1Serials.normalize(serial)
+        val coverBaseUrl = if (ps1Serial != null) ps1CoverBaseUrl(style) else resolveCoverBaseUrl(style)
+        val normalizedSerial = ps1Serial ?: normalizeSerial(serial)
         if (normalizedSerial == null) {
             if (title.isNullOrBlank()) {
                 Log.w(TAG, "Cannot download cover: no PSP serial or title")
@@ -320,6 +332,9 @@ class CoverArtRepository(context: Context) {
         val normalizedSerial = normalizeSerial(serial)
         val style = resolveCoverArtStyle(styleOverride)
         if (style == AppPreferences.COVER_ART_STYLE_DISABLED) return null
+        Ps1Serials.normalize(serial)?.let { ps1 ->
+            return "${ps1CoverBaseUrl(style)}/$ps1.${if (style == AppPreferences.COVER_ART_STYLE_3D) "png" else "jpg"}"
+        }
         val baseUrl = resolveCoverBaseUrl(style)
         if (baseUrl != null && normalizedSerial != null) return "$baseUrl/$normalizedSerial.${if (style == AppPreferences.COVER_ART_STYLE_3D) "png" else "jpg"}"
         return com.sbro.emucorea.data.psp.PspCoverIndexRepository(context)
@@ -446,6 +461,9 @@ class CoverArtRepository(context: Context) {
         }
         return null
     }
+
+    private fun ps1CoverBaseUrl(style: Int): String =
+        if (style == AppPreferences.COVER_ART_STYLE_3D) PS1_COVER_3D_BASE_URL else PS1_COVER_BASE_URL
 
     private fun resolveCoverArtStyle(styleOverride: Int? = null): Int {
         return styleOverride ?: AppPreferences(context).getCoverArtStyleSync()

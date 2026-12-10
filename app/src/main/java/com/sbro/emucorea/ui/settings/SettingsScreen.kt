@@ -2203,6 +2203,8 @@ private fun SettingsContent(
                         }
                     }
 
+                    FirmwareSettingsSection()
+
                     SettingsSection(title = stringResource(R.string.settings_core_cpu)) {
                         var coreEmulationVersion by remember { mutableIntStateOf(0) }
                         CoreOptionSettingsRows(
@@ -4180,6 +4182,8 @@ private fun rememberSettingsSearchEntries(hasSecondaryDisplay: Boolean): List<Se
         entry(SettingsTab.Graphics, R.string.settings_aspect_ratio),
         entry(SettingsTab.Graphics, R.string.settings_retroarch_shaders),
         entry(SettingsTab.Graphics, R.string.settings_shader_preset),
+        entry(SettingsTab.Emulation, R.string.settings_firmware_title),
+        entry(SettingsTab.Emulation, R.string.settings_firmware_install),
         entry(SettingsTab.Emulation, R.string.settings_show_fps),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_mode),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_position),

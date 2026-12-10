@@ -83,3 +83,4 @@
     public static int wtf(...);
     public static int println(...);
 }
+-keep class org.ppsspp.ppsspp.ContentUri { *; }

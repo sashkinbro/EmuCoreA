@@ -14,6 +14,9 @@ import com.sbro.emucorea.core.EmulatorBridge
 import com.sbro.emucorea.core.SetupValidator
 import com.sbro.emucorea.core.PspGameMetadataReader
 import com.sbro.emucorea.data.psp.PspTitleIndexRepository
+import com.sbro.emucorea.data.ps1.Ps1Serials
+import com.sbro.emucorea.data.ps1.Ps1TitleIndexRepository
+import com.sbro.emucorea.core.PspGameFormats
 import java.io.File
 
 data class GameItem(
@@ -195,12 +198,29 @@ class GameRepository {
         // Retail identity may come from the disc serial or, for compressed images whose
         // PARAM.SFO is unreadable, from the bundled title index; a loose homebrew ELF matches neither.
         val covers = CoverArtRepository(context)
-        val downloaded = covers.downloadCover(game.serial, title = game.title)
-        if (covers.hasCoverSource(game.serial, game.title)) return downloaded
+        // A PS1 game is only matched by its disc serial: its title could match a PSP cover.
+        val coverTitle = game.title.takeUnless { isPs1Entry(game.fileName, game.serial) }
+        val downloaded = covers.downloadCover(game.serial, title = coverTitle)
+        if (covers.hasCoverSource(game.serial, coverTitle)) return downloaded
         return downloaded
             ?: game.coverArtPath?.takeIf { File(it).isFile }
             ?: game.path.takeUnless { ArchiveGamePath.parse(it) != null || ArchiveGamePath.isArchiveName(DocumentPathResolver.getDisplayName(context, it)) }?.let { PspGameMetadataReader.extractIcon0(context, it) }
     }
+
+    /** A PS1 disc sheet, or anything whose serial is a PS1 one (a PS1 EBOOT). */
+    private fun isPs1Entry(name: String, serial: String?): Boolean =
+        PspGameFormats.isPs1DiscSheetName(name) || Ps1Serials.isPs1Serial(serial)
+
+    /** The PS1 disc serial: read from the image, written in the name, or looked up by title. */
+    private fun ps1Serial(context: Context, name: String, serial: String?): String? =
+        Ps1Serials.normalize(serial)
+            ?: Ps1Serials.fromName(name)
+            ?: Ps1TitleIndexRepository(context).serialForTitle(
+                name.substringBeforeLast('.'), Ps1Serials.regionHintForName(name)
+            )
+
+    private fun englishTitle(context: Context, isPs1: Boolean, serial: String?, pspIndex: PspTitleIndexRepository): String? =
+        if (isPs1) Ps1TitleIndexRepository(context).titleForSerial(serial) else pspIndex.titleForSerial(serial)
 
     private fun scanLocalDirectory(
         dir: File,
@@ -269,9 +289,10 @@ class GameRepository {
                     }
 
                     val cleanTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, file.name)
-                    val serial = metadata.serial
+                    val isPs1 = isPs1Entry(file.name, metadata.serial)
+                    val serial = if (isPs1) ps1Serial(context, file.name, metadata.serial) else metadata.serial
                     val title = if (preferEnglishTitles) {
-                        titleIndex.titleForSerial(serial) ?: cleanTitle
+                        englishTitle(context, isPs1, serial, titleIndex) ?: cleanTitle
                     } else {
                         cleanTitle
                     }
@@ -282,7 +303,7 @@ class GameRepository {
                         fileSize = entrySize,
                         lastModified = file.lastModified(),
                         coverArtPath = customCoverRepository.findCustomCoverPath(file.absolutePath)
-                            ?: coverRepository.findCachedCoverPath(serial, title = title)
+                            ?: coverRepository.findCachedCoverPath(serial, title = title.takeUnless { isPs1 })
                             ?: PspGameMetadataReader.extractIcon0(context, file.absolutePath)
                             ?: cachedGame?.coverArtPath?.takeIf { File(it).exists() }
                             ?: coverCandidates[normalizeBaseName(file.nameWithoutExtension)]?.absolutePath
@@ -381,9 +402,10 @@ class GameRepository {
                     }
 
                     val cleanTitle = cleanScannedTitle(metadata.title, name)
-                    val serial = metadata.serial
+                    val isPs1 = isPs1Entry(name, metadata.serial)
+                    val serial = if (isPs1) ps1Serial(context, name, metadata.serial) else metadata.serial
                     val title = if (preferEnglishTitles) {
-                        titleIndex.titleForSerial(serial) ?: cleanTitle
+                        englishTitle(context, isPs1, serial, titleIndex) ?: cleanTitle
                     } else {
                         cleanTitle
                     }
@@ -394,7 +416,7 @@ class GameRepository {
                         fileSize = entrySize,
                         lastModified = lastModified,
                         coverArtPath = customCoverRepository.findCustomCoverPath(uriPath)
-                            ?: coverRepository.findCachedCoverUri(serial, title = title)
+                            ?: coverRepository.findCachedCoverUri(serial, title = title.takeUnless { isPs1 })
                             ?: PspGameMetadataReader.extractIcon0(context, uriPath)
                             ?: cachedGame?.coverArtPath
                             ?: coverCandidates[normalizeBaseName(name.substringBeforeLast('.'))]?.uri?.toString()

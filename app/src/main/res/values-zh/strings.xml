@@ -19,6 +19,9 @@
     <string name="home_recent_title">最近開啟</string>
     <string name="home_sort_size_desc">檔案最大</string>
     <string name="home_sort_size_asc">檔案最小</string>
+    <string name="home_sort_platform">依主機</string>
+    <string name="home_platform_psp">PlayStation Portable</string>
+    <string name="home_platform_ps1">PlayStation</string>
     <string name="home_empty_search_title">沒有結果</string>
     <string name="home_empty_search_subtitle">請嘗試其他名稱或更改排序方式。</string>
     <string name="home_status_ready">準備就緒</string>
@@ -1228,6 +1231,7 @@
     <string name="hub_filter_emucorea">EmuCoreA</string>
     <string name="hub_filter_emucorev">EmuCoreAV</string>
     <string name="hub_filter_psp">PSP</string>
+    <string name="hub_filter_ps1">PS1</string>
     <string name="hub_filter_other_emulators">其他模拟器</string>
     <string name="hub_clear_filters">清除筛选条件</string>
     <string name="hub_scroll_to_top">返回顶部</string>
@@ -2290,4 +2294,28 @@
     <string name="companion_speed_normal">1× 速度</string>
     <string name="companion_speed_fast">不限速</string>
     <string name="settings_dual_screen_gameplay">在第二块屏幕上显示游戏</string>
+    <string name="settings_firmware_title">PSP 韌體</string>
+    <string name="settings_firmware_installed">已安裝的韌體</string>
+    <string name="settings_firmware_checking">正在檢查…</string>
+    <string name="settings_firmware_not_installed">未安裝</string>
+    <string name="settings_firmware_fonts_only">僅字型</string>
+    <string name="settings_help_firmware">模擬器不需要韌體也能運作，但安裝後遊戲會使用原本的字型、可執行 PS1 遊戲，並提供開機動畫與系統音效。啟動光碟中含有韌體更新的遊戲時，會自動安裝。</string>
+    <string name="settings_firmware_ps1">PS1 遊戲</string>
+    <string name="settings_firmware_ps1_full">支援</string>
+    <string name="settings_firmware_ps1_discs">僅光碟映像</string>
+    <string name="settings_firmware_ps1_none">需要 6.00–6.61 韌體</string>
+    <string name="settings_help_firmware_ps1">PS1 遊戲在 PSP 韌體內建的 PS1 模擬器上執行。6.00 至 6.61 韌體可執行 PS1 Classics EBOOT 與光碟映像（.cue、.ccd、.mds、.chd）；3.95 至 5.55 僅能執行光碟映像。建議使用 6.61。</string>
+    <string name="settings_firmware_install">安裝韌體</string>
+    <string name="settings_firmware_installing">正在安裝… %1$d%%</string>
+    <string name="settings_firmware_install_desc">從官方 PSP 更新檔（EBOOT.PBP）或含有更新的遊戲光碟</string>
+    <string name="settings_firmware_install_done">韌體已安裝</string>
+    <string name="settings_firmware_install_failed">韌體未安裝</string>
+    <string name="settings_firmware_erase">移除韌體</string>
+    <string name="settings_firmware_erase_desc">刪除已安裝的韌體及其字型</string>
+    <string name="settings_firmware_erase_done">韌體已移除</string>
+    <string name="settings_firmware_erase_failed">韌體未移除</string>
+    <string name="settings_firmware_locked">請先關閉遊戲再變更韌體</string>
+    <string name="settings_firmware_erase_confirm_title">要移除韌體嗎？</string>
+    <string name="settings_firmware_erase_confirm_body">已安裝的 PSP 韌體及其字型將被刪除。在重新安裝韌體之前，PS1 遊戲將無法啟動。</string>
+    <string name="formats_ps1_firmware_note">PS1 遊戲需要 PSP 韌體：請在設定中安裝。</string>
 </resources>
