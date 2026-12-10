@@ -1495,7 +1495,8 @@ internal object CoreRuntime {
         val name = if (path.startsWith("content://")) {
             context?.let { DocumentPathResolver.getDisplayName(it, path) } ?: return false
         } else path
-        return PspGameFormats.isSupportedName(name)
+        // An update package is installed to the memory stick, not booted.
+        return PspGameFormats.isSupportedName(name) && !PspGameFormats.isUpdatePackageName(name)
     }
 
     // App aspect-ratio preference values (mirrors the display settings UI).

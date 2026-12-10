@@ -2338,4 +2338,16 @@
     <string name="settings_firmware_erase_confirm_title">Odebrat firmware?</string>
     <string name="settings_firmware_erase_confirm_body">Nainstalovaný firmware PSP a jeho písma budou smazány. Hry PS1 se nespustí, dokud firmware znovu nenainstalujete.</string>
     <string name="formats_ps1_firmware_note">Hry PS1 potřebují firmware PSP: nainstalujte ho v Nastavení.</string>
+    <string name="dlc_install">Instalovat</string>
+    <string name="dlc_reinstall">Přeinstalovat</string>
+    <string name="dlc_remove">Odebrat</string>
+    <string name="dlc_status_installed">Nainstalováno na paměťové kartě (PSP/GAME/%1$s). Hra ho použije při spuštění.</string>
+    <string name="dlc_status_not_installed">Nenainstalováno. Hry vidí DLC a aktualizace jen na paměťové kartě emulátoru, nainstalujte je tam.</string>
+    <string name="dlc_install_done">Nainstalováno. Spusťte hru a použijte ho.</string>
+    <string name="dlc_install_failed">Instalace se nezdařila</string>
+    <string name="dlc_remove_done">Odebráno z paměťové karty</string>
+    <string name="dlc_problem_archive">DLC se instaluje ze složky: nejprve rozbalte tento archiv.</string>
+    <string name="dlc_problem_folder">Toto DLC není ve vlastní složce. Vložte jeho soubory (PARAM.PBP a .EDAT) do složky pojmenované podle ID hry, např. ULUS10336.</string>
+    <string name="dlc_problem_pkg">Tento balíček není aktualizace hry PSP, nelze ho nainstalovat.</string>
+    <string name="dlc_problem_no_id">ID hry tohoto DLC není známé. Vložte ho do složky pojmenované podle ID hry, např. ULUS10336.</string>
 </resources>

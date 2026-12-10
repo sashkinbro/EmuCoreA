@@ -12,13 +12,20 @@ object PspGameFormats {
      */
     val ps1DiscSheetExtensions = setOf("cue", "ccd", "mds")
 
-    val extensions = setOf("iso", "cso", "chd", "pbp", "elf", "prx", "plf", "zip", "rar", "7z") + ps1DiscSheetExtensions
+    /** A PSN game update package: listed with the DLC and installed, never booted. */
+    const val UPDATE_PACKAGE_EXTENSION = "pkg"
+
+    val extensions = setOf("iso", "cso", "chd", "pbp", "elf", "prx", "plf", "zip", "rar", "7z") +
+        ps1DiscSheetExtensions + UPDATE_PACKAGE_EXTENSION
 
     /** Shown to the user as PS1 formats: disc sheets, CHD discs and PS1 EBOOTs (.pbp). */
     val ps1DisplayExtensions = ps1DiscSheetExtensions + setOf("chd", "pbp")
 
     /** Shown to the user as PSP formats. */
-    val pspDisplayExtensions = extensions - ps1DiscSheetExtensions
+    val pspDisplayExtensions = extensions - ps1DiscSheetExtensions - UPDATE_PACKAGE_EXTENSION
+
+    fun isUpdatePackageName(name: String): Boolean =
+        name.substringAfterLast('.', "").equals(UPDATE_PACKAGE_EXTENSION, ignoreCase = true)
 
     fun isPs1DiscSheetName(name: String): Boolean =
         name.substringAfterLast('.', "").lowercase(Locale.ROOT) in ps1DiscSheetExtensions

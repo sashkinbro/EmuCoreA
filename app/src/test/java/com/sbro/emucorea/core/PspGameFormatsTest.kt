@@ -11,9 +11,16 @@ class PspGameFormatsTest {
     }
 
     @Test fun rejectsTrackFilesArchivesAndUnrelatedFiles() {
-        for (name in listOf("track.bin", "track.img", "track.sub", "game.zso", "game.pkg", "save.ppst", "frame.ppdmp", "game.iso.png", "")) {
+        for (name in listOf("track.bin", "track.img", "track.sub", "game.zso", "save.ppst", "frame.ppdmp", "game.iso.png", "")) {
             assertFalse(name, PspGameFormats.isSupportedName(name))
         }
+    }
+
+    @Test fun updatePackagesAreListedButNeverBootedFromArchives() {
+        assertTrue(PspGameFormats.isSupportedName("Update.PKG"))
+        assertTrue(PspGameFormats.isUpdatePackageName("Update.PKG"))
+        assertFalse(ArchiveGamePath.isPlayableMember("update.pkg"))
+        assertFalse("pkg" in PspGameFormats.pspDisplayExtensions)
     }
 
     @Test fun ps1DiscSheetsAreNotPlayableInsideArchives() {

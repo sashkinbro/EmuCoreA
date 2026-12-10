@@ -207,6 +207,13 @@ class GameRepository {
             ?: game.path.takeUnless { ArchiveGamePath.parse(it) != null || ArchiveGamePath.isArchiveName(DocumentPathResolver.getDisplayName(context, it)) }?.let { PspGameMetadataReader.extractIcon0(context, it) }
     }
 
+    /** "Tekken 6 - Update 1.01", with the disc it patches as the serial, so it gets the game's cover. */
+    private fun updatePackageMetadata(pkg: com.sbro.emucorea.core.PspDlc.PkgInfo): com.sbro.emucorea.core.GameMetadata {
+        val update = pkg.updateTitle.ifBlank { pkg.version.takeIf(String::isNotBlank)?.let { "Update $it" }.orEmpty() }
+        val title = listOf(pkg.title, update).filter(String::isNotBlank).joinToString(" - ").ifBlank { pkg.discId }
+        return com.sbro.emucorea.core.GameMetadata(title, pkg.discId)
+    }
+
     /** A PS1 disc sheet, or anything whose serial is a PS1 one (a PS1 EBOOT). */
     private fun isPs1Entry(name: String, serial: String?): Boolean =
         PspGameFormats.isPs1DiscSheetName(name) || Ps1Serials.isPs1Serial(serial)
@@ -278,11 +285,14 @@ class GameRepository {
                             readDiscMetadata = false
                         )
                         val pspMetadata = PspGameMetadataReader.read(context, sourcePath)
-                        metadata = sourceMetadata.copy(
+                        val updatePackage = PspGameFormats.isUpdatePackageName(file.name)
+                        val pkg = if (updatePackage) com.sbro.emucorea.core.PspDlc.readPkg(context, sourcePath) else null
+                        metadata = pkg?.let(::updatePackageMetadata) ?: sourceMetadata.copy(
                             title = pspMetadata?.title ?: sourceMetadata.title,
                             serial = pspMetadata?.serial ?: sourceMetadata.serial
                         )
-                        isDlc = isDlcMetadata(pspMetadata?.category, metadata.title, file.name)
+                        // An update package is listed with the DLC: both are installed, not started.
+                        isDlc = updatePackage || isDlcMetadata(pspMetadata?.category, metadata.title, file.name)
                     }
                     if (BiosValidator.isLikelyBiosLibraryEntry(file.name, metadata.title, metadata.serial)) {
                         return@forEach
@@ -390,11 +400,14 @@ class GameRepository {
                             readDiscMetadata = false
                         )
                         val pspMetadata = PspGameMetadataReader.read(context, sourcePath)
-                        metadata = sourceMetadata.copy(
+                        val updatePackage = PspGameFormats.isUpdatePackageName(name)
+                        val pkg = if (updatePackage) com.sbro.emucorea.core.PspDlc.readPkg(context, sourcePath) else null
+                        metadata = pkg?.let(::updatePackageMetadata) ?: sourceMetadata.copy(
                             title = pspMetadata?.title ?: sourceMetadata.title,
                             serial = pspMetadata?.serial ?: sourceMetadata.serial
                         )
-                        isDlc = isDlcMetadata(pspMetadata?.category, metadata.title, name)
+                        // An update package is listed with the DLC: both are installed, not started.
+                        isDlc = updatePackage || isDlcMetadata(pspMetadata?.category, metadata.title, name)
                     }
 
                     if (BiosValidator.isLikelyBiosLibraryEntry(name, metadata.title, metadata.serial)) {
@@ -500,7 +513,7 @@ class GameRepository {
             ?: coverCandidates[titleKey]?.uri?.toString()
     }
 
-    private fun findDocumentParent(context: Context, documentUri: Uri): DocumentFile? {
+    internal fun findDocumentParent(context: Context, documentUri: Uri): DocumentFile? {
         val documentId = DocumentsContract.getDocumentId(documentUri)
         val parentId = parentDocumentId(documentId) ?: return null
         val persistedTrees = context.contentResolver.persistedUriPermissions

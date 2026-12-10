@@ -503,8 +503,14 @@ fun AppNavigation(
                     onNavigateProfile = navigateProfile,
                     onLaunchGame = launchGamePickerAction
                 ) { openDrawer ->
+                    var dlcDialogGame by remember { mutableStateOf<com.sbro.emucorea.data.GameItem?>(null) }
                     HomeScreen(
                         onGameClick = { game ->
+                            // DLC and updates are installed to the memory stick, never booted.
+                            if (game.isDlc) {
+                                dlcDialogGame = game
+                                return@HomeScreen
+                            }
                             navController.navigate(EmulationRoute(gamePath = game.path)) {
                                 launchSingleTop = true
                             }
@@ -549,6 +555,9 @@ fun AppNavigation(
                         },
                         onLaunchFromXmb = launchXmbGame
                     )
+                    dlcDialogGame?.let { game ->
+                        com.sbro.emucorea.ui.home.DlcInstallDialog(game = game, onDismiss = { dlcDialogGame = null })
+                    }
                 }
             }
 

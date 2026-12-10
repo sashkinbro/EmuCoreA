@@ -76,6 +76,7 @@
 #include "Core/System.h"
 #include "Core/Util/PortManager.h"
 #include "Core/Util/PSARUnpack.h"
+#include "Core/Util/PkgUnpack.h"
 #include "GPU/GPUCommon.h"
 
 #include "Core/FrameTiming.h"
@@ -3182,6 +3183,89 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeUnpackUpdaterFd(JNIEnv *env, jcla
 // when complete. Every PSP model's files are kept, so changing the emulated model later still finds
 // its own. Returns "" on success, else a short English error. progress may be null (0..100).
 // Must not run while a game is running: that game has flash0 mounted from nandDir.
+// What a PSN .pkg holds, for the library: {isGameUpdate "1"/"0", the disc it patches,
+// the package's title, its update title ("Update 1.01") and version}, or an empty array
+// if it can't be read. The caller keeps ownership of fd.
+JNIEXPORT jobjectArray JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeReadPkgInfoFd(JNIEnv *env, jclass, jint fd, jstring pathHint) {
+    std::vector<std::string> fields;
+    if (fd >= 0) {
+        FdFileLoader loader(fd, ToString(env, pathHint));
+        PkgReader reader;
+        std::string error;
+        if (loader.Exists() && reader.Open(&loader, &error)) {
+            const PkgInfo &info = reader.Info();
+            fields = {
+                info.isGameUpdate ? "1" : "0",
+                info.discId.empty() ? info.titleId : info.discId,
+                info.title,
+                info.pbootTitle,
+                info.appVer,
+            };
+        } else {
+            NLOGW("Not a readable PSP package: %s", error.c_str());
+        }
+    }
+    jclass stringClass = env->FindClass("java/lang/String");
+    jobjectArray result = env->NewObjectArray(static_cast<jsize>(fields.size()), stringClass, nullptr);
+    for (size_t i = 0; i < fields.size(); ++i) {
+        jstring value = env->NewStringUTF(fields[i].c_str());
+        env->SetObjectArrayElement(result, static_cast<jsize>(i), value);
+        env->DeleteLocalRef(value);
+    }
+    env->DeleteLocalRef(stringClass);
+    return result;
+}
+
+// Installs a PSP game update from a .pkg into gameRoot/<DISC_ID> (the memory stick's
+// PSP/GAME), where the core boots its PBOOT.PBP over the disc. Progress is 0..100.
+// Returns "" on success, else the error. The caller keeps ownership of fd.
+JNIEXPORT jstring JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeInstallPkgFd(JNIEnv *env, jclass, jint fd, jstring pathHint,
+                                                          jstring gameRoot, jobject progress) {
+    std::string error;
+    do {
+        const std::string root = ToString(env, gameRoot);
+        if (fd < 0 || root.empty()) {
+            error = "Invalid arguments";
+            break;
+        }
+        FdFileLoader loader(fd, ToString(env, pathHint));
+        PkgReader reader;
+        if (!loader.Exists() || !reader.Open(&loader, &error)) {
+            if (error.empty()) error = "Not a PSP package";
+            break;
+        }
+        if (!reader.Info().isGameUpdate || reader.Info().discId.empty()) {
+            error = "This package isn't a PSP game update";
+            break;
+        }
+        const Path destination = Path(root) / reader.Info().discId;
+        if (!File::CreateFullPath(destination)) {
+            error = "Cannot create " + destination.ToString();
+            break;
+        }
+        jmethodID accept = nullptr;
+        if (progress != nullptr) {
+            jclass cls = env->GetObjectClass(progress);
+            accept = env->GetMethodID(cls, "accept", "(I)V");
+            env->DeleteLocalRef(cls);
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        }
+        int lastPercent = -1;
+        const bool ok = InstallPkg(reader, destination, [&](float value) {
+            const int percent = static_cast<int>(value * 100.0f);
+            if (accept == nullptr || percent == lastPercent) return;
+            lastPercent = percent;
+            env->CallVoidMethod(progress, accept, static_cast<jint>(percent));
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        }, &error);
+        if (!ok && error.empty()) error = "Install failed";
+        if (ok) error.clear();
+    } while (false);
+    return env->NewStringUTF(error.c_str());
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_sbro_emucorea_core_NativePpsspp_nativeInstallFirmwareFd(JNIEnv *env, jclass, jint fd,
                                                                  jstring pathHint, jstring nandDir,

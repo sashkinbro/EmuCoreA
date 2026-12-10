@@ -2316,4 +2316,16 @@
     <string name="settings_firmware_erase_confirm_title">ファームウェアを削除しますか？</string>
     <string name="settings_firmware_erase_confirm_body">インストール済みのPSPファームウェアとフォントが削除されます。再度インストールするまでPS1ゲームは起動しません。</string>
     <string name="formats_ps1_firmware_note">PS1ゲームにはPSPファームウェアが必要です。設定からインストールしてください。</string>
+    <string name="dlc_install">インストール</string>
+    <string name="dlc_reinstall">再インストール</string>
+    <string name="dlc_remove">削除</string>
+    <string name="dlc_status_installed">メモリースティックにインストール済み（PSP/GAME/%1$s）。ゲーム起動時に使われます。</string>
+    <string name="dlc_status_not_installed">未インストールです。ゲームはエミュレーターのメモリースティック上のDLCとアップデートしか認識しないため、そこにインストールしてください。</string>
+    <string name="dlc_install_done">インストールしました。ゲームを起動すると使えます。</string>
+    <string name="dlc_install_failed">インストールできませんでした</string>
+    <string name="dlc_remove_done">メモリースティックから削除しました</string>
+    <string name="dlc_problem_archive">DLCはフォルダーからインストールします。先にこのアーカイブを展開してください。</string>
+    <string name="dlc_problem_folder">このDLCは専用のフォルダーにありません。ファイル（PARAM.PBPと.EDAT）をゲームID名のフォルダー（例：ULUS10336）に入れてください。</string>
+    <string name="dlc_problem_pkg">このパッケージはPSPのゲームアップデートではないため、インストールできません。</string>
+    <string name="dlc_problem_no_id">このDLCのゲームIDが不明です。ゲームID名のフォルダー（例：ULUS10336）に入れてください。</string>
 </resources>

@@ -2318,4 +2318,16 @@
     <string name="settings_firmware_erase_confirm_title">要移除韌體嗎？</string>
     <string name="settings_firmware_erase_confirm_body">已安裝的 PSP 韌體及其字型將被刪除。在重新安裝韌體之前，PS1 遊戲將無法啟動。</string>
     <string name="formats_ps1_firmware_note">PS1 遊戲需要 PSP 韌體：請在設定中安裝。</string>
+    <string name="dlc_install">安裝</string>
+    <string name="dlc_reinstall">重新安裝</string>
+    <string name="dlc_remove">移除</string>
+    <string name="dlc_status_installed">已安裝到記憶卡（PSP/GAME/%1$s）。遊戲啟動時會使用。</string>
+    <string name="dlc_status_not_installed">尚未安裝。遊戲只會讀取模擬器記憶卡上的 DLC 與更新，請安裝到那裡。</string>
+    <string name="dlc_install_done">已安裝。啟動遊戲即可使用。</string>
+    <string name="dlc_install_failed">無法安裝</string>
+    <string name="dlc_remove_done">已從記憶卡移除</string>
+    <string name="dlc_problem_archive">DLC 需從資料夾安裝：請先解壓縮此封存檔。</string>
+    <string name="dlc_problem_folder">此 DLC 不在獨立資料夾中。請將其檔案（PARAM.PBP 與 .EDAT）放入以遊戲 ID 命名的資料夾，例如 ULUS10336。</string>
+    <string name="dlc_problem_pkg">此套件不是 PSP 遊戲更新，無法安裝。</string>
+    <string name="dlc_problem_no_id">此 DLC 的遊戲 ID 不明。請將其放入以遊戲 ID 命名的資料夾，例如 ULUS10336。</string>
 </resources>

@@ -12,7 +12,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
-import androidx.compose.material3.AlertDialog
+import com.sbro.emucorea.ui.common.AppAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -145,7 +145,7 @@ internal fun FirmwareSettingsSection() {
     }
 
     if (showEraseDialog) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showEraseDialog = false },
             icon = {
                 Icon(
@@ -175,7 +175,7 @@ internal fun FirmwareSettingsSection() {
             },
             dismissButton = {
                 TextButton(onClick = { showEraseDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )

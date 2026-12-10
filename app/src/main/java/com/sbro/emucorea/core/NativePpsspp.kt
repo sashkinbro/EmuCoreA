@@ -180,6 +180,20 @@ object NativePpsspp {
     @JvmStatic
     external fun nativeIdentifyFd(fd: Int, pathHint: String): String
 
+    /**
+     * What a PSN .pkg holds: {isGameUpdate "1"/"0", disc it patches, title, update title,
+     * update version}, or an empty array if unreadable. The caller keeps ownership of [fd].
+     */
+    @JvmStatic
+    external fun nativeReadPkgInfoFd(fd: Int, pathHint: String): Array<String>
+
+    /**
+     * Installs a PSP game update .pkg into [gameRoot]/<DISC_ID> (the memory stick's PSP/GAME).
+     * Returns "" on success, else the error. Progress is 0..100. The caller keeps ownership of [fd].
+     */
+    @JvmStatic
+    external fun nativeInstallPkgFd(fd: Int, pathHint: String, gameRoot: String, progress: java.util.function.IntConsumer?): String
+
     external fun nativeSetSurface(surface: Surface?, width: Int, height: Int): Boolean
 
     external fun nativeRunFrame(): Long

@@ -31,7 +31,7 @@ object ArchiveGamePath {
     fun isArchiveName(name: String): Boolean = name.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("zip", "rar", "7z")
     fun isPlayableMember(name: String): Boolean = !name.endsWith('/') && !name.endsWith('\\') &&
         !name.replace('\\', '/').startsWith("__MACOSX/", ignoreCase = true) &&
-        !isArchiveName(name) && !PspGameFormats.isPs1DiscSheetName(name) &&
+        !isArchiveName(name) && !PspGameFormats.isPs1DiscSheetName(name) && !PspGameFormats.isUpdatePackageName(name) &&
         PspGameFormats.isSupportedName(name.replace('\\', '/'))
 
     /** Mirrors the ZIP disc selection used by the previous PPSSPP loader. */

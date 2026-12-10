@@ -2331,4 +2331,16 @@
     <string name="settings_firmware_erase_confirm_title">Hapus firmware?</string>
     <string name="settings_firmware_erase_confirm_body">Firmware PSP terpasang beserta fontnya akan dihapus. Game PS1 tidak akan berjalan sampai firmware dipasang lagi.</string>
     <string name="formats_ps1_firmware_note">Game PS1 memerlukan firmware PSP: pasang di Pengaturan.</string>
+    <string name="dlc_install">Pasang</string>
+    <string name="dlc_reinstall">Pasang ulang</string>
+    <string name="dlc_remove">Hapus</string>
+    <string name="dlc_status_installed">Terpasang di memory stick (PSP/GAME/%1$s). Game memakainya saat dijalankan.</string>
+    <string name="dlc_status_not_installed">Belum terpasang. Game hanya melihat DLC dan pembaruan di memory stick emulator, jadi pasang di sana.</string>
+    <string name="dlc_install_done">Terpasang. Jalankan game untuk memakainya.</string>
+    <string name="dlc_install_failed">Gagal memasang</string>
+    <string name="dlc_remove_done">Dihapus dari memory stick</string>
+    <string name="dlc_problem_archive">DLC dipasang dari folder: ekstrak arsip ini dulu.</string>
+    <string name="dlc_problem_folder">DLC ini tidak berada di foldernya sendiri. Taruh berkasnya (PARAM.PBP dan .EDAT) di folder bernama ID game, misalnya ULUS10336.</string>
+    <string name="dlc_problem_pkg">Paket ini bukan pembaruan game PSP, jadi tidak bisa dipasang.</string>
+    <string name="dlc_problem_no_id">ID game DLC ini tidak diketahui. Taruh di folder bernama ID game, misalnya ULUS10336.</string>
 </resources>

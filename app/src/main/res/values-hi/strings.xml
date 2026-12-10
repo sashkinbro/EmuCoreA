@@ -2317,4 +2317,16 @@
     <string name="settings_firmware_erase_confirm_title">फ़र्मवेयर हटाएँ?</string>
     <string name="settings_firmware_erase_confirm_body">इंस्टॉल किया गया PSP फ़र्मवेयर और उसके फ़ॉन्ट हटा दिए जाएँगे। फ़र्मवेयर फिर से इंस्टॉल होने तक PS1 गेम शुरू नहीं होंगे।</string>
     <string name="formats_ps1_firmware_note">PS1 गेम्स के लिए PSP फ़र्मवेयर चाहिए: इसे सेटिंग्स में इंस्टॉल करें।</string>
+    <string name="dlc_install">इंस्टॉल करें</string>
+    <string name="dlc_reinstall">फिर से इंस्टॉल करें</string>
+    <string name="dlc_remove">हटाएँ</string>
+    <string name="dlc_status_installed">मेमोरी स्टिक पर इंस्टॉल है (PSP/GAME/%1$s)। गेम शुरू होने पर इसका उपयोग करता है।</string>
+    <string name="dlc_status_not_installed">इंस्टॉल नहीं है। गेम DLC और अपडेट केवल एमुलेटर की मेमोरी स्टिक पर देखते हैं, इसलिए इसे वहाँ इंस्टॉल करें।</string>
+    <string name="dlc_install_done">इंस्टॉल हो गया। उपयोग करने के लिए गेम शुरू करें।</string>
+    <string name="dlc_install_failed">इंस्टॉल नहीं हो सका</string>
+    <string name="dlc_remove_done">मेमोरी स्टिक से हटाया गया</string>
+    <string name="dlc_problem_archive">DLC एक फ़ोल्डर से इंस्टॉल होता है: पहले यह आर्काइव खोलें।</string>
+    <string name="dlc_problem_folder">यह DLC अपने अलग फ़ोल्डर में नहीं है। इसकी फ़ाइलें (PARAM.PBP और .EDAT) गेम ID वाले फ़ोल्डर में रखें, जैसे ULUS10336।</string>
+    <string name="dlc_problem_pkg">यह पैकेज PSP गेम अपडेट नहीं है, इसलिए इंस्टॉल नहीं हो सकता।</string>
+    <string name="dlc_problem_no_id">इस DLC का गेम ID अज्ञात है। इसे गेम ID वाले फ़ोल्डर में रखें, जैसे ULUS10336।</string>
 </resources>

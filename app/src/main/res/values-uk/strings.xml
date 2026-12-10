@@ -2322,4 +2322,16 @@
     <string name="settings_firmware_erase_confirm_title">Видалити прошивку?</string>
     <string name="settings_firmware_erase_confirm_body">Встановлену прошивку PSP та її шрифти буде видалено. Ігри PS1 не запускатимуться, доки прошивку не буде встановлено знову.</string>
     <string name="formats_ps1_firmware_note">Для ігор PS1 потрібна прошивка PSP: встановіть її в Налаштуваннях.</string>
+    <string name="dlc_install">Встановити</string>
+    <string name="dlc_reinstall">Перевстановити</string>
+    <string name="dlc_remove">Видалити</string>
+    <string name="dlc_status_installed">Встановлено на карту пам’яті (PSP/GAME/%1$s). Гра використає його під час запуску.</string>
+    <string name="dlc_status_not_installed">Не встановлено. Ігри бачать DLC і оновлення лише на карті пам’яті емулятора, тож встановіть його туди.</string>
+    <string name="dlc_install_done">Встановлено. Запустіть гру, щоб використати.</string>
+    <string name="dlc_install_failed">Не вдалося встановити</string>
+    <string name="dlc_remove_done">Видалено з карти пам’яті</string>
+    <string name="dlc_problem_archive">DLC встановлюється з папки: спершу розпакуйте цей архів.</string>
+    <string name="dlc_problem_folder">Це DLC не лежить в окремій папці. Покладіть його файли (PARAM.PBP і .EDAT) у папку з ID гри, наприклад ULUS10336.</string>
+    <string name="dlc_problem_pkg">Цей пакет не є оновленням гри PSP, тож його не встановити.</string>
+    <string name="dlc_problem_no_id">ID гри для цього DLC невідомий. Покладіть його в папку з ID гри, наприклад ULUS10336.</string>
 </resources>

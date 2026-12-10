@@ -2332,4 +2332,16 @@
     <string name="settings_firmware_erase_confirm_title">فرم‌ویر حذف شود؟</string>
     <string name="settings_firmware_erase_confirm_body">فرم‌ویر نصب‌شده PSP و فونت‌های آن حذف می‌شوند. تا نصب دوباره فرم‌ویر، بازی‌های PS1 اجرا نمی‌شوند.</string>
     <string name="formats_ps1_firmware_note">بازی‌های PS1 به فرم‌ور PSP نیاز دارند: آن را از تنظیمات نصب کنید.</string>
+    <string name="dlc_install">نصب</string>
+    <string name="dlc_reinstall">نصب دوباره</string>
+    <string name="dlc_remove">حذف</string>
+    <string name="dlc_status_installed">روی مموری استیک نصب شده است (PSP/GAME/%1$s). بازی هنگام اجرا از آن استفاده می‌کند.</string>
+    <string name="dlc_status_not_installed">نصب نشده. بازی‌ها DLC و به‌روزرسانی‌ها را فقط روی مموری استیک شبیه‌ساز می‌بینند، پس آن را آنجا نصب کنید.</string>
+    <string name="dlc_install_done">نصب شد. برای استفاده بازی را اجرا کنید.</string>
+    <string name="dlc_install_failed">نصب ناموفق بود</string>
+    <string name="dlc_remove_done">از مموری استیک حذف شد</string>
+    <string name="dlc_problem_archive">DLC از یک پوشه نصب می‌شود: ابتدا این آرشیو را باز کنید.</string>
+    <string name="dlc_problem_folder">این DLC در پوشه‌ی جداگانه‌ای نیست. فایل‌های آن (PARAM.PBP و .EDAT) را در پوشه‌ای به نام شناسه‌ی بازی بگذارید، مثلاً ULUS10336.</string>
+    <string name="dlc_problem_pkg">این بسته به‌روزرسانی بازی PSP نیست و نصب نمی‌شود.</string>
+    <string name="dlc_problem_no_id">شناسه‌ی بازی این DLC نامشخص است. آن را در پوشه‌ای به نام شناسه‌ی بازی بگذارید، مثلاً ULUS10336.</string>
 </resources>

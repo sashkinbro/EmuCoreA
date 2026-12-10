@@ -2317,4 +2317,16 @@
     <string name="settings_firmware_erase_confirm_title">Yazılım kaldırılsın mı?</string>
     <string name="settings_firmware_erase_confirm_body">Yüklü PSP yazılımı ve yazı tipleri silinecek. Yeniden bir yazılım yüklenene kadar PS1 oyunları başlamaz.</string>
     <string name="formats_ps1_firmware_note">PS1 oyunları PSP yazılımı gerektirir: Ayarlar’dan yükleyin.</string>
+    <string name="dlc_install">Yükle</string>
+    <string name="dlc_reinstall">Yeniden yükle</string>
+    <string name="dlc_remove">Kaldır</string>
+    <string name="dlc_status_installed">Memory Stick’e yüklendi (PSP/GAME/%1$s). Oyun başlatıldığında kullanır.</string>
+    <string name="dlc_status_not_installed">Yüklenmedi. Oyunlar DLC ve güncellemeleri yalnızca emülatörün Memory Stick’inde görür; oraya yükleyin.</string>
+    <string name="dlc_install_done">Yüklendi. Kullanmak için oyunu başlatın.</string>
+    <string name="dlc_install_failed">Yüklenemedi</string>
+    <string name="dlc_remove_done">Memory Stick’ten kaldırıldı</string>
+    <string name="dlc_problem_archive">DLC bir klasörden yüklenir: önce bu arşivi açın.</string>
+    <string name="dlc_problem_folder">Bu DLC kendi klasöründe değil. Dosyalarını (PARAM.PBP ve .EDAT) oyun kimliğiyle adlandırılmış bir klasöre koyun, örneğin ULUS10336.</string>
+    <string name="dlc_problem_pkg">Bu paket bir PSP oyun güncellemesi değil, yüklenemez.</string>
+    <string name="dlc_problem_no_id">Bu DLC’nin oyun kimliği bilinmiyor. Onu oyun kimliğiyle adlandırılmış bir klasöre koyun, örneğin ULUS10336.</string>
 </resources>

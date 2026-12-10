@@ -2317,4 +2317,16 @@
     <string name="settings_firmware_erase_confirm_title">Rimuovere il firmware?</string>
     <string name="settings_firmware_erase_confirm_body">Il firmware PSP installato e i suoi font verranno eliminati. I giochi PS1 non si avvieranno finché non verrà reinstallato un firmware.</string>
     <string name="formats_ps1_firmware_note">I giochi PS1 richiedono il firmware PSP: installalo nelle Impostazioni.</string>
+    <string name="dlc_install">Installa</string>
+    <string name="dlc_reinstall">Reinstalla</string>
+    <string name="dlc_remove">Rimuovi</string>
+    <string name="dlc_status_installed">Installato sulla Memory Stick (PSP/GAME/%1$s). Il gioco lo usa all’avvio.</string>
+    <string name="dlc_status_not_installed">Non installato. I giochi vedono DLC e aggiornamenti solo sulla Memory Stick dell’emulatore: installalo lì.</string>
+    <string name="dlc_install_done">Installato. Avvia il gioco per usarlo.</string>
+    <string name="dlc_install_failed">Installazione non riuscita</string>
+    <string name="dlc_remove_done">Rimosso dalla Memory Stick</string>
+    <string name="dlc_problem_archive">Il DLC si installa da una cartella: prima estrai questo archivio.</string>
+    <string name="dlc_problem_folder">Questo DLC non è in una cartella propria. Metti i suoi file (PARAM.PBP e .EDAT) in una cartella con l’ID del gioco, ad esempio ULUS10336.</string>
+    <string name="dlc_problem_pkg">Questo pacchetto non è un aggiornamento di gioco PSP, quindi non si può installare.</string>
+    <string name="dlc_problem_no_id">L’ID del gioco di questo DLC è sconosciuto. Mettilo in una cartella con l’ID del gioco, ad esempio ULUS10336.</string>
 </resources>

@@ -2325,4 +2325,16 @@
     <string name="settings_firmware_erase_confirm_title">إزالة البرنامج الثابت؟</string>
     <string name="settings_firmware_erase_confirm_body">سيُحذف برنامج PSP الثابت المثبّت وخطوطه. لن تبدأ ألعاب PS1 حتى يُثبَّت برنامج ثابت مجددًا.</string>
     <string name="formats_ps1_firmware_note">تحتاج ألعاب PS1 إلى برنامج PSP الثابت: ثبّته من الإعدادات.</string>
+    <string name="dlc_install">تثبيت</string>
+    <string name="dlc_reinstall">إعادة التثبيت</string>
+    <string name="dlc_remove">إزالة</string>
+    <string name="dlc_status_installed">مثبت على بطاقة الذاكرة (PSP/GAME/%1$s). تستخدمه اللعبة عند تشغيلها.</string>
+    <string name="dlc_status_not_installed">غير مثبت. لا ترى الألعاب المحتوى الإضافي والتحديثات إلا على بطاقة ذاكرة المحاكي، لذا ثبّته هناك.</string>
+    <string name="dlc_install_done">تم التثبيت. شغّل اللعبة لاستخدامه.</string>
+    <string name="dlc_install_failed">تعذر التثبيت</string>
+    <string name="dlc_remove_done">أُزيل من بطاقة الذاكرة</string>
+    <string name="dlc_problem_archive">يُثبَّت المحتوى الإضافي من مجلد: فك ضغط هذا الأرشيف أولًا.</string>
+    <string name="dlc_problem_folder">هذا المحتوى الإضافي ليس في مجلد خاص به. ضع ملفاته (PARAM.PBP و .EDAT) في مجلد باسم معرّف اللعبة، مثل ULUS10336.</string>
+    <string name="dlc_problem_pkg">هذه الحزمة ليست تحديثًا للعبة PSP، لذا لا يمكن تثبيتها.</string>
+    <string name="dlc_problem_no_id">معرّف اللعبة لهذا المحتوى غير معروف. ضعه في مجلد باسم معرّف اللعبة، مثل ULUS10336.</string>
 </resources>
