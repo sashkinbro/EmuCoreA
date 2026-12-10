@@ -83,3 +83,4 @@ firestore.indexes.json
 # SQLite journal files created while the bundled catalog DB is open.
 *.db-shm
 *.db-wal
+/release/

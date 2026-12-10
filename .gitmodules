@@ -5,3 +5,4 @@
 [submodule "core/frametests"]
 	path = core/frametests
 	url = https://github.com/hrydgard/ppsspp-frametest-ci.git
+	ignore = all
