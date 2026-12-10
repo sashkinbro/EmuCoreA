@@ -168,7 +168,9 @@ inline void ClampBufferToS16WithVolume(s16 *out, const s32 *in, size_t size, int
 }
 
 void StereoResampler::Clear() {
-	memset(buffer_, 0, maxBufsize_ * 2 * sizeof(int16_t));
+	// Only the reader moves indexR_, and the emulator thread that calls this is the writer: zeroing the
+	// ring here raced with Mix and left the queued count as it was. Mix skips to the write index instead.
+	clearRequested_.store(true);
 }
 
 void StereoResampler::ResetForOutput() {
@@ -177,6 +179,7 @@ void StereoResampler::ResetForOutput() {
 	memset(buffer_, 0, MAX_BUFSIZE_EXTRA * 2 * sizeof(int16_t));
 	indexW_.store(0);
 	indexR_.store(0);
+	clearRequested_.store(false);
 	frac_ = 0;
 	numLeftI_ = 0.0f;
 	droppedSamples_ = 0;
@@ -201,6 +204,11 @@ int StereoResampler::Mix(s16 *samples, unsigned int numSamples, bool consider_fr
 
 	if (!buffer_) {
 		return 0;
+	}
+
+	if (clearRequested_.exchange(false)) {
+		indexR_.store(indexW_.load());
+		frac_ = 0;
 	}
 
 	unsigned int currentSample;

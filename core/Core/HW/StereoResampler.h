@@ -40,6 +40,7 @@ public:
 	// Volume is a multiplier from 0.0f to 1.0f.
 	void PushSamples(const s32* samples, unsigned int num_samples, float volume);
 
+	// Drops what's queued. Safe while the output runs: the output's own thread does it on its next Mix.
 	void Clear();
 
 	// Call only with producer and device output stopped. Frontends that own
@@ -70,6 +71,7 @@ private:
 	int16_t *buffer_ = nullptr;
 	std::atomic<u32> indexW_{0};
 	std::atomic<u32> indexR_{0};
+	std::atomic<bool> clearRequested_{false};
 	float numLeftI_ = 0.0f;
 
 	u32 frac_ = 0;
