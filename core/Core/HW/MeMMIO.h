@@ -46,5 +46,7 @@ void AudioUpdate(s64 now);
 s64 AudioNextEvent();
 // Adds up to count of the samples it played to a stereo mix.
 void AudioMix(s32 *mix, int count);
+// Drops the played samples not yet mixed: they belong to the ME that's going away or being replaced.
+void AudioReset();
 
 }  // namespace MeMMIO

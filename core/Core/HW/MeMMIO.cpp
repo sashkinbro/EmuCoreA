@@ -595,7 +595,7 @@ public:
 	}
 };
 
-// Played samples on their way to the host's mix. Not saved: a load starts with silence.
+// Played samples on their way to the host's mix. Not saved: a load starts with silence (AudioReset).
 static std::vector<u32> g_audioPlayed;
 static size_t g_audioPlayedRead = 0;
 // The ME plays in bursts, a PS1 frame at a time: keep a little more than a frame queued.
@@ -691,6 +691,12 @@ void AudioMix(s32 *mix, int count) {
 		g_audioPlayed.erase(g_audioPlayed.begin(), g_audioPlayed.begin() + g_audioPlayedRead);
 		g_audioPlayedRead = 0;
 	}
+}
+
+void AudioReset() {
+	g_audioPlayed.clear();
+	g_audioPlayedRead = 0;
+	g_audioMixPrimed = false;
 }
 
 }  // namespace MeMMIO

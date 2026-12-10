@@ -121,6 +121,8 @@ bool Init() {
 		WARN_LOG(Log::ME, "No Media Engine address space on this platform, not emulating the ME");
 		return false;
 	}
+	// What a previous ME played and the mix hadn't taken yet (the last game's sound) isn't this one's.
+	MeMMIO::AudioReset();
 	g_meState = new MEState();
 	g_meState->cpu.space = space;
 	g_meState->cpu.Init();
@@ -284,6 +286,7 @@ void KernelInit() {
 }
 
 void Shutdown() {
+	MeMMIO::AudioReset();
 	if (!g_meState) {
 		return;
 	}
@@ -303,6 +306,8 @@ void DoState(PointerWrap &p) {
 	bool present = g_meState != nullptr;
 	Do(p, present);
 	if (p.mode == PointerWrap::MODE_READ) {
+		// The state's sound starts after what was playing before the load.
+		MeMMIO::AudioReset();
 		if (!present) {
 			Shutdown();
 		} else if (!g_meState) {
