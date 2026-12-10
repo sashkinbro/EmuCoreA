@@ -725,13 +725,13 @@ private fun SaveEntryCard(
                         text = if (entry.isAutoSave) {
                             stringResource(
                                 R.string.save_manager_entry_meta_auto,
-                                entry.serial,
+                                entry.displaySerial,
                                 stringResource(R.string.save_manager_auto_save_label)
                             )
                         } else {
                             stringResource(
                                 R.string.save_manager_entry_meta,
-                                entry.serial,
+                                entry.displaySerial,
                                 entry.slot
                             )
                         },

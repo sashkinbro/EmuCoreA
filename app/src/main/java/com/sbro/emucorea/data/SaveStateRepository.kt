@@ -139,7 +139,9 @@ data class SaveStateEntryInfo(
     val gamePath: String?,
     val gameTitle: String,
     val coverArtPath: String?,
-    val isAutoSave: Boolean = slot == AUTO_SAVE_SLOT
+    val isAutoSave: Boolean = slot == AUTO_SAVE_SLOT,
+    /** The game's serial as shown: a PS1 disc sheet's states are named by a hash of its path. */
+    val displaySerial: String = serial
 ) {
     val canLoad: Boolean get() = !gamePath.isNullOrBlank()
 }
@@ -236,7 +238,10 @@ class SaveStateRepository(private val context: Context) {
                     entry.copy(
                         gamePath = match.path,
                         gameTitle = match.title,
-                        coverArtPath = match.coverArtPath ?: entry.coverArtPath
+                        coverArtPath = match.coverArtPath ?: entry.coverArtPath,
+                        displaySerial = gameRepository.ps1SerialForPath(context, match.path, match.serial)
+                            ?: match.serial?.takeIf(String::isNotBlank)
+                            ?: entry.displaySerial
                     )
                 }
             }
