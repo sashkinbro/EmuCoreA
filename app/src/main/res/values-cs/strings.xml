@@ -1207,7 +1207,7 @@
     <string name="settings_clear_cover_cache_partial">Některé obaly v mezipaměti se nepodařilo odstranit. Zkuste to znovu po dokončení aktuálních stahování.</string>
     <string name="settings_language_czech">Čeština</string>
     <string name="settings_language_native_czech">Čeština</string>
-    <string name="hub_title">EmuCoreA - Centrum</string>
+    <string name="hub_title">EmuCore - Centrum</string>
     <string name="hub_tab_news">Novinky</string>
     <string name="hub_tab_videos">Videa</string>
     <string name="hub_tab_history">Historie PSP</string>
