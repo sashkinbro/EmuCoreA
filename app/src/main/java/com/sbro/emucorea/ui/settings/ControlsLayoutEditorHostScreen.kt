@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.sbro.emucorea.R
 import com.sbro.emucorea.core.DocumentPathResolver
+import com.sbro.emucorea.core.PspGameMetadataReader
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.CustomTouchControlLibrary
+import com.sbro.emucorea.data.GameRepository
 import com.sbro.emucorea.data.OverlayControlLayout
 import com.sbro.emucorea.data.PerGameSettingsRepository
 import com.sbro.emucorea.data.SettingsSnapshot
@@ -126,6 +128,13 @@ fun ControlsLayoutEditorHostScreen(
             overlayScale = globalLayout.overlayScale,
             stickToggleTarget = stickToggleTarget,
             customControls = customControls
+        ).copy(
+            // The global layout is also the PS1 games' one.
+            extendedControls = normalizedGamePath == null || withContext(Dispatchers.IO) {
+                // A PS1 EBOOT is only known by its serial.
+                val serial = runCatching { PspGameMetadataReader.read(context, normalizedGamePath)?.serial }.getOrNull()
+                GameRepository().isPs1Path(context, normalizedGamePath, serial)
+            }
         ) to (perGame?.touchControlsLayout != null || perGame?.customTouchControls != null)
     }
 

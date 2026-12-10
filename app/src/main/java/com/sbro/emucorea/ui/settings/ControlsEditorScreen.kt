@@ -138,10 +138,13 @@ data class ControlsEditorState(
     val stickScale: Int = 100,
     val stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     val controlLayouts: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts(),
-    val customControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty
+    val customControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty,
+    // Whether the layout has the PS1's L2/R2/L3/R3 (see buildOverlayCanvasLayout).
+    val extendedControls: Boolean = false
 )
 
 fun EmulationUiState.toControlsEditorState(): ControlsEditorState = ControlsEditorState(
+    extendedControls = isPs1Game,
     overlayScale = overlayScale,
     touchControlVisualStyle = touchControlVisualStyle,
     touchControlPressEffect = touchControlPressEffect,
@@ -1929,7 +1932,8 @@ private fun PreviewLayout(
             safeTopInset = safeTop,
             safeBottomInset = safeBottom,
             previewMode = true,
-            stickToggleTarget = state.stickToggleTarget
+            stickToggleTarget = state.stickToggleTarget,
+            extendedControls = state.extendedControls
         )
 
         val showLeftStick = layout.leftStick?.visible == true

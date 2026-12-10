@@ -239,6 +239,8 @@ data class EmulationUiState(
     val availableCheats: List<CheatBlock> = emptyList(),
     /** The game is a PS1 game, for which cheats are not supported. */
     val cheatsUnsupportedPs1: Boolean = false,
+    // A PS1 game: the touch overlay adds the DualShock's L2/R2/L3/R3.
+    val isPs1Game: Boolean = false,
     val frameLimitEnabled: Boolean = true,
     val targetFps: Int = 0,
     val ntscFramerate: Float = AppPreferences.DEFAULT_NTSC_FRAMERATE,
@@ -1128,6 +1130,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     currentGameTitle = File(safePath).nameWithoutExtension.ifBlank { "Autotest ELF" }
                     currentGameSerial = ""
                     currentGameIsPs1 = false
+                    _uiState.update { it.copy(isPs1Game = false) }
                     currentGameRegionLabel = ""
                     currentGameCoverArtPath = null
                     currentGameCrc = ""
@@ -1163,6 +1166,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     } else EmulatorBridge.getGameMetadata(safePath)
                     currentGameTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, archiveName ?: safePath)
                     currentGameIsPs1 = archiveName == null && gameRepository.isPs1Path(getApplication(), safePath, metadata.serial)
+                    _uiState.update { it.copy(isPs1Game = currentGameIsPs1) }
                     currentGameSerial = (if (currentGameIsPs1) gameRepository.ps1SerialForPath(getApplication(), safePath, metadata.serial) else null)
                         ?: metadata.serial?.takeIf { it.isNotBlank() }
                         ?.let(::formatDiscSerial).orEmpty()
@@ -3984,6 +3988,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         currentGameCoverArtPath = null
         currentGameCrc = ""
         _uiState.value = _uiState.value.copy(
+            isPs1Game = false,
             currentGameTitle = "",
             currentGameSubtitle = "",
             currentGameCoverPath = null,

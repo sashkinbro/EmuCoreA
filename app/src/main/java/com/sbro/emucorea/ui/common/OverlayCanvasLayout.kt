@@ -99,7 +99,10 @@ fun buildOverlayCanvasLayout(
     safeTopInset: Dp,
     safeBottomInset: Dp,
     previewMode: Boolean = false,
-    stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET
+    stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
+    // PS1 games get a DualShock: L2/R2 beside L1/R1 and L3/R3 at the ends of the centre row, shown
+    // until hidden in the layout editor. PSP games don't have them.
+    extendedControls: Boolean = false
 ): OverlayCanvasLayout {
     fun pxToDp(value: Float): Dp = with(density) { value.toDp() }
 
@@ -265,31 +268,61 @@ fun buildOverlayCanvasLayout(
     }
     val leftShoulderBaseX = edgePadStart + leftShoulderAdjustment.first
     val leftShoulderBaseY = shoulderRowBaseY + leftShoulderAdjustment.second
-    val leftShoulders = listOf(
-        buttonSpec(
-            id = "l1",
-            width = shoulderW,
-            height = shoulderH,
-            baseX = leftShoulderBaseX,
-            baseY = leftShoulderBaseY,
-            shape = RoundedCornerShape(10.dp),
-            visible = true
+    val leftShoulders = buildList {
+        add(
+            buttonSpec(
+                id = "l1",
+                width = shoulderW,
+                height = shoulderH,
+                baseX = leftShoulderBaseX,
+                baseY = leftShoulderBaseY,
+                shape = RoundedCornerShape(10.dp),
+                visible = true
+            )
         )
-    )
+        if (extendedControls) {
+            add(
+                buttonSpec(
+                    id = "l2",
+                    width = shoulderW,
+                    height = shoulderH,
+                    baseX = leftShoulderBaseX + shoulderW + centerInlineGap,
+                    baseY = leftShoulderBaseY,
+                    shape = RoundedCornerShape(10.dp),
+                    visible = true
+                )
+            )
+        }
+    }
 
     val rightShoulderColumnBaseX = canvasWidth - edgePadEnd + rightShoulderAdjustment.first - shoulderW
     val rightShoulderBaseY = shoulderRowBaseY + rightShoulderAdjustment.second
-    val rightShoulders = listOf(
-        buttonSpec(
-            id = "r1",
-            width = shoulderW,
-            height = shoulderH,
-            baseX = rightShoulderColumnBaseX,
-            baseY = rightShoulderBaseY,
-            shape = RoundedCornerShape(10.dp),
-            visible = true
+    val rightShoulders = buildList {
+        add(
+            buttonSpec(
+                id = "r1",
+                width = shoulderW,
+                height = shoulderH,
+                baseX = rightShoulderColumnBaseX,
+                baseY = rightShoulderBaseY,
+                shape = RoundedCornerShape(10.dp),
+                visible = true
+            )
         )
-    )
+        if (extendedControls) {
+            add(
+                buttonSpec(
+                    id = "r2",
+                    width = shoulderW,
+                    height = shoulderH,
+                    baseX = rightShoulderColumnBaseX - shoulderW - centerInlineGap,
+                    baseY = rightShoulderBaseY,
+                    shape = RoundedCornerShape(10.dp),
+                    visible = true
+                )
+            )
+        }
+    }
 
     val leftStickBase = (primaryExtent - leftStickSize) / 2f
     val primaryControlGap = (if (isLandscape) {
@@ -443,6 +476,11 @@ fun buildOverlayCanvasLayout(
     val selectLayout = layoutFor("select")
     val toggleLayout = layoutFor("left_input_toggle")
     val startLayout = layoutFor("start")
+    val l3Layout = layoutFor("l3")
+    val r3Layout = layoutFor("r3")
+    // Hidden ones take no slot, so showing them in the editor doesn't move the others.
+    val l3Shown = extendedControls && l3Layout.visible
+    val r3Shown = extendedControls && r3Layout.visible
     val selectBaseWidth = wideCenterW
     val toggleBaseSize = centerH
     val startBaseWidth = wideCenterW
@@ -452,9 +490,11 @@ fun buildOverlayCanvasLayout(
     // Slots keep their base width so scaling one centre button never drags its
     // neighbours along the row; each button expands around its own slot instead.
     val coreCenterItems = buildList {
+        if (l3Shown) add("l3" to centerH)
         if (selectLayout.visible) add("select" to selectBaseWidth)
         if (toggleLayout.visible) add("left_input_toggle" to toggleBaseSize)
         if (startLayout.visible) add("start" to startBaseWidth)
+        if (r3Shown) add("r3" to centerH)
     }
     val coreCenterWidths = coreCenterItems.map { it.second }
 
@@ -462,6 +502,7 @@ fun buildOverlayCanvasLayout(
         "select" -> selectBaseWidth
         "left_input_toggle" -> toggleBaseSize
         "start" -> startBaseWidth
+        "l3", "r3" -> centerH
         else -> 0.dp
     }
 
@@ -495,6 +536,10 @@ fun buildOverlayCanvasLayout(
             "select" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 0) + OverlayCenterSelectOpticalNudgeX
             "left_input_toggle" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 1)
             "start" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 2) + OverlayCenterStartOpticalNudgeX
+            // At the ends of the row.
+            "l3" -> (coreCenterItems.firstOrNull()?.let { coreCenterBaseX(it.first) } ?: centerAnchorX) - centerInlineGap - centerH
+            "r3" -> coreCenterItems.lastOrNull()?.let { (id, width) -> (coreCenterBaseX(id) ?: centerAnchorX) + width + centerInlineGap }
+                ?: centerAnchorX
             else -> centerAnchorX
         }
     }
@@ -524,7 +569,19 @@ fun buildOverlayCanvasLayout(
         )
     }
 
-    val centerButtons = listOf(
+    val centerButtons = buildList {
+        if (extendedControls) {
+            add(
+                centerButtonSpec(
+                    id = "l3",
+                    width = centerH * (l3Layout.scale / 100f),
+                    height = centerH * (l3Layout.scale / 100f),
+                    visible = previewMode || l3Layout.visible,
+                    shape = CircleShape
+                )
+            )
+        }
+        addAll(listOf(
         centerButtonSpec(
             id = "select",
             width = selectWidth,
@@ -546,7 +603,19 @@ fun buildOverlayCanvasLayout(
             visible = previewMode || startLayout.visible,
             shape = RoundedCornerShape(8.dp)
         ),
-    )
+        ))
+        if (extendedControls) {
+            add(
+                centerButtonSpec(
+                    id = "r3",
+                    width = centerH * (r3Layout.scale / 100f),
+                    height = centerH * (r3Layout.scale / 100f),
+                    visible = previewMode || r3Layout.visible,
+                    shape = CircleShape
+                )
+            )
+        }
+    }
 
     val rightStickSize = analogSize * (rightStickLayout.scale / (stickScaleFactor * 100f).coerceAtLeast(1f))
     val rightStickPanelWidth = if (rightStickLayout.surfaceOnly) {

@@ -40,6 +40,7 @@
 #include "Core/HLE/HLEHelperThread.h"
 #include "Core/HLE/PopsBoot.h"
 #include "Core/HLE/sceChnnlsv.h"
+#include "Core/HLE/sceCtrl.h"
 #include "Core/HLE/sceKernelMemory.h"
 #include "Core/HLE/sceKernelModule.h"
 #include "Core/HLE/sceKernelThread.h"
@@ -105,8 +106,31 @@ static u32 g_popsImageLoadState = 0;
 
 static const u32 SCE_POPSMAN_LOAD_MODULE_NID = 0x29B3FB24;
 
+// A PS1 controller port, as a DualShock (see __PopsPadTransfer).
+struct PopsPad {
+	u8 analog;
+	u8 locked;
+	u8 config;
+	u8 command;
+	u8 length;  // of the response after the ID and 0x5A
+	u8 rumbleMap[6];
+	u8 response[6];
+};
+static PopsPad g_popsPads[2];
+
+static void ResetPopsPads() {
+	for (PopsPad &pad : g_popsPads) {
+		pad = {};
+		// Its analog light on, as a DualShock after its ANALOG button: games that support the sticks
+		// read them, the others read the buttons the same way. A game can still switch it (0x44).
+		pad.analog = 1;
+		memset(pad.rumbleMap, 0xFF, sizeof(pad.rumbleMap));
+	}
+}
+
 void __PopsBootInit() {
 	g_popsBoot = true;
+	ResetPopsPads();
 }
 
 void __PopsBootShutdown() {
@@ -115,6 +139,7 @@ void __PopsBootShutdown() {
 	g_popsIcon0Usable = true;
 	g_popsManLayout = 0;
 	g_popsImageLoadState = 0;
+	ResetPopsPads();
 	g_popsPBPPath.clear();
 	// The kernel objects and memory are already gone with the kernel.
 	if (g_popsInitThread) {
@@ -144,7 +169,7 @@ static void DoHelperThread(PointerWrap &p, std::unique_ptr<HLEHelperThread> &thr
 }
 
 void __PopsBootDoState(PointerWrap &p) {
-	auto s = p.Section("PopsBoot", 0, 3);
+	auto s = p.Section("PopsBoot", 0, 4);
 	if (!s) {
 		if (p.mode == PointerWrap::MODE_READ) {
 			__PopsBootShutdown();
@@ -169,6 +194,19 @@ void __PopsBootDoState(PointerWrap &p) {
 	} else {
 		// Older states don't have the hook in the emulator's code.
 		g_popsImageLoadState = 0;
+	}
+	if (s >= 4) {
+		for (PopsPad &pad : g_popsPads) {
+			Do(p, pad.analog);
+			Do(p, pad.locked);
+			Do(p, pad.config);
+			Do(p, pad.command);
+			Do(p, pad.length);
+			DoArray(p, pad.rumbleMap, ARRAY_SIZE(pad.rumbleMap));
+			DoArray(p, pad.response, ARRAY_SIZE(pad.response));
+		}
+	} else {
+		ResetPopsPads();
 	}
 }
 
@@ -347,11 +385,132 @@ static void __PopsImageLoadRow() {
 	DEBUG_LOG(Log::sceKernel, "POPS: image load %d,%d %dx%d", x0, y0, w, h);
 }
 
+// A stick's axis as a PS1 analog byte: 0 left or up, 0x80 centered, 0xFF right or down.
+static u8 PadAxisByte(float value) {
+	return (u8)std::clamp((int)(value * 127.5f + 128.0f), 0, 255);
+}
+
+// A poll's data: the buttons (active low, in the PS1's order), then in analog mode the right stick
+// and the left one. The PSP's L and R are the PS1's L1 and R1.
+static void PopsPadPoll(PopsPad &pad, u32 port) {
+	u32 buttons = 0;
+	float lx = 0.0f, ly = 0.0f, rx = 0.0f, ry = 0.0f;
+	if (port == 0 && !__CtrlIsGameInputBlocked()) {
+		buttons = __CtrlPeekButtons();
+		__CtrlPeekAnalog(CTRL_STICK_LEFT, &lx, &ly);
+		__CtrlPeekAnalog(CTRL_STICK_RIGHT, &rx, &ry);
+	}
+	const bool analog = pad.analog || pad.config;
+	u16 pressed = buttons & (CTRL_SELECT | CTRL_START | CTRL_MASK_DPAD | CTRL_TRIANGLE | CTRL_CIRCLE | CTRL_CROSS | CTRL_SQUARE);
+	if (buttons & CTRL_L2) pressed |= 0x0100;
+	if (buttons & CTRL_R2) pressed |= 0x0200;
+	if (buttons & CTRL_LTRIGGER) pressed |= 0x0400;
+	if (buttons & CTRL_RTRIGGER) pressed |= 0x0800;
+	if (analog) {
+		pressed |= buttons & (CTRL_L3 | CTRL_R3);
+	} else {
+		// A digital pad has no sticks: the left one moves the D-pad.
+		if (lx < -0.5f) pressed |= CTRL_LEFT;
+		if (lx > 0.5f) pressed |= CTRL_RIGHT;
+		if (ly > 0.5f) pressed |= CTRL_UP;
+		if (ly < -0.5f) pressed |= CTRL_DOWN;
+	}
+	pad.response[0] = (u8)~pressed;
+	pad.response[1] = (u8)(~pressed >> 8);
+	pad.length = 2;
+	if (analog) {
+		pad.response[2] = PadAxisByte(rx);
+		pad.response[3] = PadAxisByte(-ry);
+		pad.response[4] = PadAxisByte(lx);
+		pad.response[5] = PadAxisByte(-ly);
+		pad.length = 6;
+	}
+}
+
+// The emulator's controller is a digital pad that only answers a poll (0x42): no L3/R3 or sticks,
+// and L2/R2 only from remapped PSP buttons. In its place, a DualShock, with the config commands
+// games use to switch it to analog. Called for each byte of an exchange with the controller (the
+// one after the 0x01 address byte is index 0) with what the game sent; returns what the controller
+// sends, with 0x100 when it doesn't acknowledge (the exchange is over).
+static u32 __PopsPadTransfer(u32 index, u32 port, u32 sent) {
+	if (port >= ARRAY_SIZE(g_popsPads)) {
+		return hleNoLog(0x1FF);
+	}
+	PopsPad &pad = g_popsPads[port];
+	sent &= 0xFF;
+	if (index == 0) {
+		return hleNoLog(0xFF);
+	}
+	if (index == 1) {
+		const u8 id = pad.config ? 0xF3 : pad.analog ? 0x73 : 0x41;
+		pad.command = (u8)sent;
+		pad.length = 0;
+		if (sent == 0x42 || (sent == 0x43 && !pad.config)) {
+			PopsPadPoll(pad, port);
+		} else if (pad.config) {
+			static const u8 status[6] = { 0x01, 0x02, 0x00, 0x02, 0x01, 0x00 };
+			static const u8 actuators[6] = { 0x00, 0x00, 0x02, 0x00, 0x01, 0x00 };
+			memset(pad.response, 0, sizeof(pad.response));
+			pad.length = 6;
+			if (sent == 0x45) {
+				memcpy(pad.response, status, 6);
+				pad.response[2] = pad.analog;
+			} else if (sent == 0x47) {
+				memcpy(pad.response, actuators, 6);
+			} else if (sent == 0x4D) {
+				memcpy(pad.response, pad.rumbleMap, 6);
+			}
+		}
+		return hleNoLog((u32)id);
+	}
+	if (index == 2) {
+		return hleNoLog(pad.length ? 0x5A : 0x1FF);
+	}
+	const u32 i = index - 3;
+	if (pad.config || pad.command == 0x43) {
+		switch (pad.command) {
+		case 0x43:
+			if (i == 0 && sent <= 1) {
+				pad.config = (u8)sent;
+			}
+			break;
+		case 0x44:
+			if (i == 0 && sent <= 1) {
+				pad.analog = (u8)sent;
+			} else if (i == 1) {
+				pad.locked = sent == 3;
+			}
+			break;
+		case 0x46:
+			// Which of two tables, picked by the first byte.
+			if (i == 0) {
+				static const u8 tables[2][6] = { { 0x00, 0x00, 0x01, 0x02, 0x00, 0x0A }, { 0x00, 0x00, 0x01, 0x01, 0x01, 0x14 } };
+				if (sent <= 1) {
+					memcpy(pad.response, tables[sent], 6);
+				}
+			}
+			break;
+		case 0x4C:
+			if (i == 0 && sent <= 1) {
+				pad.response[3] = sent == 0 ? 0x04 : 0x07;
+			}
+			break;
+		case 0x4D:
+			if (i < 6) {
+				pad.rumbleMap[i] = (u8)sent;
+			}
+			break;
+		}
+	}
+	return hleNoLog(i < pad.length ? (u32)pad.response[i] : 0x1FF);
+}
+
 const HLEFunction PopsBootCalls[] = {
 	{ 0x13370006, &WrapI_UUU<__PopsDeflateDecompress>,  "__PopsDeflateDecompress", 'i', "xxx" },
 	{ 0x13370007, &WrapI_UUU<__PopsGetVersionKey>,      "__PopsGetVersionKey",     'i', "xxx" },
 	{ 0x13370008, &WrapI_UUUU<__PopsReadIcon0>,         "__PopsReadIcon0",         'i', "xxxx" },
 	{ 0x13370009, &WrapV_V<__PopsImageLoadRow>,         "__PopsImageLoadRow",      'v', "" },
+	{ 0x1337000A, &WrapU_UUU<__PopsPadTransfer>,        "__PopsPadTransfer",       'x', "xxx" },
 };
 
 void Register_PopsBootCalls() {
@@ -509,6 +668,30 @@ void __PopsBootPatchEmulator(u32 textAddr, u32 textSize, u32 decodeStub) {
 		g_popsImageLoadState = rowEnds[0].second - 6;
 	} else {
 		WARN_LOG(Log::sceKernel, "POPS: found %d GP0 image transfer row ends, not 2 alike, hardware renderers may miss its pixels", (int)rowEnds.size());
+	}
+
+	// The controller's byte exchange (see __PopsPadTransfer): its pad state is at gp + port * 0x30 +
+	// an offset, and it compares the command with 0x42.
+	static const u32 padTransferStart[] = { 0x00054040, 0x27BDFFC0, 0x01053821, 0xAFB00020, 0x00071900, 0x03831021, 0xAFBF0030 };
+	u32 padTransfer = 0;
+	for (u32 addr = textAddr; addr + 0x60 <= textAddr + textSize; addr += 4) {
+		bool match = (Memory::ReadUnchecked_U32(addr + 28) & 0xFFFF0000) == 0x24500000 && Memory::ReadUnchecked_U32(addr + 0x58) == 0x240D0042;
+		for (int i = 0; match && i < (int)ARRAY_SIZE(padTransferStart); i++) {
+			match = Memory::ReadUnchecked_U32(addr + 4 * i) == padTransferStart[i];
+		}
+		if (match) {
+			padTransfer = addr;
+			break;
+		}
+	}
+	if (padTransfer) {
+		Memory::WriteUnchecked_U32(MIPS_MAKE_J(MakeCallStub("__PopsPadTransfer")), padTransfer);
+		Memory::WriteUnchecked_U32(MIPS_MAKE_NOP(), padTransfer + 4);
+		currentMIPS->InvalidateICacheRangeDeferred(padTransfer, 8);
+		ResetPopsPads();
+		INFO_LOG(Log::sceKernel, "POPS: the controller is a DualShock (%08x)", padTransfer);
+	} else {
+		WARN_LOG(Log::sceKernel, "POPS: didn't find the controller's byte exchange, it stays a digital pad");
 	}
 
 	if (!g_popsConvertedPBP) {

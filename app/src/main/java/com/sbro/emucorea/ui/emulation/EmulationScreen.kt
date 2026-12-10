@@ -1515,6 +1515,7 @@ fun EmulationScreen(
                     visualStyle = uiState.touchControlVisualStyle,
                     pressEffect = uiState.touchControlPressEffect,
                     customControls = uiState.customTouchControls.controls,
+                    extendedControls = uiState.isPs1Game,
                     dpadOffset = uiState.dpadOffset,
                     lstickOffset = uiState.lstickOffset,
                     rstickOffset = uiState.rstickOffset,
@@ -2176,6 +2177,7 @@ private fun LocalMultiplayerTouchZone(
             visualStyle = uiState.touchControlVisualStyle,
             pressEffect = uiState.touchControlPressEffect,
             customControls = uiState.customTouchControls.controls,
+            extendedControls = uiState.isPs1Game,
             dpadOffset = uiState.dpadOffset,
             lstickOffset = uiState.lstickOffset,
             rstickOffset = uiState.rstickOffset,
@@ -2237,6 +2239,7 @@ private fun OnScreenControls(
     visualStyle: TouchControlVisualStyle = TouchControlVisualStyle.CLASSIC,
     pressEffect: TouchControlPressEffect = TouchControlPressEffect.GROW,
     customControls: List<CustomTouchControl> = emptyList(),
+    extendedControls: Boolean = false,
     dpadOffset: Pair<Float, Float>,
     lstickOffset: Pair<Float, Float>,
     rstickOffset: Pair<Float, Float>,
@@ -2382,7 +2385,8 @@ private fun OnScreenControls(
             safeRightInset = safeRight,
             safeTopInset = safeTop,
             safeBottomInset = safeBottom,
-            stickToggleTarget = stickToggleTarget
+            stickToggleTarget = stickToggleTarget,
+            extendedControls = extendedControls
         )
         var extraDpadDirections by remember { mutableStateOf(emptySet<OverlayDpadDirection>()) }
         val currentExtraDpadDirections by rememberUpdatedState(extraDpadDirections)

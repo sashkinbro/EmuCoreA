@@ -51,6 +51,16 @@ draws sprites on pixel centers, which above 1x read their neighbours' texels, so
 pixel. And it builds video frames by ORing passes together, so draws whose logic op is done in the shader
 are drawn one at a time.
 
+## The controller
+
+The emulator's PS1 controller is a digital pad (ID 0x41) that only answers a poll (0x42), built from the
+PSP's buttons: no L3/R3 or sticks, and L2/R2 only by remapping PSP buttons or the stick. Its byte exchange
+(the function the SIO port calls for each byte after the 0x01 address byte, with the byte's index, the port
+and what the game sent) is found by its start and replaced with a DualShock: the config commands (0x43
+to 0x4D) libpad uses to detect it and switch its mode, analog mode at reset, all its buttons and both
+sticks from the PSP's controller state (the PSP's L/R are L1/R1, and the frontend's L2/R2/L3/R3 and right
+stick are the rest). In digital mode the left stick moves the D-pad. Rumble isn't passed on.
+
 ## Store and converted games
 
 A store game's disc image is a PGD. The manager's license check (+266C) needs the game's license and
