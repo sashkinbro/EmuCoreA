@@ -93,7 +93,7 @@ data class HomeUiState(
     val homeBackgroundRevision: Int = 0,
     val homeBackgroundDim: Int = AppPreferences.DEFAULT_HOME_BACKGROUND_DIM,
     val searchQuery: String = "",
-    val sortOption: HomeSortOption = HomeSortOption.TITLE_ASC,
+    val sortOption: HomeSortOption = HomeSortOption.PLATFORM,
     /** Games split by console; only filled when sorting by console. */
     val platformSections: List<HomeLibrarySection> = emptyList(),
     val showDlc: Boolean = false,
@@ -306,6 +306,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
+            preferences.homeLibrarySort.distinctUntilChanged().collect { name ->
+                val option = HomeSortOption.entries.firstOrNull { it.name == name }
+                    ?: HomeSortOption.PLATFORM
+                if (_uiState.value.sortOption == option) return@collect
+                _uiState.value = _uiState.value.copy(sortOption = option)
+                publishVisibleGames()
+            }
+        }
+        viewModelScope.launch {
             preferences.recentGames.distinctUntilChanged().collect { entries ->
                 recentEntries = entries
                 publishVisibleGames()
@@ -456,6 +465,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSortOption(option: HomeSortOption) {
         _uiState.value = _uiState.value.copy(sortOption = option)
         publishVisibleGames()
+        viewModelScope.launch { preferences.setHomeLibrarySort(option.name) }
     }
 
     fun toggleDlcVisibility() {
