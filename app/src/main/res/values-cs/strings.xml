@@ -2350,4 +2350,7 @@
     <string name="dlc_problem_folder">Toto DLC není ve vlastní složce. Vložte jeho soubory (PARAM.PBP a .EDAT) do složky pojmenované podle ID hry, např. ULUS10336.</string>
     <string name="dlc_problem_pkg">Tento balíček není aktualizace hry PSP, nelze ho nainstalovat.</string>
     <string name="dlc_problem_no_id">ID hry tohoto DLC není známé. Vložte ho do složky pojmenované podle ID hry, např. ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">Je potřeba firmware PSP</string>
+    <string name="emulation_ps1_firmware_message">Hry PS1 běží na emulátoru PS1 vestavěném ve firmwaru PSP, který není nainstalován. Nainstalujte firmware 6.00 až 6.61 z oficiálního souboru aktualizace PSP v nastavení firmwaru a spusťte hru znovu.</string>
+    <string name="emulation_ps1_firmware_open">Nastavení firmwaru</string>
 </resources>

@@ -2328,4 +2328,7 @@
     <string name="dlc_problem_folder">このDLCは専用のフォルダーにありません。ファイル（PARAM.PBPと.EDAT）をゲームID名のフォルダー（例：ULUS10336）に入れてください。</string>
     <string name="dlc_problem_pkg">このパッケージはPSPのゲームアップデートではないため、インストールできません。</string>
     <string name="dlc_problem_no_id">このDLCのゲームIDが不明です。ゲームID名のフォルダー（例：ULUS10336）に入れてください。</string>
+    <string name="emulation_ps1_firmware_title">PSPファームウェアが必要です</string>
+    <string name="emulation_ps1_firmware_message">PS1ゲームはPSPファームウェア内蔵のPS1エミュレーターで動作しますが、ファームウェアがインストールされていません。ファームウェア設定で公式のPSPアップデートファイルからファームウェア6.00〜6.61をインストールし、ゲームを再度起動してください。</string>
+    <string name="emulation_ps1_firmware_open">ファームウェア設定</string>
 </resources>

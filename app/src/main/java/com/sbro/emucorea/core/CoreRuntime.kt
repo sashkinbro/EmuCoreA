@@ -976,6 +976,11 @@ internal object CoreRuntime {
         if (path.startsWith("content://")) {
             val descriptor = openGameDescriptor(path)
             if (descriptor != null && isPs1Content(descriptor.fd, path)) {
+                if (ps1FirmwareMissing()) {
+                    closeGameDescriptor()
+                    reportPs1FirmwareMissing()
+                    return
+                }
                 // PS1 runs on the firmware's POPS, which reads the game by path: a cue
                 // sheet's tracks and an EBOOT's folder. The core opens those itself
                 // through the Storage Access Framework bridge (org.ppsspp.ppsspp.ContentUri).
@@ -989,9 +994,32 @@ internal object CoreRuntime {
             if (!started) closeGameDescriptor()
             finishBoot(path, started)
         } else {
+            if (isLocalPs1Content(path) && ps1FirmwareMissing()) {
+                reportPs1FirmwareMissing()
+                return
+            }
             finishBoot(path, NativePpsspp.nativeBoot(path))
         }
     }
+
+    /** POPS, the PS1 emulator, ships in the firmware; without it the core refuses the game. */
+    private fun ps1FirmwareMissing(): Boolean {
+        val app = context ?: return false
+        val status = runCatching { PspFirmware.status(app) }.getOrNull() ?: return false
+        Log.i(TAG, "PS1 boot firmware check: $status ps1=${status.ps1Support}")
+        return status.ps1Support == PspFirmware.Ps1Support.None
+    }
+
+    private fun reportPs1FirmwareMissing() {
+        Log.w(TAG, "PS1 game without PS1-capable firmware; not booting")
+        if (_failure.compareAndSet(null, RuntimeFailure("PS1 firmware missing", RuntimeFailure.Kind.Ps1FirmwareMissing))) {
+            CrashLogger.logError(TAG, "PS1 game started without PS1-capable firmware")
+        }
+    }
+
+    private fun isLocalPs1Content(path: String): Boolean = runCatching {
+        ParcelFileDescriptor.open(java.io.File(path), ParcelFileDescriptor.MODE_READ_ONLY).use { isPs1Content(it.fd, path) }
+    }.getOrDefault(false)
 
     private fun finishBoot(path: String, started: Boolean) {
         if (started) {

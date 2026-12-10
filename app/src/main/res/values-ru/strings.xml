@@ -2333,4 +2333,7 @@
     <string name="dlc_problem_folder">Это DLC не лежит в отдельной папке. Положите его файлы (PARAM.PBP и .EDAT) в папку с ID игры, например ULUS10336.</string>
     <string name="dlc_problem_pkg">Этот пакет не является обновлением игры PSP, поэтому его не установить.</string>
     <string name="dlc_problem_no_id">ID игры для этого DLC неизвестен. Положите его в папку с ID игры, например ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">Нужна прошивка PSP</string>
+    <string name="emulation_ps1_firmware_message">Игры PS1 работают на эмуляторе PS1, встроенном в прошивку PSP, а она не установлена. Установите прошивку 6.00–6.61 из официального файла обновления PSP в настройках прошивки и запустите игру снова.</string>
+    <string name="emulation_ps1_firmware_open">Настройки прошивки</string>
 </resources>

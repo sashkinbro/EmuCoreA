@@ -2344,4 +2344,7 @@
     <string name="dlc_problem_folder">این DLC در پوشه‌ی جداگانه‌ای نیست. فایل‌های آن (PARAM.PBP و .EDAT) را در پوشه‌ای به نام شناسه‌ی بازی بگذارید، مثلاً ULUS10336.</string>
     <string name="dlc_problem_pkg">این بسته به‌روزرسانی بازی PSP نیست و نصب نمی‌شود.</string>
     <string name="dlc_problem_no_id">شناسه‌ی بازی این DLC نامشخص است. آن را در پوشه‌ای به نام شناسه‌ی بازی بگذارید، مثلاً ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">فریمور PSP لازم است</string>
+    <string name="emulation_ps1_firmware_message">بازی‌های PS1 روی شبیه‌ساز PS1 داخل فریمور PSP اجرا می‌شوند و فریمور نصب نیست. فریمور 6.00 تا 6.61 را از یک فایل به‌روزرسانی رسمی PSP در تنظیمات فریمور نصب کنید و بازی را دوباره اجرا کنید.</string>
+    <string name="emulation_ps1_firmware_open">تنظیمات فریمور</string>
 </resources>

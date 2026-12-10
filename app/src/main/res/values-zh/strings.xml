@@ -2330,4 +2330,7 @@
     <string name="dlc_problem_folder">此 DLC 不在獨立資料夾中。請將其檔案（PARAM.PBP 與 .EDAT）放入以遊戲 ID 命名的資料夾，例如 ULUS10336。</string>
     <string name="dlc_problem_pkg">此套件不是 PSP 遊戲更新，無法安裝。</string>
     <string name="dlc_problem_no_id">此 DLC 的遊戲 ID 不明。請將其放入以遊戲 ID 命名的資料夾，例如 ULUS10336。</string>
+    <string name="emulation_ps1_firmware_title">需要 PSP 韌體</string>
+    <string name="emulation_ps1_firmware_message">PS1 遊戲需在 PSP 韌體內建的 PS1 模擬器上執行，但尚未安裝韌體。請在韌體設定中以官方 PSP 更新檔安裝韌體 6.00 至 6.61，然後重新啟動遊戲。</string>
+    <string name="emulation_ps1_firmware_open">韌體設定</string>
 </resources>

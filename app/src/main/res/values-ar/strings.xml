@@ -2337,4 +2337,7 @@
     <string name="dlc_problem_folder">هذا المحتوى الإضافي ليس في مجلد خاص به. ضع ملفاته (PARAM.PBP و .EDAT) في مجلد باسم معرّف اللعبة، مثل ULUS10336.</string>
     <string name="dlc_problem_pkg">هذه الحزمة ليست تحديثًا للعبة PSP، لذا لا يمكن تثبيتها.</string>
     <string name="dlc_problem_no_id">معرّف اللعبة لهذا المحتوى غير معروف. ضعه في مجلد باسم معرّف اللعبة، مثل ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">يلزم برنامج PSP الثابت</string>
+    <string name="emulation_ps1_firmware_message">تعمل ألعاب PS1 على محاكي PS1 المدمج في برنامج PSP الثابت، وهو غير مثبت. ثبّت البرنامج الثابت 6.00 إلى 6.61 من ملف تحديث PSP رسمي في إعدادات البرنامج الثابت، ثم شغّل اللعبة مجددًا.</string>
+    <string name="emulation_ps1_firmware_open">إعدادات البرنامج الثابت</string>
 </resources>

@@ -2329,4 +2329,7 @@
     <string name="dlc_problem_folder">यह DLC अपने अलग फ़ोल्डर में नहीं है। इसकी फ़ाइलें (PARAM.PBP और .EDAT) गेम ID वाले फ़ोल्डर में रखें, जैसे ULUS10336।</string>
     <string name="dlc_problem_pkg">यह पैकेज PSP गेम अपडेट नहीं है, इसलिए इंस्टॉल नहीं हो सकता।</string>
     <string name="dlc_problem_no_id">इस DLC का गेम ID अज्ञात है। इसे गेम ID वाले फ़ोल्डर में रखें, जैसे ULUS10336।</string>
+    <string name="emulation_ps1_firmware_title">PSP फ़र्मवेयर चाहिए</string>
+    <string name="emulation_ps1_firmware_message">PS1 गेम PSP फ़र्मवेयर में बने PS1 एमुलेटर पर चलते हैं, और वह इंस्टॉल नहीं है। फ़र्मवेयर सेटिंग में आधिकारिक PSP अपडेट फ़ाइल से फ़र्मवेयर 6.00 से 6.61 इंस्टॉल करें, फिर गेम दोबारा शुरू करें।</string>
+    <string name="emulation_ps1_firmware_open">फ़र्मवेयर सेटिंग</string>
 </resources>

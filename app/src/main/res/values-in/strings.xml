@@ -2343,4 +2343,7 @@
     <string name="dlc_problem_folder">DLC ini tidak berada di foldernya sendiri. Taruh berkasnya (PARAM.PBP dan .EDAT) di folder bernama ID game, misalnya ULUS10336.</string>
     <string name="dlc_problem_pkg">Paket ini bukan pembaruan game PSP, jadi tidak bisa dipasang.</string>
     <string name="dlc_problem_no_id">ID game DLC ini tidak diketahui. Taruh di folder bernama ID game, misalnya ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">Perlu firmware PSP</string>
+    <string name="emulation_ps1_firmware_message">Game PS1 berjalan di emulator PS1 bawaan firmware PSP, dan firmware belum terpasang. Pasang firmware 6.00 sampai 6.61 dari berkas pembaruan PSP resmi di pengaturan firmware, lalu jalankan game lagi.</string>
+    <string name="emulation_ps1_firmware_open">Pengaturan firmware</string>
 </resources>

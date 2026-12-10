@@ -378,6 +378,7 @@ fun AppNavigation(
             launchSingleTop = true
         }
     }
+    var openFirmwareSettingsAfterExit by remember { mutableStateOf(false) }
     val launchXmbGame: (String, Int?) -> Unit = { gamePath, saveSlot ->
         navController.navigate(EmulationRoute(gamePath = gamePath, saveSlot = saveSlot, launchedFromXmb = true)) {
             launchSingleTop = true
@@ -736,6 +737,7 @@ fun AppNavigation(
                     rendererOverride = route.renderer,
                     restoredAfterProcessDeath = blockRestoredEmulationRoute,
                     launchedFromXmb = route.launchedFromXmb,
+                    onRequestFirmwareSettings = { openFirmwareSettingsAfterExit = true },
                     onExit = { activePlayTimeMs ->
                         if (route.exitAppOnExit) {
                             activity?.finishAndRemoveTask()
@@ -745,6 +747,11 @@ fun AppNavigation(
                                     launchSingleTop = true
                                     popUpTo(navController.graph.startDestinationId) { inclusive = false }
                                 }
+                            }
+                            if (openFirmwareSettingsAfterExit) {
+                                openFirmwareSettingsAfterExit = false
+                                // The firmware section is on the Emulation tab.
+                                navController.navigate(SettingsRoute(tab = "emulation")) { launchSingleTop = true }
                             }
                             if (route.isMeaningfulReviewSession()) {
                                 onEmulationSessionCompleted(activePlayTimeMs)

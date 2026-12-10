@@ -384,6 +384,8 @@ fun EmulationScreen(
     restoredAfterProcessDeath: Boolean = false,
     launchedFromXmb: Boolean = false,
     onExit: (activePlayTimeMs: Long) -> Unit,
+    /** Called just before exiting when the user asks for the firmware settings. */
+    onRequestFirmwareSettings: () -> Unit = {},
     viewModel: EmulationViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -1739,7 +1741,14 @@ fun EmulationScreen(
     }
 
     uiState.runtimeFailure?.let { failure ->
-        RuntimeFailureDialog(failure, onExit = confirmExitClick)
+        RuntimeFailureDialog(
+            failure,
+            onExit = confirmExitClick,
+            onOpenFirmwareSettings = {
+                onRequestFirmwareSettings()
+                confirmExitClick()
+            }
+        )
     }
 
     if (showExitDialog && uiState.runtimeFailure == null) {

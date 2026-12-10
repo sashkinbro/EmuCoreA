@@ -2331,4 +2331,7 @@
     <string name="dlc_problem_folder">Ce DLC n’est pas dans son propre dossier. Placez ses fichiers (PARAM.PBP et .EDAT) dans un dossier nommé d’après l’ID du jeu, par exemple ULUS10336.</string>
     <string name="dlc_problem_pkg">Ce paquet n’est pas une mise à jour de jeu PSP : impossible de l’installer.</string>
     <string name="dlc_problem_no_id">L’ID du jeu de ce DLC est inconnu. Placez-le dans un dossier nommé d’après l’ID du jeu, par exemple ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">Firmware PSP requis</string>
+    <string name="emulation_ps1_firmware_message">Les jeux PS1 tournent sur l’émulateur PS1 intégré au firmware de la PSP, qui n’est pas installé. Installez le firmware 6.00 à 6.61 depuis un fichier de mise à jour PSP officiel dans les paramètres du firmware, puis relancez le jeu.</string>
+    <string name="emulation_ps1_firmware_open">Paramètres du firmware</string>
 </resources>

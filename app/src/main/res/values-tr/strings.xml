@@ -2329,4 +2329,7 @@
     <string name="dlc_problem_folder">Bu DLC kendi klasöründe değil. Dosyalarını (PARAM.PBP ve .EDAT) oyun kimliğiyle adlandırılmış bir klasöre koyun, örneğin ULUS10336.</string>
     <string name="dlc_problem_pkg">Bu paket bir PSP oyun güncellemesi değil, yüklenemez.</string>
     <string name="dlc_problem_no_id">Bu DLC’nin oyun kimliği bilinmiyor. Onu oyun kimliğiyle adlandırılmış bir klasöre koyun, örneğin ULUS10336.</string>
+    <string name="emulation_ps1_firmware_title">PSP yazılımı gerekli</string>
+    <string name="emulation_ps1_firmware_message">PS1 oyunları PSP yazılımına gömülü PS1 emülatöründe çalışır ve yazılım yüklü değil. Yazılım ayarlarından resmi bir PSP güncelleme dosyasıyla 6.00–6.61 yazılımını yükleyin, ardından oyunu yeniden başlatın.</string>
+    <string name="emulation_ps1_firmware_open">Yazılım ayarları</string>
 </resources>
