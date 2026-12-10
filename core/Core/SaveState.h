@@ -127,6 +127,11 @@ namespace SaveState {
 	bool Save(const Path &filename, int slot, Callback callback = Callback());
 
 	CChunkFileReader::Error SaveToRam(std::vector<u8> &state);
+
+	// Reading a framebuffer back needs the host to be inside a draw frame (Vulkan asserts it). The
+	// frontend sets this while it is, so a save made outside of one skips the PS1 framebuffer readback
+	// instead of crashing.
+	void SetFramebufferReadbackAllowed(bool allowed);
 	CChunkFileReader::Error LoadFromRam(std::vector<u8> &state, std::string *errorString);
 
 	// For testing / automated tests.  Runs a save state verification pass (async.)

@@ -2050,10 +2050,60 @@ void RunFrame() {
 #endif
 }
 
+// Runs fn inside a draw frame without advancing the emulation, then presents the frame as RunFrame
+// does. Reading a framebuffer back (the PS1 states' screen) asserts on Vulkan outside of one, and
+// the save is made between frames. Called with g_nativeFrameMutex held.
+bool RunInDrawFrame(const std::function<void()> &fn) {
+    if (g_graphicsContext == nullptr || !g_renderReady || gpu == nullptr || !g_booted) return false;
+    if (!CheckPresentationSurface()) return false;
+    Draw::DrawContext *draw = g_graphicsContext->GetDrawContext();
+    if (draw == nullptr) return false;
+    draw->SetTargetSize(g_display.pixel_xres, g_display.pixel_yres);
+    draw->BeginFrame(Draw::DebugFlags::NONE);
+
+    const DeviceOrientation orientation = g_display.GetDeviceOrientation();
+    const DisplayLayoutConfig &layout = g_Config.GetDisplayLayoutConfig(orientation);
+    __DisplaySetDisplayLayoutConfig(layout);
+    const Draw::Viewport viewport{0.0f, 0.0f, (float)g_display.pixel_xres,
+                                  (float)g_display.pixel_yres, 0.0f, 1.0f};
+    g_frameTiming.ComputePresentMode(draw, false);
+
+    const bool directToBackbuffer = g_Config.bSkipBufferEffects && g_activeRenderer != kRendererSoftware;
+    if (directToBackbuffer) {
+        draw->BindFramebufferAsRenderTarget(nullptr,
+            {Draw::RPAction::CLEAR, Draw::RPAction::CLEAR, Draw::RPAction::CLEAR}, "BackBuffer");
+    }
+    gpu->BeginHostFrame(layout);
+    SaveState::SetFramebufferReadbackAllowed(true);
+    fn();
+    SaveState::SetFramebufferReadbackAllowed(false);
+    gpu->PrepareCopyDisplayToOutput(layout);
+    gpu->EndHostFrame();
+
+    if (!directToBackbuffer) {
+        draw->BindFramebufferAsRenderTarget(nullptr,
+            {Draw::RPAction::CLEAR, Draw::RPAction::CLEAR, Draw::RPAction::CLEAR}, "BackBuffer");
+    }
+    gpu->CopyDisplayToOutput(layout);
+    draw->SetViewport(viewport);
+    draw->SetScissorRect(0, 0, g_display.pixel_xres, g_display.pixel_yres);
+    draw->EndFrame();
+    g_frameTiming.PostSubmit();
+    draw->Present(g_frameTiming.PresentMode());
+    g_graphicsContext->Poll();
+    return true;
+}
+
 bool SaveStateToFile(const std::string &path, std::string *errorOut = nullptr) {
     if (errorOut != nullptr) errorOut->clear();
     std::vector<u8> data;
-    const CChunkFileReader::Error result = SaveState::SaveToRam(data);
+    CChunkFileReader::Error result = CChunkFileReader::ERROR_BAD_FILE;
+    // The PS1 emulator's states save its screen as shown, which reads a framebuffer back.
+    bool saved = false;
+    if (PopsBootActive()) {
+        saved = RunInDrawFrame([&]() { result = SaveState::SaveToRam(data); });
+    }
+    if (!saved) result = SaveState::SaveToRam(data);
     if (result != CChunkFileReader::ERROR_NONE) {
         NLOGE("SaveToRam failed: %d (path=%s)", (int)result, path.c_str());
         if (errorOut != nullptr) *errorOut = "SaveToRam error " + std::to_string((int)result);

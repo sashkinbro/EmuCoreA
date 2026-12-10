@@ -191,6 +191,12 @@ static std::vector<std::function<void(bool)>> g_completions;
 
 int g_screenshotFailures;
 
+static std::atomic<bool> g_framebufferReadbackAllowed{false};
+
+void SetFramebufferReadbackAllowed(bool allowed) {
+	g_framebufferReadbackAllowed = allowed;
+}
+
 	CChunkFileReader::Error SaveToRam(std::vector<u8> &data) {
 		SaveStart state;
 		state.countsAsSave = false;
@@ -239,7 +245,7 @@ int g_screenshotFailures;
 			// whatever memory last held there, like the clock of its menu. So its framebuffers are
 			// saved as they're shown.
 			FramebufferManagerCommon *framebuffers = gpu->GetFramebufferManagerCommon();
-			if (p.mode != p.MODE_READ && PopsBootActive() && framebuffers) {
+			if (p.mode != p.MODE_READ && PopsBootActive() && framebuffers && g_framebufferReadbackAllowed) {
 				const std::vector<VirtualFramebuffer *> vfbs = framebuffers->Framebuffers();
 				for (VirtualFramebuffer *vfb : vfbs) {
 					framebuffers->ReadFramebufferToMemory(vfb, 0, 0, vfb->width, vfb->height, RASTER_COLOR, Draw::ReadbackMode::BLOCK);
