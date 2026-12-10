@@ -52,6 +52,7 @@
 #include "Core/HLE/HLE.h"
 #include "Core/HLE/sceNet.h"
 #include "Core/HLE/ReplaceTables.h"
+#include "Core/HLE/PopsBoot.h"
 #include "Core/HLE/sceDisplay.h"
 #include "Core/HLE/sceKernel.h"
 #include "Core/HLE/sceKernelModule.h"
@@ -61,6 +62,7 @@
 #include "Core/MemMap.h"
 #include "GPU/GPU.h"
 #include "GPU/GPUCommon.h"
+#include "GPU/Common/FramebufferManagerCommon.h"
 #include "Core/MIPS/JitCommon/JitBlockCache.h"
 #include "Core/MIPS/JitCommon/JitCommon.h"
 #include "Core/RetroAchievements.h"
@@ -230,8 +232,20 @@ int g_screenshotFailures;
 		__UtilityWaitForIO();
 		__SasWaitForMix();
 		__IoWaitForAsync();
-		if (gpu)
+		if (gpu) {
 			gpu->FlushPendingDrawing();
+			// A loaded state's screen is drawn from PSP memory until the game draws over it, and the PS1
+			// emulator (POPS) only ever draws the game's part of the screen again: the rest would show
+			// whatever memory last held there, like the clock of its menu. So its framebuffers are
+			// saved as they're shown.
+			FramebufferManagerCommon *framebuffers = gpu->GetFramebufferManagerCommon();
+			if (p.mode != p.MODE_READ && PopsBootActive() && framebuffers) {
+				const std::vector<VirtualFramebuffer *> vfbs = framebuffers->Framebuffers();
+				for (VirtualFramebuffer *vfb : vfbs) {
+					framebuffers->ReadFramebufferToMemory(vfb, 0, 0, vfb->width, vfb->height, RASTER_COLOR, Draw::ReadbackMode::BLOCK);
+				}
+			}
+		}
 
 		auto s = p.Section("SaveStart", 1, 6);
 		if (!s)
