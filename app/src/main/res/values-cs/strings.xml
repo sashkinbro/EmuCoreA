@@ -1455,6 +1455,7 @@
     <string name="settings_help_core_internal_resolution">S Vulkanem vyžaduje restart jádra.</string>
     <string name="settings_help_core_mulitsample_level">Pouze Vulkan. Vyžaduje restart jádra.</string>
     <string name="settings_help_core_cropto16x9">Odstraní řádek nahoře a dole pro přesný poměr 16:9. S Vulkanem vyžaduje restart jádra.</string>
+    <string name="settings_help_core_display_crop">Ořízne nestabilní pixely ze všech okrajů obrazu hry. Doporučeno je 4 dp, což skryje většinu blikání okrajů; zvyšujte jen tehdy, pokud artefakty přetrvávají.</string>
     <string name="settings_help_core_frame_duplication">Může vyhladit snímkovou frekvenci ve hrách s nižší frekvencí.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">Upozorní frontend.</string>
     <string name="settings_help_core_inflight_frames">Pouze GL/Vulkan; pomalejší, menší zpoždění, vyžaduje restart.</string>
@@ -1462,7 +1463,6 @@
     <string name="settings_help_core_analog_sensitivity">Dodatečný faktor citlivosti po vstupu z frontendu.</string>
     <string name="settings_help_core_skip_buffer_effects">Rychlejší, ale v některých hrách se nemusí nic vykreslit.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Některé hry vyžadují čtení GPU, proto postupujte opatrně.</string>
-    <string name="settings_help_core_spline_quality">Používají jen některé hry a řídí hladkost křivek.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Omezuje obrazové artefakty.</string>
     <string name="settings_help_core_texture_scaling_level">Náročné na CPU; některé škálování může být odloženo kvůli trhání.</string>
     <string name="settings_help_core_texture_deposterize">Opravuje pruhování barev ve zvětšených texturách.</string>

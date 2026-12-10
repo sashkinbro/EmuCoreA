@@ -1434,6 +1434,7 @@
     <string name="settings_help_core_internal_resolution">Vulkan के साथ कोर रीस्टार्ट आवश्यक है।</string>
     <string name="settings_help_core_mulitsample_level">केवल Vulkan। कोर रीस्टार्ट आवश्यक है।</string>
     <string name="settings_help_core_cropto16x9">सटीक 16:9 के लिए ऊपर और नीचे से एक पंक्ति हटाता है। Vulkan के साथ कोर रीस्टार्ट आवश्यक है।</string>
+    <string name="settings_help_core_display_crop">गेम इमेज के हर किनारे से अस्थिर पिक्सेल काटता है। 4 dp की सलाह दी जाती है, यह किनारों की अधिकांश झिलमिलाहट छिपा देता है; इसे तभी बढ़ाएँ जब आर्टिफैक्ट बने रहें।</string>
     <string name="settings_help_core_frame_duplication">कम फ़्रेमरेट वाले गेम में फ़्रेमरेट को अधिक सहज बना सकता है।</string>
     <string name="settings_help_core_detect_vsync_swap_interval">फ्रंटएंड को सूचित करता है।</string>
     <string name="settings_help_core_inflight_frames">केवल GL/Vulkan; धीमा, कम लैग और रीस्टार्ट आवश्यक।</string>
@@ -1441,7 +1442,6 @@
     <string name="settings_help_core_analog_sensitivity">फ्रंटएंड इनपुट के बाद अतिरिक्त संवेदनशीलता गुणक।</string>
     <string name="settings_help_core_skip_buffer_effects">तेज़, लेकिन कुछ गेम में कुछ भी रेंडर नहीं हो सकता।</string>
     <string name="settings_help_core_skip_gpu_readbacks">कुछ गेम को GPU रीडबैक चाहिए; सावधानी से उपयोग करें।</string>
-    <string name="settings_help_core_spline_quality">कुछ गेम ही इसका उपयोग करते हैं और कर्व की चिकनाई नियंत्रित करते हैं।</string>
     <string name="settings_help_core_lower_resolution_for_effects">आर्टिफैक्ट कम करता है।</string>
     <string name="settings_help_core_texture_scaling_level">CPU पर भारी; रुकावट रोकने के लिए कुछ स्केलिंग देर से हो सकती है।</string>
     <string name="settings_help_core_texture_deposterize">अपस्केल की गई टेक्सचर में रंग की पट्टियाँ ठीक करता है।</string>

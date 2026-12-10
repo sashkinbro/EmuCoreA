@@ -1471,7 +1471,6 @@
     <string name="settings_help_core_analog_sensitivity">Additional sensitivity factor to apply after frontend input.</string>
     <string name="settings_help_core_skip_buffer_effects">Faster, but nothing may draw in some games.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Some games require GPU readbacks, so be careful.</string>
-    <string name="settings_help_core_spline_quality">Only used by some games, controls smoothness of curves.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Reduces artifacts.</string>
     <string name="settings_help_core_texture_scaling_level">CPU heavy, some scaling may be delayed to avoid stutter.</string>
     <string name="settings_help_core_texture_deposterize">Fixes visual banding glitches in upscaled textures.</string>

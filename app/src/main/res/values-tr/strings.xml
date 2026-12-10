@@ -1434,6 +1434,7 @@
     <string name="settings_help_core_internal_resolution">Vulkan ile çekirdek yeniden başlatılmalıdır.</string>
     <string name="settings_help_core_mulitsample_level">Yalnızca Vulkan. Çekirdek yeniden başlatılmalıdır.</string>
     <string name="settings_help_core_cropto16x9">Tam 16:9 için üstten ve alttan birer satır kaldırır. Vulkan ile yeniden başlatma gerekir.</string>
+    <string name="settings_help_core_display_crop">Oyun görüntüsünün tüm kenarlarındaki kararsız pikselleri kırpar. 4 dp önerilir ve kenar titremesinin çoğunu gizler; yalnızca bozulmalar sürerse artırın.</string>
     <string name="settings_help_core_frame_duplication">Düşük kare hızlı oyunlarda kare hızını daha akıcı yapabilir.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">Frontend\'i bilgilendirir.</string>
     <string name="settings_help_core_inflight_frames">Yalnızca GL/Vulkan; daha yavaş, daha az gecikme, yeniden başlatma gerekir.</string>
@@ -1441,7 +1442,6 @@
     <string name="settings_help_core_analog_sensitivity">Frontend girişinden sonra uygulanacak ek hassasiyet katsayısı.</string>
     <string name="settings_help_core_skip_buffer_effects">Daha hızlıdır, ancak bazı oyunlarda hiçbir şey çizilmeyebilir.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Bazı oyunlar GPU geri okuması gerektirir; dikkatli kullanın.</string>
-    <string name="settings_help_core_spline_quality">Yalnızca bazı oyunlar kullanır ve eğrilerin düzgünlüğünü kontrol eder.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Görüntü bozulmalarını azaltır.</string>
     <string name="settings_help_core_texture_scaling_level">CPU yoğundur; takılmayı önlemek için bazı ölçeklemeler gecikebilir.</string>
     <string name="settings_help_core_texture_deposterize">Büyütülmüş dokulardaki renk bantlarını düzeltir.</string>

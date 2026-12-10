@@ -1434,6 +1434,7 @@
     <string name="settings_help_core_internal_resolution">Riavvio del core richiesto con Vulkan.</string>
     <string name="settings_help_core_mulitsample_level">Solo Vulkan. Riavvio del core richiesto.</string>
     <string name="settings_help_core_cropto16x9">Rimuove una riga sopra e sotto per ottenere un 16:9 esatto. Con Vulkan richiede il riavvio.</string>
+    <string name="settings_help_core_display_crop">Ritaglia i pixel instabili da tutti i bordi dell’immagine di gioco. Si consigliano 4 dp, che nascondono la maggior parte dello sfarfallio dei bordi; aumentalo solo se restano artefatti.</string>
     <string name="settings_help_core_frame_duplication">Può rendere più fluido il framerate nei giochi con framerate inferiori.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">Notifica il frontend.</string>
     <string name="settings_help_core_inflight_frames">Solo GL/Vulkan; più lento, meno latenza, riavvio richiesto.</string>
@@ -1441,7 +1442,6 @@
     <string name="settings_help_core_analog_sensitivity">Fattore di sensibilità aggiuntivo dopo l’input del frontend.</string>
     <string name="settings_help_core_skip_buffer_effects">Più veloce, ma in alcuni giochi potrebbe non essere disegnato nulla.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Alcuni giochi richiedono letture GPU; usare con cautela.</string>
-    <string name="settings_help_core_spline_quality">Usato solo da alcuni giochi e controlla la morbidezza delle curve.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Riduce gli artefatti.</string>
     <string name="settings_help_core_texture_scaling_level">Pesante per la CPU; parte dello scaling può essere ritardata per evitare scatti.</string>
     <string name="settings_help_core_texture_deposterize">Corregge le bande di colore nelle texture ingrandite.</string>

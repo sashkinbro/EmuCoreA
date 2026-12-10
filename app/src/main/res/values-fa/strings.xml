@@ -1449,6 +1449,7 @@
     <string name="settings_help_core_internal_resolution">با Vulkan به راه‌اندازی دوباره هسته نیاز دارد.</string>
     <string name="settings_help_core_mulitsample_level">فقط Vulkan. راه‌اندازی دوباره هسته لازم است.</string>
     <string name="settings_help_core_cropto16x9">برای رسیدن به 16:9 دقیق، یک خط از بالا و پایین حذف می‌کند. با Vulkan راه‌اندازی دوباره لازم است.</string>
+    <string name="settings_help_core_display_crop">پیکسل‌های ناپایدار را از همه لبه‌های تصویر بازی برش می‌دهد. مقدار 4 dp توصیه می‌شود و بیشتر لرزش لبه‌ها را پنهان می‌کند؛ فقط اگر آرتیفکت‌ها باقی ماندند آن را افزایش دهید.</string>
     <string name="settings_help_core_frame_duplication">می‌تواند نرخ فریم را در بازی‌های کم‌فریم روان‌تر کند.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">رابط را آگاه می‌کند.</string>
     <string name="settings_help_core_inflight_frames">فقط GL/Vulkan؛ کندتر با تأخیر کمتر و نیازمند راه‌اندازی دوباره.</string>
@@ -1456,7 +1457,6 @@
     <string name="settings_help_core_analog_sensitivity">ضریب حساسیت اضافی پس از ورودی رابط.</string>
     <string name="settings_help_core_skip_buffer_effects">سریع‌تر است، اما ممکن است در برخی بازی‌ها چیزی رسم نشود.</string>
     <string name="settings_help_core_skip_gpu_readbacks">برخی بازی‌ها به خواندن نتایج GPU نیاز دارند؛ با احتیاط استفاده کنید.</string>
-    <string name="settings_help_core_spline_quality">فقط برخی بازی‌ها استفاده می‌کنند و نرمی منحنی‌ها را کنترل می‌کند.</string>
     <string name="settings_help_core_lower_resolution_for_effects">نقص‌های تصویری را کاهش می‌دهد.</string>
     <string name="settings_help_core_texture_scaling_level">پردازنده‌بر است؛ برای جلوگیری از لرزش، بخشی از مقیاس‌بندی ممکن است به تأخیر بیفتد.</string>
     <string name="settings_help_core_texture_deposterize">نوارهای رنگی در بافت‌های بزرگ‌شده را اصلاح می‌کند.</string>

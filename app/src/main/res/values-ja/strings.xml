@@ -1433,6 +1433,7 @@
     <string name="settings_help_core_internal_resolution">Vulkan 使用時はコアの再起動が必要です。</string>
     <string name="settings_help_core_mulitsample_level">Vulkan 専用です。コアの再起動が必要です。</string>
     <string name="settings_help_core_cropto16x9">上下から1行ずつ削除して正確な16:9にします。Vulkan 使用時はコアの再起動が必要です。</string>
+    <string name="settings_help_core_display_crop">ゲーム画面の各辺から不安定なピクセルを切り取ります。4 dp を推奨し、端のちらつきのほとんどを隠せます。アーティファクトが残る場合のみ増やしてください。</string>
     <string name="settings_help_core_frame_duplication">フレームレートの低いゲームを滑らかにできます。</string>
     <string name="settings_help_core_detect_vsync_swap_interval">フロントエンドに通知します。</string>
     <string name="settings_help_core_inflight_frames">GL/Vulkan 専用。遅くなりますが遅延が少なく、再起動が必要です。</string>
@@ -1440,7 +1441,6 @@
     <string name="settings_help_core_analog_sensitivity">フロントエンド入力後に追加する感度係数です。</string>
     <string name="settings_help_core_skip_buffer_effects">高速ですが、一部のゲームで何も描画されない場合があります。</string>
     <string name="settings_help_core_skip_gpu_readbacks">GPU リードバックが必要なゲームがあります。注意して使用してください。</string>
-    <string name="settings_help_core_spline_quality">一部のゲームだけが使用し、曲線の滑らかさを制御します。</string>
     <string name="settings_help_core_lower_resolution_for_effects">アーティファクトを減らします。</string>
     <string name="settings_help_core_texture_scaling_level">CPU 負荷が高く、カクつきを避けるため一部の拡大処理が遅延する場合があります。</string>
     <string name="settings_help_core_texture_deposterize">拡大したテクスチャの色の縞を修正します。</string>

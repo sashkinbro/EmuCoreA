@@ -1433,6 +1433,7 @@
     <string name="settings_help_core_internal_resolution">Vulkan에서는 코어 재시작이 필요합니다.</string>
     <string name="settings_help_core_mulitsample_level">Vulkan 전용입니다. 코어 재시작이 필요합니다.</string>
     <string name="settings_help_core_cropto16x9">위와 아래에서 한 줄씩 제거해 정확한 16:9를 만듭니다. Vulkan에서는 코어 재시작이 필요합니다.</string>
+    <string name="settings_help_core_display_crop">게임 화면의 모든 가장자리에서 불안정한 픽셀을 잘라냅니다. 4 dp를 권장하며 가장자리 깜빡임 대부분을 숨깁니다. 아티팩트가 남아 있을 때만 늘리세요.</string>
     <string name="settings_help_core_frame_duplication">낮은 프레임레이트의 게임을 더 부드럽게 만들 수 있습니다.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">프런트엔드에 알립니다.</string>
     <string name="settings_help_core_inflight_frames">GL/Vulkan 전용이며 느리지만 지연이 적고 재시작이 필요합니다.</string>
@@ -1440,7 +1441,6 @@
     <string name="settings_help_core_analog_sensitivity">프런트엔드 입력 뒤에 적용할 추가 감도 계수입니다.</string>
     <string name="settings_help_core_skip_buffer_effects">빠르지만 일부 게임에서 아무것도 그려지지 않을 수 있습니다.</string>
     <string name="settings_help_core_skip_gpu_readbacks">일부 게임은 GPU 리드백이 필요하므로 주의하세요.</string>
-    <string name="settings_help_core_spline_quality">일부 게임에서만 사용하며 곡선의 부드러움을 조절합니다.</string>
     <string name="settings_help_core_lower_resolution_for_effects">아티팩트를 줄입니다.</string>
     <string name="settings_help_core_texture_scaling_level">CPU 부하가 높으며 끊김을 피하기 위해 일부 스케일링이 지연될 수 있습니다.</string>
     <string name="settings_help_core_texture_deposterize">확대된 텍스처의 색 밴딩 문제를 수정합니다.</string>

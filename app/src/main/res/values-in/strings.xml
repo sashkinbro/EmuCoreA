@@ -1448,6 +1448,7 @@
     <string name="settings_help_core_internal_resolution">Perlu memulai ulang core dengan Vulkan.</string>
     <string name="settings_help_core_mulitsample_level">Hanya Vulkan. Perlu memulai ulang core.</string>
     <string name="settings_help_core_cropto16x9">Menghapus satu baris di atas dan bawah untuk rasio 16:9 tepat. Dengan Vulkan perlu memulai ulang core.</string>
+    <string name="settings_help_core_display_crop">Memangkas piksel tidak stabil dari setiap tepi gambar game. Disarankan 4 dp, yang menyembunyikan sebagian besar kedipan tepi; naikkan hanya jika artefak masih ada.</string>
     <string name="settings_help_core_frame_duplication">Dapat membuat laju bingkai lebih halus pada game dengan laju lebih rendah.</string>
     <string name="settings_help_core_detect_vsync_swap_interval">Memberi tahu frontend.</string>
     <string name="settings_help_core_inflight_frames">Hanya GL/Vulkan; lebih lambat, latensi lebih rendah, perlu dimulai ulang.</string>
@@ -1455,7 +1456,6 @@
     <string name="settings_help_core_analog_sensitivity">Faktor sensitivitas tambahan setelah input frontend.</string>
     <string name="settings_help_core_skip_buffer_effects">Lebih cepat, tetapi beberapa game mungkin tidak menggambar apa pun.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Beberapa game memerlukan pembacaan GPU; gunakan dengan hati-hati.</string>
-    <string name="settings_help_core_spline_quality">Hanya digunakan oleh beberapa game untuk mengatur kehalusan kurva.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Mengurangi artefak.</string>
     <string name="settings_help_core_texture_scaling_level">Berat untuk CPU; sebagian penskalaan dapat ditunda untuk mencegah tersendat.</string>
     <string name="settings_help_core_texture_deposterize">Memperbaiki garis warna pada tekstur yang diperbesar.</string>

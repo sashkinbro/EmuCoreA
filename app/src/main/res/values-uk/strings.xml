@@ -1453,7 +1453,6 @@
     <string name="settings_help_core_analog_sensitivity">Додатковий коефіцієнт чутливості після введення фронтенду.</string>
     <string name="settings_help_core_skip_buffer_effects">Швидше, але в деяких іграх нічого не буде намальовано.</string>
     <string name="settings_help_core_skip_gpu_readbacks">Деякі ігри потребують читання GPU, тому будьте обережні.</string>
-    <string name="settings_help_core_spline_quality">Використовується лише деякими іграми та керує плавністю кривих.</string>
     <string name="settings_help_core_lower_resolution_for_effects">Зменшує артефакти.</string>
     <string name="settings_help_core_texture_scaling_level">Навантажує CPU; частина масштабування може затримуватися, щоб уникнути ривків.</string>
     <string name="settings_help_core_texture_deposterize">Виправляє кольорові смуги у збільшених текстурах.</string>
