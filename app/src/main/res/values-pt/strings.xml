@@ -2334,4 +2334,5 @@
     <string name="emulation_ps1_firmware_title">Firmware do PSP necessário</string>
     <string name="emulation_ps1_firmware_message">Jogos de PS1 rodam no emulador de PS1 embutido no firmware do PSP, que não está instalado. Instale o firmware 6.00 a 6.61 de um arquivo de atualização oficial do PSP nas configurações de firmware e inicie o jogo novamente.</string>
     <string name="emulation_ps1_firmware_open">Configurações de firmware</string>
+    <string name="cheats_ps1_unsupported">Trapaças para jogos de PS1 ainda não são compatíveis: o emulador só aplica códigos CWCheat para jogos de PSP.</string>
 </resources>

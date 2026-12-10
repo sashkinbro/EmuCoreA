@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sbro.emucorea.R
+import com.sbro.emucorea.data.ps1.isPs1Game
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.CheatBlock
 import com.sbro.emucorea.data.CheatGameConfig
@@ -172,6 +173,8 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
     }
 
     val selectedGame = games.firstOrNull { it.path == selectedPath }
+    // PS1 games run on POPS, whose memory the core's CWCheat codes can't reach.
+    val selectedIsPs1 = selectedGame?.isPs1Game() == true
     LaunchedEffect(selectedPath) {
         val game = selectedGame
         if (game == null) {
@@ -218,6 +221,7 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
+        if (selectedIsPs1) return@rememberLauncherForActivityResult
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -345,6 +349,7 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
                             )
                         }
                         OutlinedButton(
+                            enabled = !selectedIsPs1,
                             shape = neonButtonShape(),onClick = { importLauncher.launch(arrayOf("*/*")) }) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -370,7 +375,23 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
                     fullBleedPadding = ScreenHorizontalPadding
                 )
             }
-            if (selectedGame != null) {
+            if (selectedIsPs1) {
+                item(key = "cheats-ps1-unsupported") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = neonShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cheats_ps1_unsupported),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                }
+            }
+            if (selectedGame != null && !selectedIsPs1) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -410,7 +431,7 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
                     }
                 }
             }
-            item(key = "cheat-online-catalog") {
+            if (!selectedIsPs1) item(key = "cheat-online-catalog") {
                 CheatOnlineCatalogSection(
                     selectedGame = selectedGame,
                     identity = identity,
@@ -420,7 +441,7 @@ fun CheatManagerScreen(onBackClick: () -> Unit) {
                     onInstalled = { syncSelectedGame() }
                 )
             }
-            config?.let { current ->
+            config?.takeUnless { selectedIsPs1 }?.let { current ->
                 item(key = "installed-cheats-header") {
                     Row(
                         modifier = Modifier

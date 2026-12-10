@@ -2334,4 +2334,5 @@
     <string name="emulation_ps1_firmware_title">PSP-Firmware erforderlich</string>
     <string name="emulation_ps1_firmware_message">PS1-Spiele laufen auf dem PS1-Emulator der PSP-Firmware, und diese ist nicht installiert. Installiere Firmware 6.00 bis 6.61 aus einer offiziellen PSP-Update-Datei in den Firmware-Einstellungen und starte das Spiel erneut.</string>
     <string name="emulation_ps1_firmware_open">Firmware-Einstellungen</string>
+    <string name="cheats_ps1_unsupported">Cheats für PS1-Spiele werden noch nicht unterstützt: Der Emulator wendet nur CWCheat-Codes für PSP-Spiele an.</string>
 </resources>

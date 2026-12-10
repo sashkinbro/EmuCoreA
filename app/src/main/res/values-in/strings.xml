@@ -2346,4 +2346,5 @@
     <string name="emulation_ps1_firmware_title">Perlu firmware PSP</string>
     <string name="emulation_ps1_firmware_message">Game PS1 berjalan di emulator PS1 bawaan firmware PSP, dan firmware belum terpasang. Pasang firmware 6.00 sampai 6.61 dari berkas pembaruan PSP resmi di pengaturan firmware, lalu jalankan game lagi.</string>
     <string name="emulation_ps1_firmware_open">Pengaturan firmware</string>
+    <string name="cheats_ps1_unsupported">Cheat untuk game PS1 belum didukung: emulator hanya menerapkan kode CWCheat untuk game PSP.</string>
 </resources>

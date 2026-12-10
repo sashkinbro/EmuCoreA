@@ -237,6 +237,8 @@ data class EmulationUiState(
     val enableCheats: Boolean = false,
     val cheatsGameKey: String? = null,
     val availableCheats: List<CheatBlock> = emptyList(),
+    /** The game is a PS1 game, for which cheats are not supported. */
+    val cheatsUnsupportedPs1: Boolean = false,
     val frameLimitEnabled: Boolean = true,
     val targetFps: Int = 0,
     val ntscFramerate: Float = AppPreferences.DEFAULT_NTSC_FRAMERATE,
@@ -401,6 +403,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var pinnedArchiveLaunchPath: String? = null
     @Volatile
     private var currentGameSerial: String = ""
+    /** PS1 games run on POPS: the core's CWCheat codes can't reach their memory. */
+    private var currentGameIsPs1: Boolean = false
     @Volatile
     private var currentGameRegionLabel: String = ""
     @Volatile
@@ -1123,6 +1127,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     val safePath = path.orEmpty()
                     currentGameTitle = File(safePath).nameWithoutExtension.ifBlank { "Autotest ELF" }
                     currentGameSerial = ""
+                    currentGameIsPs1 = false
                     currentGameRegionLabel = ""
                     currentGameCoverArtPath = null
                     currentGameCrc = ""
@@ -1157,7 +1162,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         fallback.copy(title = disc?.title ?: fallback.title, serial = disc?.serial ?: fallback.serial)
                     } else EmulatorBridge.getGameMetadata(safePath)
                     currentGameTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, archiveName ?: safePath)
-                    currentGameSerial = metadata.serial?.takeIf { it.isNotBlank() }
+                    currentGameIsPs1 = archiveName == null && gameRepository.isPs1Path(getApplication(), safePath, metadata.serial)
+                    currentGameSerial = (if (currentGameIsPs1) gameRepository.ps1SerialForPath(getApplication(), safePath, metadata.serial) else null)
+                        ?: metadata.serial?.takeIf { it.isNotBlank() }
                         ?.let(::formatDiscSerial).orEmpty()
                     currentGameRegionLabel = resolveRegionLabel(currentGameSerial, safePath)
                     currentGameCoverArtPath = gameRepository.findCoverForGame(
@@ -2141,6 +2148,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private suspend fun refreshCheatsState() {
+        if (currentGameIsPs1) return
         val path = currentGamePath
         val metadata = path?.takeIf { it.isNotBlank() }?.let { EmulatorBridge.getGameMetadata(it) }
         val serial = currentGameSerial.takeIf { it.isNotBlank() }
@@ -2171,6 +2179,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
      * bypasses a previous result for the same game.
      */
     fun loadCheatPacks(forceRefresh: Boolean = false) {
+        if (currentGameIsPs1) return
         val serial = currentGameSerial.trim()
         val crc = currentGameCrc.trim().uppercase(Locale.US)
         val title = currentGameTitle.trim().takeIf { it.isNotEmpty() }
@@ -3482,6 +3491,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         metadata: com.sbro.emucorea.core.GameMetadata,
         cheatsEnabled: Boolean = _uiState.value.enableCheats
     ) {
+        if (currentGameIsPs1) {
+            // CWCheat codes would write PSP addresses into POPS's memory: never apply any.
+            _uiState.value = _uiState.value.copy(cheatsGameKey = null, availableCheats = emptyList(), cheatsUnsupportedPs1 = true)
+            NativeApp.clearCheats()
+            return
+        }
         val serial = metadata.serial.orEmpty()
         val crc = metadata.serialWithCrc.extractCrc()
         val config = cheatRepository.getGameConfig(
@@ -3491,7 +3506,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         )
         _uiState.value = _uiState.value.copy(
             cheatsGameKey = config?.gameKey,
-            availableCheats = config?.blocks.orEmpty()
+            availableCheats = config?.blocks.orEmpty(),
+            cheatsUnsupportedPs1 = false
         )
         if (config != null && cheatsEnabled) {
             cheatRepository.syncActiveCheats(config.gameKey, serial, crc)
@@ -3964,6 +3980,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         currentTouchControlsLayoutProfile = null
         currentCustomTouchControlsProfile = null
         currentGameSerial = ""
+        currentGameIsPs1 = false
         currentGameCoverArtPath = null
         currentGameCrc = ""
         _uiState.value = _uiState.value.copy(

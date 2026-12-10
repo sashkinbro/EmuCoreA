@@ -2353,4 +2353,5 @@
     <string name="emulation_ps1_firmware_title">Wymagane oprogramowanie PSP</string>
     <string name="emulation_ps1_firmware_message">Gry PS1 działają na emulatorze PS1 wbudowanym w oprogramowanie PSP, które nie jest zainstalowane. Zainstaluj oprogramowanie 6.00–6.61 z oficjalnego pliku aktualizacji PSP w ustawieniach oprogramowania i uruchom grę ponownie.</string>
     <string name="emulation_ps1_firmware_open">Ustawienia oprogramowania</string>
+    <string name="cheats_ps1_unsupported">Kody do gier PS1 nie są jeszcze obsługiwane: emulator stosuje tylko kody CWCheat do gier PSP.</string>
 </resources>

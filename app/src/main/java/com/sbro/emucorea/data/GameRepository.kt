@@ -186,14 +186,17 @@ class GameRepository {
             }
             return CoverArtRepository(context).displayCoverPath(serial, title, candidate)
         }
+        // A PS1 disc sheet has no readable serial: take it from the name or the PS1 title
+        // index, as the library does, so its PS1 cover is found rather than a PSP one.
+        val coverSerial = ps1SerialForPath(context, path, serial) ?: serial
         val candidate = if (path.startsWith("content://")) {
-            runCatching { findDocumentCover(path, context, serial, title) }
+            runCatching { findDocumentCover(path, context, coverSerial, title) }
                 .onFailure { error -> Log.w(TAG, "Unable to find cover for document URI: $path", error) }
                 .getOrNull()
         } else {
-            findLocalCover(path, context, serial, title)
+            findLocalCover(path, context, coverSerial, title)
         }
-        return CoverArtRepository(context).displayCoverPath(serial, title, candidate)
+        return CoverArtRepository(context).displayCoverPath(coverSerial, title, candidate)
     }
 
     fun downloadCoverForGame(game: GameItem, context: Context): String? {
@@ -218,6 +221,19 @@ class GameRepository {
     }
 
     /** A PS1 disc sheet, or anything whose serial is a PS1 one (a PS1 EBOOT). */
+    /**
+     * The PS1 serial of the game at [path], as the library resolves it (from the image, the
+     * name or the PS1 title index), or null if it is not a PS1 game or has none.
+     */
+    fun ps1SerialForPath(context: Context, path: String, serial: String?): String? {
+        val name = DocumentPathResolver.getDisplayName(context, path)
+        return if (isPs1Entry(name, serial)) ps1Serial(context, name, serial) else null
+    }
+
+    /** Whether the game at [path] is a PS1 game, by its name or serial. */
+    fun isPs1Path(context: Context, path: String, serial: String?): Boolean =
+        isPs1Entry(DocumentPathResolver.getDisplayName(context, path), serial)
+
     private fun isPs1Entry(name: String, serial: String?): Boolean =
         PspGameFormats.isPs1DiscSheetName(name) || Ps1Serials.isPs1Serial(serial)
 

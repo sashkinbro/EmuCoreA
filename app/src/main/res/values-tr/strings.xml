@@ -2332,4 +2332,5 @@
     <string name="emulation_ps1_firmware_title">PSP yazılımı gerekli</string>
     <string name="emulation_ps1_firmware_message">PS1 oyunları PSP yazılımına gömülü PS1 emülatöründe çalışır ve yazılım yüklü değil. Yazılım ayarlarından resmi bir PSP güncelleme dosyasıyla 6.00–6.61 yazılımını yükleyin, ardından oyunu yeniden başlatın.</string>
     <string name="emulation_ps1_firmware_open">Yazılım ayarları</string>
+    <string name="cheats_ps1_unsupported">PS1 oyunları için hileler henüz desteklenmiyor: emülatör yalnızca PSP oyunlarına ait CWCheat kodlarını uygular.</string>
 </resources>

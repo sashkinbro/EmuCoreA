@@ -2331,4 +2331,5 @@
     <string name="emulation_ps1_firmware_title">PSPファームウェアが必要です</string>
     <string name="emulation_ps1_firmware_message">PS1ゲームはPSPファームウェア内蔵のPS1エミュレーターで動作しますが、ファームウェアがインストールされていません。ファームウェア設定で公式のPSPアップデートファイルからファームウェア6.00〜6.61をインストールし、ゲームを再度起動してください。</string>
     <string name="emulation_ps1_firmware_open">ファームウェア設定</string>
+    <string name="cheats_ps1_unsupported">PS1ゲームのチートはまだ対応していません。エミュレーターが適用できるのはPSPゲーム用のCWCheatコードのみです。</string>
 </resources>

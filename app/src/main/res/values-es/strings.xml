@@ -2334,4 +2334,5 @@
     <string name="emulation_ps1_firmware_title">Se necesita el firmware de PSP</string>
     <string name="emulation_ps1_firmware_message">Los juegos de PS1 funcionan con el emulador de PS1 incluido en el firmware de PSP, y no está instalado. Instala el firmware 6.00 a 6.61 desde un archivo de actualización oficial de PSP en los ajustes de firmware y vuelve a iniciar el juego.</string>
     <string name="emulation_ps1_firmware_open">Ajustes de firmware</string>
+    <string name="cheats_ps1_unsupported">Los trucos para juegos de PS1 aún no son compatibles: el emulador solo aplica códigos CWCheat para juegos de PSP.</string>
 </resources>

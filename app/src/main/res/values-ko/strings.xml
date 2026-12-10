@@ -2331,4 +2331,5 @@
     <string name="emulation_ps1_firmware_title">PSP 펌웨어가 필요합니다</string>
     <string name="emulation_ps1_firmware_message">PS1 게임은 PSP 펌웨어에 내장된 PS1 에뮬레이터로 실행되는데, 펌웨어가 설치되어 있지 않습니다. 펌웨어 설정에서 공식 PSP 업데이트 파일로 펌웨어 6.00~6.61을 설치한 뒤 게임을 다시 시작하세요.</string>
     <string name="emulation_ps1_firmware_open">펌웨어 설정</string>
+    <string name="cheats_ps1_unsupported">PS1 게임 치트는 아직 지원되지 않습니다. 에뮬레이터는 PSP 게임용 CWCheat 코드만 적용합니다.</string>
 </resources>

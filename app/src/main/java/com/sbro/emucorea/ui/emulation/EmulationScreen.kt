@@ -4047,20 +4047,29 @@ private fun EmulationSidebarMenu(
                             onResetToDefault = { onSetEnableCheats(globalDefaults.enableCheats) }
                         )
 
-                        EmulationCheatPacksSection(
-                            state = cheatPackBrowserState,
-                            hasInstalledCheats = uiState.availableCheats.isNotEmpty(),
-                            onLoad = onLoadCheatPacks,
-                            onInstallPack = onInstallCheatPack,
-                            onImportText = onImportCheatPack
-                        )
+                        if (uiState.cheatsUnsupportedPs1) {
+                            Text(
+                                text = stringResource(R.string.cheats_ps1_unsupported),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            )
+                        } else {
+                            EmulationCheatPacksSection(
+                                state = cheatPackBrowserState,
+                                hasInstalledCheats = uiState.availableCheats.isNotEmpty(),
+                                onLoad = onLoadCheatPacks,
+                                onInstallPack = onInstallCheatPack,
+                                onImportText = onImportCheatPack
+                            )
 
-                        EmulationCheatsSection(
-                            blocks = uiState.availableCheats,
-                            onCheatToggle = onToggleCheat,
-                            onGroupToggle = onSetCheatGroupEnabled,
-                            onSetAllEnabled = onSetAllCheatsEnabled
-                        )
+                            EmulationCheatsSection(
+                                blocks = uiState.availableCheats,
+                                onCheatToggle = onToggleCheat,
+                                onGroupToggle = onSetCheatGroupEnabled,
+                                onSetAllEnabled = onSetAllCheatsEnabled
+                            )
+                        }
                                     }
 
                                     else -> Unit

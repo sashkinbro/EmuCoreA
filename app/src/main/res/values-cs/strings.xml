@@ -2353,4 +2353,5 @@
     <string name="emulation_ps1_firmware_title">Je potřeba firmware PSP</string>
     <string name="emulation_ps1_firmware_message">Hry PS1 běží na emulátoru PS1 vestavěném ve firmwaru PSP, který není nainstalován. Nainstalujte firmware 6.00 až 6.61 z oficiálního souboru aktualizace PSP v nastavení firmwaru a spusťte hru znovu.</string>
     <string name="emulation_ps1_firmware_open">Nastavení firmwaru</string>
+    <string name="cheats_ps1_unsupported">Cheaty pro hry PS1 zatím nejsou podporovány: emulátor používá jen kódy CWCheat pro hry PSP.</string>
 </resources>

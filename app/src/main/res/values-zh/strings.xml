@@ -2333,4 +2333,5 @@
     <string name="emulation_ps1_firmware_title">需要 PSP 韌體</string>
     <string name="emulation_ps1_firmware_message">PS1 遊戲需在 PSP 韌體內建的 PS1 模擬器上執行，但尚未安裝韌體。請在韌體設定中以官方 PSP 更新檔安裝韌體 6.00 至 6.61，然後重新啟動遊戲。</string>
     <string name="emulation_ps1_firmware_open">韌體設定</string>
+    <string name="cheats_ps1_unsupported">尚不支援 PS1 遊戲的金手指：模擬器僅套用 PSP 遊戲的 CWCheat 代碼。</string>
 </resources>

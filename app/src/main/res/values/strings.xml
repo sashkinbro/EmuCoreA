@@ -2355,4 +2355,5 @@
     <string name="emulation_ps1_firmware_title">PSP firmware needed</string>
     <string name="emulation_ps1_firmware_message">PS1 games run on the PS1 emulator built into the PSP’s firmware, and it isn’t installed. Install firmware 6.00 to 6.61 from an official PSP update file in the firmware settings, then start the game again.</string>
     <string name="emulation_ps1_firmware_open">Firmware settings</string>
+    <string name="cheats_ps1_unsupported">Cheats for PS1 games aren’t supported yet: the emulator only applies CWCheat codes for PSP games.</string>
 </resources>

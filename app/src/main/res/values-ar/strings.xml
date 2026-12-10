@@ -2340,4 +2340,5 @@
     <string name="emulation_ps1_firmware_title">يلزم برنامج PSP الثابت</string>
     <string name="emulation_ps1_firmware_message">تعمل ألعاب PS1 على محاكي PS1 المدمج في برنامج PSP الثابت، وهو غير مثبت. ثبّت البرنامج الثابت 6.00 إلى 6.61 من ملف تحديث PSP رسمي في إعدادات البرنامج الثابت، ثم شغّل اللعبة مجددًا.</string>
     <string name="emulation_ps1_firmware_open">إعدادات البرنامج الثابت</string>
+    <string name="cheats_ps1_unsupported">الغش لألعاب PS1 غير مدعوم بعد: يطبّق المحاكي رموز CWCheat لألعاب PSP فقط.</string>
 </resources>

@@ -2337,4 +2337,5 @@
     <string name="emulation_ps1_firmware_title">Потрібна прошивка PSP</string>
     <string name="emulation_ps1_firmware_message">Ігри PS1 працюють на емуляторі PS1, вбудованому в прошивку PSP, а її не встановлено. Встановіть прошивку 6.00–6.61 з офіційного файлу оновлення PSP у налаштуваннях прошивки й запустіть гру знову.</string>
     <string name="emulation_ps1_firmware_open">Налаштування прошивки</string>
+    <string name="cheats_ps1_unsupported">Чіти для ігор PS1 поки не підтримуються: емулятор застосовує лише коди CWCheat для ігор PSP.</string>
 </resources>
