@@ -114,6 +114,10 @@ android {
             isJniDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
+            // Bundles native-debug-symbols with the release so Play symbolicates native crashes.
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
