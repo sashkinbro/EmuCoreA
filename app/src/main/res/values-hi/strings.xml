@@ -2320,7 +2320,7 @@
     <string name="dlc_install">इंस्टॉल करें</string>
     <string name="dlc_reinstall">फिर से इंस्टॉल करें</string>
     <string name="dlc_remove">हटाएँ</string>
-    <string name="dlc_status_installed">मेमोरी स्टिक पर इंस्टॉल है (PSP/GAME/%1$s)। गेम शुरू होने पर इसका उपयोग करता है।</string>
+    <string name="dlc_status_installed">मेमोरी स्टिक पर इंस्टॉल है (PSP/%1$s)। गेम शुरू होने पर इसका उपयोग करता है।</string>
     <string name="dlc_status_not_installed">इंस्टॉल नहीं है। गेम DLC और अपडेट केवल एमुलेटर की मेमोरी स्टिक पर देखते हैं, इसलिए इसे वहाँ इंस्टॉल करें।</string>
     <string name="dlc_install_done">इंस्टॉल हो गया। उपयोग करने के लिए गेम शुरू करें।</string>
     <string name="dlc_install_failed">इंस्टॉल नहीं हो सका</string>

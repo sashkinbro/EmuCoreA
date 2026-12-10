@@ -2320,7 +2320,7 @@
     <string name="dlc_install">Yükle</string>
     <string name="dlc_reinstall">Yeniden yükle</string>
     <string name="dlc_remove">Kaldır</string>
-    <string name="dlc_status_installed">Memory Stick’e yüklendi (PSP/GAME/%1$s). Oyun başlatıldığında kullanır.</string>
+    <string name="dlc_status_installed">Memory Stick’e yüklendi (PSP/%1$s). Oyun başlatıldığında kullanır.</string>
     <string name="dlc_status_not_installed">Yüklenmedi. Oyunlar DLC ve güncellemeleri yalnızca emülatörün Memory Stick’inde görür; oraya yükleyin.</string>
     <string name="dlc_install_done">Yüklendi. Kullanmak için oyunu başlatın.</string>
     <string name="dlc_install_failed">Yüklenemedi</string>

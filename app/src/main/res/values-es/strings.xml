@@ -2322,7 +2322,7 @@
     <string name="dlc_install">Instalar</string>
     <string name="dlc_reinstall">Reinstalar</string>
     <string name="dlc_remove">Quitar</string>
-    <string name="dlc_status_installed">Instalado en la Memory Stick (PSP/GAME/%1$s). El juego lo usa al iniciarse.</string>
+    <string name="dlc_status_installed">Instalado en la Memory Stick (PSP/%1$s). El juego lo usa al iniciarse.</string>
     <string name="dlc_status_not_installed">No instalado. Los juegos solo ven DLC y actualizaciones en la Memory Stick del emulador, así que instálalo ahí.</string>
     <string name="dlc_install_done">Instalado. Inicia el juego para usarlo.</string>
     <string name="dlc_install_failed">No se pudo instalar</string>

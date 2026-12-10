@@ -2319,7 +2319,7 @@
     <string name="dlc_install">インストール</string>
     <string name="dlc_reinstall">再インストール</string>
     <string name="dlc_remove">削除</string>
-    <string name="dlc_status_installed">メモリースティックにインストール済み（PSP/GAME/%1$s）。ゲーム起動時に使われます。</string>
+    <string name="dlc_status_installed">メモリースティックにインストール済み（PSP/%1$s）。ゲーム起動時に使われます。</string>
     <string name="dlc_status_not_installed">未インストールです。ゲームはエミュレーターのメモリースティック上のDLCとアップデートしか認識しないため、そこにインストールしてください。</string>
     <string name="dlc_install_done">インストールしました。ゲームを起動すると使えます。</string>
     <string name="dlc_install_failed">インストールできませんでした</string>

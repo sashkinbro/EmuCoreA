@@ -2341,7 +2341,7 @@
     <string name="dlc_install">Instalovat</string>
     <string name="dlc_reinstall">Přeinstalovat</string>
     <string name="dlc_remove">Odebrat</string>
-    <string name="dlc_status_installed">Nainstalováno na paměťové kartě (PSP/GAME/%1$s). Hra ho použije při spuštění.</string>
+    <string name="dlc_status_installed">Nainstalováno na paměťové kartě (PSP/%1$s). Hra ho použije při spuštění.</string>
     <string name="dlc_status_not_installed">Nenainstalováno. Hry vidí DLC a aktualizace jen na paměťové kartě emulátoru, nainstalujte je tam.</string>
     <string name="dlc_install_done">Nainstalováno. Spusťte hru a použijte ho.</string>
     <string name="dlc_install_failed">Instalace se nezdařila</string>

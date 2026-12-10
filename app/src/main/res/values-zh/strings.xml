@@ -2321,7 +2321,7 @@
     <string name="dlc_install">安裝</string>
     <string name="dlc_reinstall">重新安裝</string>
     <string name="dlc_remove">移除</string>
-    <string name="dlc_status_installed">已安裝到記憶卡（PSP/GAME/%1$s）。遊戲啟動時會使用。</string>
+    <string name="dlc_status_installed">已安裝到記憶卡（PSP/%1$s）。遊戲啟動時會使用。</string>
     <string name="dlc_status_not_installed">尚未安裝。遊戲只會讀取模擬器記憶卡上的 DLC 與更新，請安裝到那裡。</string>
     <string name="dlc_install_done">已安裝。啟動遊戲即可使用。</string>
     <string name="dlc_install_failed">無法安裝</string>

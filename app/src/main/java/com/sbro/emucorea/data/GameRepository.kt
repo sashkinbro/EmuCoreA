@@ -83,6 +83,9 @@ class GameRepository {
 
         internal fun isDlcMetadata(category: String?, title: String?, fileName: String? = null): Boolean {
             if (category?.trim().equals("AC", ignoreCase = true)) return true
+            // A DLC folder is PARAM.PBP plus .EDAT files: PARAM.PBP is content data, never a
+            // game (those boot from EBOOT.PBP), whatever its category says.
+            if (fileName?.replace('\\', '/')?.substringAfterLast('/').equals("PARAM.PBP", ignoreCase = true)) return true
             val candidates = sequenceOf(title, fileName)
                 .filterNotNull()
                 .map(String::trim)
@@ -229,6 +232,33 @@ class GameRepository {
     private fun englishTitle(context: Context, isPs1: Boolean, serial: String?, pspIndex: PspTitleIndexRepository): String? =
         if (isPs1) Ps1TitleIndexRepository(context).titleForSerial(serial) else pspIndex.titleForSerial(serial)
 
+    /** A savedata DLC folder's PARAM.SFO, listed with the DLC (see [PspDlc.isSavedataDlcEntry]). */
+    private fun savedataDlcItem(
+        context: Context,
+        path: String,
+        name: String,
+        folderName: String,
+        size: Long,
+        modified: Long,
+        cached: GameItem?,
+        cover: String?
+    ): GameItem {
+        val reuse = cached != null && cached.fileSize == size && cached.lastModified == modified
+        val title = (if (reuse) cached.title else null)
+            ?: com.sbro.emucorea.core.PspDlc.savedataDlcTitle(context, path)
+            ?: folderName
+        return GameItem(
+            title = title,
+            path = path,
+            fileName = name,
+            fileSize = size,
+            lastModified = modified,
+            coverArtPath = cover,
+            serial = folderName.take(9).uppercase(),
+            isDlc = true
+        )
+    }
+
     private fun scanLocalDirectory(
         dir: File,
         context: Context,
@@ -258,6 +288,15 @@ class GameRepository {
                     )
                 }
 
+                file.isFile && com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry(file.name, dir.name) -> {
+                    items += savedataDlcItem(
+                        context, file.absolutePath, file.name, dir.name, file.length(), file.lastModified(),
+                        cachedGamesByPath[file.absolutePath],
+                        customCoverRepository.findCustomCoverPath(file.absolutePath)
+                            ?: File(dir, "ICON0.PNG").takeIf(File::isFile)?.absolutePath
+                    )
+                }
+
                 file.isFile && com.sbro.emucorea.core.PspGameFormats.isSupportedName(file.name) -> {
                     if (ArchiveGamePath.isArchiveName(file.name)) {
                         items += scanArchive(context, file.absolutePath, file.length(), file.lastModified(), cachedGamesByPath, shouldAbort, file.extension.equals("zip", true), preferEnglishTitles) { name, title ->
@@ -277,7 +316,7 @@ class GameRepository {
                     val isDlc: Boolean
                     if (canReuseCachedMetadata) {
                         metadata = com.sbro.emucorea.core.GameMetadata(cachedGame.title, cachedGame.serial)
-                        isDlc = cachedGame.isDlc
+                        isDlc = cachedGame.isDlc || isDlcMetadata(null, null, cachedGame.fileName)
                     } else {
                         val sourcePath = file.absolutePath
                         val sourceMetadata = EmulatorBridge.getGameMetadata(
@@ -351,6 +390,18 @@ class GameRepository {
             if (shouldAbort() || !budget.tryVisitEntry()) return items
             val mimeType = runCatching { file.type }.getOrNull()
             val name = documentDisplayName(context, file)
+            if (com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry(name, docFile.name)) {
+                val uriPath = file.uri.toString()
+                items += savedataDlcItem(
+                    context, uriPath, name, docFile.name.orEmpty(),
+                    runCatching { file.length() }.getOrDefault(0L),
+                    runCatching { file.lastModified() }.getOrDefault(0L),
+                    cachedGamesByPath[uriPath],
+                    customCoverRepository.findCustomCoverPath(uriPath)
+                        ?: children.firstOrNull { it.name.equals("ICON0.PNG", ignoreCase = true) }?.uri?.toString()
+                )
+                continue
+            }
             when (SetupValidator.classifyDocumentEntry(mimeType, name)) {
                 SetupValidator.DocumentEntryKind.DIRECTORY,
                 SetupValidator.DocumentEntryKind.UNKNOWN -> {
@@ -392,7 +443,7 @@ class GameRepository {
                     val isDlc: Boolean
                     if (canReuseCachedMetadata) {
                         metadata = com.sbro.emucorea.core.GameMetadata(cachedGame.title, cachedGame.serial)
-                        isDlc = cachedGame.isDlc
+                        isDlc = cachedGame.isDlc || isDlcMetadata(null, null, cachedGame.fileName)
                     } else {
                         val sourcePath = uriPath
                         val sourceMetadata = EmulatorBridge.getGameMetadata(

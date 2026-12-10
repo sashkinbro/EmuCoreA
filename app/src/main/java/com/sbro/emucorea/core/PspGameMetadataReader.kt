@@ -392,7 +392,8 @@ object PspGameMetadataReader {
         }
     }
 
-    private fun parseSfo(bytes: ByteArray): Map<String, String> {
+    /** [keys] to read; the game fields by default. */
+    internal fun parseSfo(bytes: ByteArray, keys: Set<String> = GAME_SFO_KEYS): Map<String, String> {
         if (bytes.size < 20 || !bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(0, 0x50, 0x53, 0x46))) {
             return emptyMap()
         }
@@ -412,10 +413,7 @@ object PspGameMetadataReader {
             if (keyAt !in bytes.indices || valueLength !in 1..4096 || valueOffset < 0 || valueOffset + valueLength > bytes.size) continue
             val keyEnd = (keyAt until bytes.size).firstOrNull { bytes[it] == 0.toByte() } ?: continue
             val key = String(bytes, keyAt, keyEnd - keyAt, Charsets.UTF_8)
-            if (key != "TITLE" && key != "DISC_ID" && key != "CATEGORY" &&
-                key != "DISC_VERSION" && key != "PSP_SYSTEM_VER" && key != "PARENTAL_LEVEL") {
-                continue
-            }
+            if (key !in keys) continue
             val value = if (dataFormat == 0x0404 && valueLength >= 4) {
                 littleInt(bytes, valueOffset.toInt()).toString()
             } else {
@@ -425,6 +423,8 @@ object PspGameMetadataReader {
         }
         return result
     }
+
+    private val GAME_SFO_KEYS = setOf("TITLE", "DISC_ID", "CATEGORY", "DISC_VERSION", "PSP_SYSTEM_VER", "PARENTAL_LEVEL")
 
     private fun littleInt(bytes: ByteArray, offset: Int): Int = ByteBuffer.wrap(bytes, offset, 4)
         .order(ByteOrder.LITTLE_ENDIAN).int

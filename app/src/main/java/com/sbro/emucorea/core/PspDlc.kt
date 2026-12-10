@@ -15,20 +15,32 @@ import java.util.function.IntConsumer
  * finds DLC files and an update's PBOOT.PBP there, never in the library folder. This moves
  * them there from what the library lists:
  * - a PSN game update (.pkg), unpacked by the core;
- * - a DLC folder (one holding a PBP and its .EDAT files, no game images), copied whole.
+ * - a DLC folder (PARAM.PBP and its .EDAT files, no game images), copied whole. A folder
+ *   named by the game ID alone (ULUS10336) goes to PSP/GAME; a longer name
+ *   (ULUS10336DLC00) marks DLC the game reads as savedata, which goes to PSP/SAVEDATA.
  * Installing again overwrites the same folder, so it never duplicates anything.
  */
 object PspDlc {
     private const val TAG = "PspDlc"
     private const val MAX_FOLDER_BYTES = 2L * 1024 * 1024 * 1024
     private val GAME_ID = Regex("^[A-Z]{4}\\d{5}$")
+    private val SAVEDATA_DLC_FOLDER = Regex("^[A-Z]{4}\\d{5}[A-Z0-9_-]+$")
+    private const val PARAM_SFO = "PARAM.SFO"
+    private const val MAX_SFO_BYTES = 64 * 1024
     private val GAME_IMAGE_EXTENSIONS = setOf("iso", "cso", "chd", "zip", "7z", "rar", "cue", "ccd", "mds", "pkg", "elf", "prx")
 
     enum class Kind { UPDATE_PKG, FOLDER }
 
     enum class Problem { ARCHIVE, NOT_A_FOLDER, NOT_AN_UPDATE, NO_GAME_ID }
 
-    data class Plan(val kind: Kind, val gameId: String, val source: String)
+    /**
+     * [gameId] names the installed folder under PSP/[area] ("GAME", or "SAVEDATA" for DLC a
+     * game reads as savedata).
+     */
+    data class Plan(val kind: Kind, val gameId: String, val source: String, val area: String = "GAME") {
+        /** "GAME/ULUS10336", shown to the user under PSP/. */
+        val location: String get() = "$area/$gameId"
+    }
 
     /** A plan to install the entry, or the reason it can't be. */
     data class Check(val plan: Plan?, val problem: Problem?)
@@ -40,13 +52,43 @@ object PspDlc {
     /** The memory stick's PSP/GAME. */
     fun gameRoot(context: Context): File = File(NativeApp.dataRoot(context), "PSP/GAME")
 
-    fun installedFolder(context: Context, plan: Plan): File = File(gameRoot(context), plan.gameId)
+    fun installedFolder(context: Context, plan: Plan): File =
+        File(NativeApp.dataRoot(context), "PSP/${plan.area}/${plan.gameId}")
 
     fun readPkg(context: Context, path: String): PkgInfo? {
         val fields = withDescriptor(context, path) { fd, hint -> NativePpsspp.nativeReadPkgInfoFd(fd, hint) } ?: return null
         if (fields.size < 5 || fields[1].isBlank()) return null
         return PkgInfo(fields[0] == "1", fields[1].uppercase(Locale.ROOT), fields[2], fields[3], fields[4])
     }
+
+    /**
+     * DLC some games read as savedata: PARAM.SFO in a folder named by the game ID and a suffix
+     * (UCES00015MP_QUARRY_KOTH). The library lists it, since it has no PBP to list.
+     */
+    fun isSavedataDlcEntry(fileName: String, folderName: String?): Boolean =
+        fileName.equals(PARAM_SFO, ignoreCase = true) &&
+            folderName != null && SAVEDATA_DLC_FOLDER.matches(folderName.uppercase(Locale.ROOT))
+
+    /** "FIRED UP - König des Steinbruchs", from a savedata DLC's PARAM.SFO. */
+    fun savedataDlcTitle(context: Context, path: String): String? = runCatching {
+        val bytes = openStream(context, path)?.use { input ->
+            val buffer = ByteArray(MAX_SFO_BYTES)
+            var size = 0
+            while (size < buffer.size) {
+                val count = input.read(buffer, size, buffer.size - size)
+                if (count < 0) break
+                size += count
+            }
+            buffer.copyOf(size)
+        } ?: return null
+        val fields = PspGameMetadataReader.parseSfo(bytes, setOf("TITLE", "SAVEDATA_TITLE"))
+        listOfNotNull(fields["TITLE"], fields["SAVEDATA_TITLE"])
+            .filter(String::isNotBlank).distinct().joinToString(" - ").ifBlank { null }
+    }.getOrNull()
+
+    private fun openStream(context: Context, path: String): java.io.InputStream? =
+        if (path.startsWith("content://")) context.contentResolver.openInputStream(Uri.parse(path))
+        else File(path).takeIf(File::isFile)?.inputStream()
 
     fun check(context: Context, game: GameItem): Check {
         if (ArchiveGamePath.parse(game.path) != null || ArchiveGamePath.isArchiveName(game.fileName)) {
@@ -57,10 +99,16 @@ object PspDlc {
             if (!info.isGameUpdate) return Check(null, Problem.NOT_AN_UPDATE)
             return Check(Plan(Kind.UPDATE_PKG, info.discId, game.path), null)
         }
-        if (!game.fileName.endsWith(".pbp", ignoreCase = true)) return Check(null, Problem.NOT_A_FOLDER)
+        if (!game.fileName.endsWith(".pbp", ignoreCase = true) && !game.fileName.equals(PARAM_SFO, ignoreCase = true)) {
+            return Check(null, Problem.NOT_A_FOLDER)
+        }
         val folder = sourceFolder(context, game.path) ?: return Check(null, Problem.NOT_A_FOLDER)
         if (!folder.isDlcOnly()) return Check(null, Problem.NOT_A_FOLDER)
-        val gameId = folder.name.uppercase(Locale.ROOT).takeIf(GAME_ID::matches)
+        val folderName = folder.name.uppercase(Locale.ROOT)
+        if (SAVEDATA_DLC_FOLDER.matches(folderName)) {
+            return Check(Plan(Kind.FOLDER, folder.name, game.path, area = "SAVEDATA"), null)
+        }
+        val gameId = folderName.takeIf(GAME_ID::matches)
             ?: game.serial?.uppercase(Locale.ROOT)?.replace(Regex("[^A-Z0-9]"), "")?.takeIf(GAME_ID::matches)
             ?: return Check(null, Problem.NO_GAME_ID)
         return Check(Plan(Kind.FOLDER, gameId, game.path), null)

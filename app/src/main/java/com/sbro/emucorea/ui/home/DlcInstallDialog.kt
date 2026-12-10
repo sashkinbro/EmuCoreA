@@ -79,7 +79,7 @@ internal fun DlcInstallDialog(game: GameItem, onDismiss: () -> Unit) {
                             else -> R.string.dlc_problem_folder
                         }
                     )
-                    installed -> stringResource(R.string.dlc_status_installed, plan.gameId)
+                    installed -> stringResource(R.string.dlc_status_installed, plan.location)
                     else -> stringResource(R.string.dlc_status_not_installed)
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)

@@ -2328,7 +2328,7 @@
     <string name="dlc_install">تثبيت</string>
     <string name="dlc_reinstall">إعادة التثبيت</string>
     <string name="dlc_remove">إزالة</string>
-    <string name="dlc_status_installed">مثبت على بطاقة الذاكرة (PSP/GAME/%1$s). تستخدمه اللعبة عند تشغيلها.</string>
+    <string name="dlc_status_installed">مثبت على بطاقة الذاكرة (PSP/%1$s). تستخدمه اللعبة عند تشغيلها.</string>
     <string name="dlc_status_not_installed">غير مثبت. لا ترى الألعاب المحتوى الإضافي والتحديثات إلا على بطاقة ذاكرة المحاكي، لذا ثبّته هناك.</string>
     <string name="dlc_install_done">تم التثبيت. شغّل اللعبة لاستخدامه.</string>
     <string name="dlc_install_failed">تعذر التثبيت</string>

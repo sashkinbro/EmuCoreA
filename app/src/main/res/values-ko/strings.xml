@@ -2319,7 +2319,7 @@
     <string name="dlc_install">설치</string>
     <string name="dlc_reinstall">다시 설치</string>
     <string name="dlc_remove">제거</string>
-    <string name="dlc_status_installed">메모리 스틱에 설치됨 (PSP/GAME/%1$s). 게임을 시작하면 사용됩니다.</string>
+    <string name="dlc_status_installed">메모리 스틱에 설치됨 (PSP/%1$s). 게임을 시작하면 사용됩니다.</string>
     <string name="dlc_status_not_installed">설치되지 않았습니다. 게임은 에뮬레이터 메모리 스틱의 DLC와 업데이트만 인식하므로 그곳에 설치하세요.</string>
     <string name="dlc_install_done">설치했습니다. 게임을 시작하면 사용됩니다.</string>
     <string name="dlc_install_failed">설치할 수 없습니다</string>

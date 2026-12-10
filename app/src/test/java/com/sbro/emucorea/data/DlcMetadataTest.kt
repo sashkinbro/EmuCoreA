@@ -15,6 +15,22 @@ class DlcMetadataTest {
     }
 
     @Test
+    fun `param pbp is dlc whatever its category`() {
+        // Real PSP DLC (Dissidia 012 music pack, Ape Quest) is category MG with BOOTABLE 0.
+        assertTrue(GameRepository.isDlcMetadata("MG", "DISSIDIA 012 Music Pack", "PARAM.PBP"))
+        assertTrue(GameRepository.isDlcMetadata("MG", "Any", "ULES01505/param.pbp"))
+        assertFalse(GameRepository.isDlcMetadata("MG", "Any Game", "EBOOT.PBP"))
+    }
+
+    @Test
+    fun `savedata dlc is a param sfo in a game id folder with a suffix`() {
+        assertTrue(com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry("PARAM.SFO", "UCES00015MP_QUARRY_KOTH"))
+        assertFalse(com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry("PARAM.SFO", "ULES01505"))
+        assertFalse(com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry("PARAM.SFO", "PSP_GAME"))
+        assertFalse(com.sbro.emucorea.core.PspDlc.isSavedataDlcEntry("ICON0.PNG", "UCES00015MP_QUARRY_KOTH"))
+    }
+
+    @Test
     fun `detects dlc by localized downloadable content titles`() {
         assertTrue(GameRepository.isDlcMetadata(null, "Some Game downloadable content"))
         assertTrue(GameRepository.isDlcMetadata(null, "Some Game загружаемый контент"))

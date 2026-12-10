@@ -2325,7 +2325,7 @@
     <string name="dlc_install">Встановити</string>
     <string name="dlc_reinstall">Перевстановити</string>
     <string name="dlc_remove">Видалити</string>
-    <string name="dlc_status_installed">Встановлено на карту пам’яті (PSP/GAME/%1$s). Гра використає його під час запуску.</string>
+    <string name="dlc_status_installed">Встановлено на карту пам’яті (PSP/%1$s). Гра використає його під час запуску.</string>
     <string name="dlc_status_not_installed">Не встановлено. Ігри бачать DLC і оновлення лише на карті пам’яті емулятора, тож встановіть його туди.</string>
     <string name="dlc_install_done">Встановлено. Запустіть гру, щоб використати.</string>
     <string name="dlc_install_failed">Не вдалося встановити</string>
