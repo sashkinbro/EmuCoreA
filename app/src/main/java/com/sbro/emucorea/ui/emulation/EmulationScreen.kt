@@ -1,6 +1,7 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
 import android.graphics.PixelFormat
@@ -4596,7 +4597,7 @@ private fun GameMenuHorizontalNavigation(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LazyRow(
+            FadingLazyRow(
                 modifier = Modifier
                     .weight(1f)
                     .tvFocusGroup(),
@@ -4629,7 +4630,7 @@ private fun GameMenuHorizontalNavigation(
         return
     }
 
-    LazyRow(
+    FadingLazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusGroup(),
@@ -5075,7 +5076,7 @@ private fun LiveSelectionRow(
                 }
             }
         } else if (horizontalScrolling) {
-            LazyRow(
+            FadingLazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalViewportBleed(18.dp),
@@ -5823,7 +5824,7 @@ private fun LiveBitmaskChoiceRow(
                 SettingHelpButton(title = title, description = it)
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalViewportBleed(18.dp),

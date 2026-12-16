@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.home
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
 import com.sbro.emucorea.ui.xmb.XmbScreen
@@ -647,7 +648,7 @@ fun HomeScreen(
                                                 HomeSectionDivider(modifier = Modifier.weight(1f))
                                             }
                                             Spacer(modifier = Modifier.height(sectionInnerSpacing))
-                                            LazyRow(
+                                            FadingLazyRow(
                                                 state = recentRowState,
                                                 modifier = Modifier
                                                     .fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.emulation.SecondaryDisplaySettingsRows
 import com.sbro.emucorea.ui.emulation.rememberSecondaryDisplay
 import androidx.compose.material.icons.rounded.OndemandVideo
@@ -1823,7 +1824,7 @@ private fun SettingsContent(
                     SettingsSection(title = stringResource(R.string.settings_gamepad_mapping_title)) {
                         val selectedBindings = uiState.gamepadBindingsByPad[selectedGamepadPadIndex].orEmpty()
                         val connectedControllerName = GamepadManager.connectedControllerName(selectedGamepadPadIndex)
-                        LazyRow(
+                        FadingLazyRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
@@ -2548,7 +2549,7 @@ private fun CustomizationSettingsTab(
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface
         )
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -3138,7 +3139,7 @@ private fun GameMenuLayoutStylePicker(
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.primary
     )
-    LazyRow(
+    FadingLazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusGroup(),
@@ -3222,7 +3223,7 @@ private fun DrawerVisualStylePicker(
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.primary
     )
-    LazyRow(
+    FadingLazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusGroup(),
@@ -3858,7 +3859,7 @@ private fun CustomControlsQuickSelector(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusGroup(),
@@ -5312,7 +5313,7 @@ private fun SideArtworkPicker(
             )
             SettingHelpButton(title = title, description = helpText)
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusGroup(),
@@ -5432,7 +5433,7 @@ internal fun ChoiceSection(
                 )
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusGroup(),
@@ -5561,7 +5562,7 @@ private fun CoreStringChoiceSection(
                 )
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusGroup(),
@@ -5645,7 +5646,7 @@ private fun BitmaskChoiceSection(
                 )
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusGroup(),
@@ -5834,7 +5835,7 @@ private fun GamepadAssignmentRow(
                     )
                 }
             }
-            LazyRow(
+            FadingLazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp, bottom = 12.dp),

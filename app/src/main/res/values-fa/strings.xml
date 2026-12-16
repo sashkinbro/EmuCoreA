@@ -2348,4 +2348,5 @@
     <string name="emulation_ps1_firmware_message">بازی‌های PS1 روی شبیه‌ساز PS1 داخل فریمور PSP اجرا می‌شوند و فریمور نصب نیست. فریمور 6.00 تا 6.61 را از یک فایل به‌روزرسانی رسمی PSP در تنظیمات فریمور نصب کنید و بازی را دوباره اجرا کنید.</string>
     <string name="emulation_ps1_firmware_open">تنظیمات فریمور</string>
     <string name="cheats_ps1_unsupported">تقلب برای بازی‌های PS1 هنوز پشتیبانی نمی‌شود: شبیه‌ساز فقط کدهای CWCheat بازی‌های PSP را اعمال می‌کند.</string>
+    <string name="settings_reset_all_confirm_button">بازنشانی</string>
 </resources>

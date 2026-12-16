@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.theme
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color as AndroidColor
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -38,9 +39,9 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
+import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
-import com.sbro.emucorea.ui.theme.style.FilterChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,7 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import com.sbro.emucorea.ui.theme.style.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucorea.ui.common.SyncedSlider
-import com.sbro.emucorea.ui.theme.style.Surface
+import androidx.compose.material3.Surface
 import com.sbro.emucorea.ui.theme.style.Switch
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
@@ -222,7 +223,6 @@ fun ThemeManagerScreen(
         if (candidate != null) {
             AlertDialog(
                 onDismissRequest = { deleteCandidateId = null },
-                shape = managerCardShape(),
                 title = { Text(stringResource(R.string.theme_manager_delete_title)) },
                 text = {
                     Text(
@@ -343,7 +343,7 @@ fun ThemeManagerScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                LazyRow(
+                FadingLazyRow(
                     modifier = Modifier.themeSectionHorizontalViewport(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
@@ -437,7 +437,7 @@ fun ThemeManagerScreen(
         }
         item {
             ThemeSection(title = stringResource(R.string.theme_manager_presets)) {
-                LazyRow(
+                FadingLazyRow(
                     modifier = Modifier.themeSectionHorizontalViewport(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
@@ -493,7 +493,7 @@ fun ThemeManagerScreen(
         }
         item {
             ThemeSection(title = stringResource(R.string.theme_manager_studio)) {
-                LazyRow(
+                FadingLazyRow(
                     modifier = Modifier
                         .themeSectionHorizontalViewport()
                         .testTag("theme_manager_categories"),

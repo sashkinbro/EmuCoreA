@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.hub.detail
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -564,7 +565,7 @@ private fun HubArticleBlock(
         "gallery" -> {
             val ids = block.array("assetIds").map { it.jsonPrimitive.content }
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FadingLazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ids, key = { it }) { assetId ->
                         article.assets[assetId]?.let { asset ->
                             Surface(

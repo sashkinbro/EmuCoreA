@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.hub
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -186,7 +187,7 @@ internal fun LazyGridScope.discoverContent(
             }
         }
         item(key = "shelf-store-row", span = { GridItemSpan(maxLineSpan) }) {
-            LazyRow(
+            FadingLazyRow(
                 modifier = Modifier.animateItem().fillMaxWidth().expandIntoHorizontalPadding(horizontalPadding).enterRise("shelf-store-row", 4),
                 contentPadding = PaddingValues(horizontal = horizontalPadding),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -220,7 +221,7 @@ private fun LazyGridScope.shelf(
         }
     }
     item(key = "shelf-${section.name}-row", span = { GridItemSpan(maxLineSpan) }) {
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier.animateItem().fillMaxWidth().expandIntoHorizontalPadding(horizontalPadding)
                 .enterRise("shelf-${section.name}-row", section.ordinal),
             contentPadding = PaddingValues(horizontal = horizontalPadding),

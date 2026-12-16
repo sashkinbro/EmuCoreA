@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
 import android.os.Build
 import android.view.Gravity
@@ -798,7 +799,7 @@ private fun GameSettingsManagerTabRow(
     selectedTab: GameSettingsManagerTab,
     onSelected: (GameSettingsManagerTab) -> Unit
 ) {
-    LazyRow(
+    FadingLazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusGroup(),
@@ -1498,7 +1499,7 @@ private fun SelectionRow(
                 SettingHelpButton(title = title, description = it)
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .sectionContentFullBleed(GameSettingsSectionContentPadding)
