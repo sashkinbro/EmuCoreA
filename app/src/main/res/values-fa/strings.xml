@@ -2470,7 +2470,7 @@
     <string name="game_screenshot">عکس صفحه</string>
     <string name="game_screenshot_failed">ذخیره عکس صفحه ممکن نشد</string>
     <string name="game_screenshot_saved">عکس صفحه در Pictures/EmuCoreA ذخیره شد</string>
-    <string name="picker_no_document_handler">هیچ مدیر فایلی برای انتخاب پوشه‌ها پیدا نشد. لطفاً یک برنامه مدیر فایل نصب کنید و دوباره تلاش کنید.</string>
+    <string name="picker_no_document_handler">هیچ مدیر فایلی برای انتخاب فایل‌ها یا پوشه‌ها پیدا نشد. لطفاً یک برنامه مدیر فایل نصب کنید و دوباره تلاش کنید.</string>
     <string name="settings_gamepad_external_player_one">اولویت کنترلر خارجی برای بازیکن ۱</string>
     <string name="settings_gamepad_external_player_one_desc">اختصاص کنترلر Bluetooth یا USB به بازیکن ۱ پیش از کنترل‌های داخلی دستگاه دستی</string>
     <string name="settings_help_gamepad_external_player_one">هنگام اتصال دستگاه دستی به تلویزیون این گزینه را روشن نگه دارید: کنترلر خارجی Bluetooth یا USB به‌طور خودکار بازیکن ۱ می‌شود و کنترل‌های داخلی به بازیکن ۲ منتقل می‌شوند. اگر می‌خواهید در بازی چندنفره محلی کنترل‌های داخلی بازیکن ۱ باقی بمانند، آن را خاموش کنید.</string>

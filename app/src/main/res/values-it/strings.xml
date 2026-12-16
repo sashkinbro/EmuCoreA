@@ -2455,7 +2455,7 @@
     <string name="game_screenshot">Screenshot</string>
     <string name="game_screenshot_failed">Impossibile salvare lo screenshot</string>
     <string name="game_screenshot_saved">Screenshot salvato in Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Nessun file manager trovato per selezionare le cartelle. Installa un\'app di gestione file e riprova.</string>
+    <string name="picker_no_document_handler">Nessun file manager trovato per selezionare file o cartelle. Installa un\'app di gestione file e riprova.</string>
     <string name="settings_gamepad_external_player_one">Preferisci controller esterno per il giocatore 1</string>
     <string name="settings_gamepad_external_player_one_desc">Assegna un controller Bluetooth o USB al giocatore 1 prima dei comandi integrati della console portatile</string>
     <string name="settings_help_gamepad_external_player_one">Mantieni attiva questa opzione quando colleghi una console portatile alla TV: il controller Bluetooth o USB esterno diventa automaticamente il giocatore 1 e i comandi integrati passano al giocatore 2. Disattivala se vuoi che i comandi integrati restino il giocatore 1 nel multigiocatore locale.</string>

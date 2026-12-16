@@ -2478,7 +2478,7 @@
     <string name="game_screenshot">Screenshot</string>
     <string name="game_screenshot_failed">Couldn’t save the screenshot</string>
     <string name="game_screenshot_saved">Screenshot saved to Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">No file manager found to pick folders. Please install a file manager app and try again.</string>
+    <string name="picker_no_document_handler">No file manager found to pick files or folders. Please install a file manager app and try again.</string>
     <string name="settings_gamepad_external_player_one">Prefer External Controller for Player 1</string>
     <string name="settings_gamepad_external_player_one_desc">Assign a Bluetooth or USB controller to Player 1 ahead of built-in handheld controls</string>
     <string name="settings_help_gamepad_external_player_one">Keep this enabled when connecting a handheld to a TV: an external Bluetooth or USB controller becomes Player 1 automatically, while the built-in controls move to Player 2. Disable it when you want the handheld controls to remain Player 1 for local multiplayer.</string>

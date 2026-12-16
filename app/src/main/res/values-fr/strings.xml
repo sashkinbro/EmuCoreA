@@ -2457,7 +2457,7 @@
     <string name="game_screenshot">Capture</string>
     <string name="game_screenshot_failed">Impossible d’enregistrer la capture</string>
     <string name="game_screenshot_saved">Capture enregistrée dans Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Aucun gestionnaire de fichiers trouvé pour choisir des dossiers. Veuillez installer une application de gestion de fichiers et réessayer.</string>
+    <string name="picker_no_document_handler">Aucun gestionnaire de fichiers trouvé pour choisir des fichiers ou des dossiers. Veuillez installer une application de gestion de fichiers et réessayer.</string>
     <string name="settings_gamepad_external_player_one">Priorité à la manette externe pour le joueur 1</string>
     <string name="settings_gamepad_external_player_one_desc">Attribuer une manette Bluetooth ou USB au joueur 1 avant les commandes intégrées de la console portable</string>
     <string name="settings_help_gamepad_external_player_one">Laissez cette option activée lorsque vous connectez une console portable au téléviseur : la manette Bluetooth ou USB externe devient automatiquement le joueur 1 et les commandes intégrées passent au joueur 2. Désactivez-la si vous souhaitez conserver les commandes intégrées pour le joueur 1 en multijoueur local.</string>

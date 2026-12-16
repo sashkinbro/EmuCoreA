@@ -2460,7 +2460,7 @@
     <string name="game_screenshot">Знімок</string>
     <string name="game_screenshot_failed">Не вдалося зберегти знімок</string>
     <string name="game_screenshot_saved">Знімок збережено в Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Не знайдено файлового менеджера для вибору папок. Встановіть застосунок файлового менеджера та спробуйте ще раз.</string>
+    <string name="picker_no_document_handler">Не знайдено файлового менеджера для вибору файлів або папок. Встановіть застосунок файлового менеджера та спробуйте ще раз.</string>
     <string name="settings_gamepad_external_player_one">Зовнішній контролер як Гравець 1</string>
     <string name="settings_gamepad_external_player_one_desc">Призначати Bluetooth- або USB-контролер Гравцем 1 замість вбудованого керування консолі</string>
     <string name="settings_help_gamepad_external_player_one">Залиште ввімкненим при підключенні портативної консолі до телевізора: зовнішній Bluetooth- або USB-контролер автоматично стане Гравцем 1, а вбудоване керування — Гравцем 2. Вимкніть, якщо для локальної гри вбудоване керування має залишатися Гравцем 1.</string>

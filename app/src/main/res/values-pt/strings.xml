@@ -2457,7 +2457,7 @@
     <string name="game_screenshot">Captura</string>
     <string name="game_screenshot_failed">Não foi possível salvar a captura</string>
     <string name="game_screenshot_saved">Captura salva em Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Nenhum gerenciador de arquivos encontrado para escolher pastas. Instale um aplicativo gerenciador de arquivos e tente novamente.</string>
+    <string name="picker_no_document_handler">Nenhum gerenciador de arquivos encontrado para escolher arquivos ou pastas. Instale um aplicativo gerenciador de arquivos e tente novamente.</string>
     <string name="settings_gamepad_external_player_one">Preferir controle externo para o Jogador 1</string>
     <string name="settings_gamepad_external_player_one_desc">Atribuir um controle Bluetooth ou USB ao Jogador 1 antes dos controles integrados do portátil</string>
     <string name="settings_help_gamepad_external_player_one">Mantenha ativado ao conectar um portátil à TV: o controle Bluetooth ou USB externo se torna automaticamente o Jogador 1, enquanto os controles integrados passam para o Jogador 2. Desative se quiser manter os controles integrados como Jogador 1 no multijogador local.</string>

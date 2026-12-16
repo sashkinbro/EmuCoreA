@@ -2457,7 +2457,7 @@
     <string name="game_screenshot">Captura</string>
     <string name="game_screenshot_failed">No se pudo guardar la captura</string>
     <string name="game_screenshot_saved">Captura guardada en Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">No se encontró ningún explorador de archivos para elegir carpetas. Instala una aplicación de explorador de archivos e inténtalo de nuevo.</string>
+    <string name="picker_no_document_handler">No se encontró ningún explorador de archivos para elegir archivos o carpetas. Instala una aplicación de explorador de archivos e inténtalo de nuevo.</string>
     <string name="settings_gamepad_external_player_one">Preferir mando externo para el jugador 1</string>
     <string name="settings_gamepad_external_player_one_desc">Asignar un mando Bluetooth o USB al jugador 1 antes que los controles integrados de la consola portátil</string>
     <string name="settings_help_gamepad_external_player_one">Déjalo activado al conectar una consola portátil al televisor: el mando Bluetooth o USB externo se convierte automáticamente en el jugador 1 y los controles integrados pasan al jugador 2. Desactívalo si quieres que los controles integrados sigan siendo el jugador 1 en el multijugador local.</string>

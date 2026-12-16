@@ -2476,7 +2476,7 @@
     <string name="game_screenshot">Zrzut</string>
     <string name="game_screenshot_failed">Nie udało się zapisać zrzutu</string>
     <string name="game_screenshot_saved">Zrzut zapisano w Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Nie znaleziono menedżera plików do wyboru folderów. Zainstaluj aplikację menedżera plików i spróbuj ponownie.</string>
+    <string name="picker_no_document_handler">Nie znaleziono menedżera plików do wyboru plików lub folderów. Zainstaluj aplikację menedżera plików i spróbuj ponownie.</string>
     <string name="settings_gamepad_external_player_one">Preferuj zewnętrzny kontroler dla gracza 1</string>
     <string name="settings_gamepad_external_player_one_desc">Przypisz kontroler Bluetooth lub USB do gracza 1 przed wbudowanym sterowaniem konsoli przenośnej</string>
     <string name="settings_help_gamepad_external_player_one">Pozostaw włączone podczas podłączania konsoli przenośnej do telewizora: zewnętrzny kontroler Bluetooth lub USB automatycznie zostanie graczem 1, a wbudowane sterowanie przejdzie na gracza 2. Wyłącz, jeśli w lokalnym trybie wieloosobowym wbudowane sterowanie ma pozostać graczem 1.</string>

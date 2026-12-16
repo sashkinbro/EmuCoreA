@@ -2455,7 +2455,7 @@
     <string name="game_screenshot">Görüntü al</string>
     <string name="game_screenshot_failed">Ekran görüntüsü kaydedilemedi</string>
     <string name="game_screenshot_saved">Ekran görüntüsü Pictures/EmuCoreA klasörüne kaydedildi</string>
-    <string name="picker_no_document_handler">Klasör seçmek için dosya yöneticisi bulunamadı. Lütfen bir dosya yöneticisi uygulaması yükleyip tekrar deneyin.</string>
+    <string name="picker_no_document_handler">Dosya veya klasör seçmek için dosya yöneticisi bulunamadı. Lütfen bir dosya yöneticisi uygulaması yükleyip tekrar deneyin.</string>
     <string name="settings_gamepad_external_player_one">Oyuncu 1 için Harici Kumandaya Öncelik Ver</string>
     <string name="settings_gamepad_external_player_one_desc">Bluetooth veya USB kumandayı dahili el konsolu kontrollerinden önce Oyuncu 1 olarak ata</string>
     <string name="settings_help_gamepad_external_player_one">El konsolunu TV\'ye bağlarken bunu açık tutun: harici Bluetooth veya USB kumanda otomatik olarak Oyuncu 1 olur, dahili kontroller ise Oyuncu 2\'ye geçer. Yerel çok oyunculu modda dahili kontrollerin Oyuncu 1 olarak kalmasını istiyorsanız kapatın.</string>

@@ -2457,7 +2457,7 @@
     <string name="game_screenshot">Screenshot</string>
     <string name="game_screenshot_failed">Screenshot konnte nicht gespeichert werden</string>
     <string name="game_screenshot_saved">Screenshot in Pictures/EmuCoreA gespeichert</string>
-    <string name="picker_no_document_handler">Kein Dateimanager zum Auswählen von Ordnern gefunden. Bitte installiere eine Dateimanager-App und versuche es erneut.</string>
+    <string name="picker_no_document_handler">Kein Dateimanager zum Auswählen von Dateien oder Ordnern gefunden. Bitte installiere eine Dateimanager-App und versuche es erneut.</string>
     <string name="settings_gamepad_external_player_one">Externen Controller für Spieler 1 bevorzugen</string>
     <string name="settings_gamepad_external_player_one_desc">Einen Bluetooth- oder USB-Controller vor der integrierten Handheld-Steuerung Spieler 1 zuweisen</string>
     <string name="settings_help_gamepad_external_player_one">Beim Anschluss eines Handhelds an einen Fernseher aktiviert lassen: Ein externer Bluetooth- oder USB-Controller wird automatisch Spieler 1, während die integrierte Steuerung zu Spieler 2 wechselt. Deaktivieren, wenn die integrierte Steuerung im lokalen Mehrspielermodus Spieler 1 bleiben soll.</string>

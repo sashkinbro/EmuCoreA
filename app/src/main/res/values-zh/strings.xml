@@ -2456,7 +2456,7 @@
     <string name="game_screenshot">截图</string>
     <string name="game_screenshot_failed">无法保存截图</string>
     <string name="game_screenshot_saved">截图已保存到 Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">未找到可用于选择文件夹的文件管理器。请安装文件管理器应用，然后重试。</string>
+    <string name="picker_no_document_handler">未找到可用于选择文件或文件夹的文件管理器。请安装文件管理器应用，然后重试。</string>
     <string name="settings_gamepad_external_player_one">优先将外接手柄设为玩家 1</string>
     <string name="settings_gamepad_external_player_one_desc">优先于掌机内置控制，将 Bluetooth 或 USB 手柄分配给玩家 1</string>
     <string name="settings_help_gamepad_external_player_one">将掌机连接到电视时请保持开启：外接 Bluetooth 或 USB 手柄会自动成为玩家 1，内置控制则移至玩家 2。如果本地多人游戏需要内置控制保持为玩家 1，请关闭此选项。</string>

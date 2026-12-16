@@ -2476,7 +2476,7 @@
     <string name="game_screenshot">Snímek</string>
     <string name="game_screenshot_failed">Snímek se nepodařilo uložit</string>
     <string name="game_screenshot_saved">Snímek uložen do Pictures/EmuCoreA</string>
-    <string name="picker_no_document_handler">Nenalezen žádný správce souborů pro výběr složek. Nainstalujte si aplikaci správce souborů a zkuste to znovu.</string>
+    <string name="picker_no_document_handler">Nenalezen žádný správce souborů pro výběr souborů nebo složek. Nainstalujte si aplikaci správce souborů a zkuste to znovu.</string>
     <string name="settings_gamepad_external_player_one">Upřednostnit externí ovladač pro hráče 1</string>
     <string name="settings_gamepad_external_player_one_desc">Přiřadit ovladač Bluetooth nebo USB hráči 1 před vestavěným ovládáním handheldu</string>
     <string name="settings_help_gamepad_external_player_one">Při připojení handheldu k televizi ponechte zapnuto: externí ovladač Bluetooth nebo USB se automaticky stane hráčem 1 a vestavěné ovládání se přesune na hráče 2. Vypněte, pokud má při místní hře pro více hráčů zůstat hráčem 1 vestavěné ovládání.</string>
