@@ -3,6 +3,7 @@ package com.sbro.emucorea.core
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AtomicFile
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -48,6 +49,42 @@ object CoreOptionStore {
         prefs?.edit()?.putString(key, value)?.apply()
     }
 
+    /**
+     * Global overrides for backups (local file, Google Drive, Firebase). The network MAC stays out:
+     * it is this device's identity, and two devices sharing it would collide on ad hoc networks.
+     */
+    @Synchronized
+    fun exportJson(context: Context): JSONObject {
+        if (prefs == null) initialize(context)
+        return JSONObject().apply {
+            cache.filterKeys { it !in networkMacKeys }.toSortedMap().forEach { (key, value) -> put(key, value) }
+        }
+    }
+
+    /** Replaces the global overrides with a backup's; unknown options and the network MAC are ignored. */
+    @Synchronized
+    fun importJson(context: Context, json: JSONObject) {
+        if (prefs == null) initialize(context)
+        val incoming = buildMap {
+            json.keys().forEach { key ->
+                val value = json.opt(key) as? String ?: return@forEach
+                if (key !in networkMacKeys && PpssppCoreOptions.option(key) != null && value.length <= MAX_IMPORTED_VALUE_LENGTH) {
+                    put(key, value)
+                }
+            }
+        }
+        val stale = cache.keys.filter { it !in networkMacKeys && it !in incoming }
+        stale.forEach(cache::remove)
+        cache.putAll(incoming)
+        prefs?.edit()?.apply {
+            stale.forEach(::remove)
+            incoming.forEach { (key, value) -> putString(key, value) }
+        }?.commit()
+    }
+
+    private const val MAX_IMPORTED_VALUE_LENGTH = 1024
+
+    @Synchronized
     fun initialize(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         cache.clear()

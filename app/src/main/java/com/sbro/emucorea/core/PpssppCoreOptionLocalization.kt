@@ -160,7 +160,7 @@ object PpssppCoreOptionLocalization {
                     val split = line.indexOf('=')
                     if (split <= 0) return@forEach
                     val key = line.substring(0, split).trim()
-                    val value = line.substring(split + 1).trim()
+                    val value = stripIniComment(line.substring(split + 1))
                     // PPSSPP's desktop translations mark keyboard accelerators
                     // with '&'. Android has no such shortcut in these controls.
                     values.putIfAbsent(normalize(key), value.replace("&", ""))
@@ -173,6 +173,24 @@ object PpssppCoreOptionLocalization {
     private val resourceLanguages = listOf(
         "ar", "cs", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pl", "pt", "ru", "tr", "uk", "zh",
     )
+
+    /**
+     * The value part of a PPSSPP ini line, read the way PPSSPP's IniFile does: an unescaped `#`
+     * starts a comment (translators tag lines with `# AI translated`), and `\#` is a literal `#`.
+     */
+    internal fun stripIniComment(raw: String): String {
+        val out = StringBuilder(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            val c = raw[i]
+            if (c == '\\' && i + 1 < raw.length && raw[i + 1] == '#') {
+                out.append('#'); i += 2; continue
+            }
+            if (c == '#') break
+            out.append(c); i++
+        }
+        return out.toString().trim()
+    }
 
     private fun isTechnical(value: String): Boolean =
         value.matches(Regex("^(?:[A-Z0-9][A-Za-z0-9+._:/()%-]*|[0-9]+(?:\\.[0-9]+)?%?|[xX][0-9]+)$")) ||

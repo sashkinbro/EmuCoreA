@@ -39,6 +39,7 @@ class DriveBackupArchive(private val context: Context) {
     private val preferences = AppPreferences(context)
     private val perGame = PerGameSettingsRepository(context)
     private val cheats = CheatRepository(context)
+    private val inputRemap = com.sbro.emucorea.data.InputRemapRepository(context)
     val workDir = File(context.noBackupFilesDir, "drive-backup").apply { mkdirs() }
     private val transaction = File(context.noBackupFilesDir, "drive-restore")
     private val journal get() = AtomicFile(File(transaction, "journal.json"))
@@ -62,7 +63,7 @@ class DriveBackupArchive(private val context: Context) {
     }
 
     private fun allowed(name: String): Boolean {
-        if (name in JSON_FILES) return true
+        if (name in JSON_FILES || name in OPTIONAL_JSON_FILES) return true
         val parts = name.split('/')
         if (parts.size < 2 || parts.any { it.isBlank() || it == "." || it == ".." || '\\' in it || ':' in it }) return false
         return when (parts[0]) {
@@ -124,7 +125,9 @@ class DriveBackupArchive(private val context: Context) {
         val json = sortedMapOf(
             "settings.json" to portableSettings(exportSettings()),
             "per-game.json" to portablePerGame(perGame.exportJson()),
-            "cheats.json" to cheats.exportJson()
+            "cheats.json" to cheats.exportJson(),
+            INPUT_REMAP_JSON to inputRemap.exportJson(),
+            CORE_OPTIONS_JSON to com.sbro.emucorea.core.CoreOptionStore.exportJson(context)
         )
         val manifest = JSONObject().put("format", FORMAT).put("schema", 1)
             .put("appVersion", BuildConfig.VERSION_NAME).put("coreVersion", ProfileDeviceInfoProvider.CORE_VERSION)
@@ -176,7 +179,7 @@ class DriveBackupArchive(private val context: Context) {
                     if (!allowed(name) || !seen.add(name)) invalid()
                     val size = spec.getLong("size")
                     if (size < 0 || size > Long.MAX_VALUE - total) invalid()
-                    if (name in JSON_FILES && size > MAX_JSON_BYTES) invalid()
+                    if ((name in JSON_FILES || name in OPTIONAL_JSON_FILES) && size > MAX_JSON_BYTES) invalid()
                     total += size
                 }
                 if (!seen.containsAll(JSON_FILES)) invalid()
@@ -198,6 +201,7 @@ class DriveBackupArchive(private val context: Context) {
                     if (actual != size || hash.digest().hex() != spec.getString("sha256")) invalid()
                 }
                 JSON_FILES.forEach { JSONObject(File(stage, it).readText()) }
+                OPTIONAL_JSON_FILES.forEach { name -> File(stage, name).takeIf { it.isFile }?.let { JSONObject(it.readText()) } }
                 return manifest
             }
         } catch (error: Throwable) {
@@ -238,6 +242,8 @@ class DriveBackupArchive(private val context: Context) {
         writeAtomic(File(transaction, "settings.json"), oldSettings)
         writeAtomic(File(transaction, "per-game.json"), perGame.exportJson())
         writeAtomic(File(transaction, "cheats.json"), cheats.exportJson())
+        writeAtomic(File(transaction, INPUT_REMAP_JSON), inputRemap.exportJson())
+        writeAtomic(File(transaction, CORE_OPTIONS_JSON), com.sbro.emucorea.core.CoreOptionStore.exportJson(context))
         for (i in 0 until changes.length()) {
             val change = changes.getJSONObject(i)
             if (change.getBoolean("existed")) {
@@ -273,6 +279,13 @@ class DriveBackupArchive(private val context: Context) {
                 }
                 importSettings(incoming)
                 if ("settings" in categories) perGame.importJson(portablePerGame(JSONObject(File(stage, "per-game.json").readText())))
+                // Snapshots made before remapping existed have no such file and leave it as it is.
+                if ("settings" in categories) File(stage, INPUT_REMAP_JSON).takeIf { it.isFile }?.let {
+                    inputRemap.importJson(JSONObject(it.readText()))
+                }
+                if ("settings" in categories) File(stage, CORE_OPTIONS_JSON).takeIf { it.isFile }?.let {
+                    com.sbro.emucorea.core.CoreOptionStore.importJson(context, JSONObject(it.readText()))
+                }
             }
             if ("cheat-files" in categories) cheats.importJson(JSONObject(File(stage, "cheats.json").readText()))
             writeAtomic(journal.baseFile, record.put("committed", true))
@@ -299,6 +312,10 @@ class DriveBackupArchive(private val context: Context) {
             importSettings(JSONObject(File(transaction, "settings.json").readText()))
             perGame.importJson(JSONObject(File(transaction, "per-game.json").readText()))
             cheats.importJson(JSONObject(File(transaction, "cheats.json").readText()))
+            File(transaction, INPUT_REMAP_JSON).takeIf { it.isFile }?.let { inputRemap.importJson(JSONObject(it.readText())) }
+            File(transaction, CORE_OPTIONS_JSON).takeIf { it.isFile }?.let {
+                com.sbro.emucorea.core.CoreOptionStore.importJson(context, JSONObject(it.readText()))
+            }
         }
         journal.delete()
     }
@@ -332,6 +349,10 @@ class DriveBackupArchive(private val context: Context) {
         const val FORMAT = "emucorea-drive-backup"
         val ALL_CATEGORIES = setOf("settings", "memory-stick", "memory-cards", "save-states", "cheat-files", "patches", "customization", "textures")
         private val JSON_FILES = setOf("settings.json", "per-game.json", "cheats.json")
+        private const val INPUT_REMAP_JSON = "input-remap.json"
+        /** JSON entries newer snapshots carry; older snapshots without them stay valid. */
+        private const val CORE_OPTIONS_JSON = "core-options.json"
+        private val OPTIONAL_JSON_FILES = setOf(INPUT_REMAP_JSON, CORE_OPTIONS_JSON)
         private val LOCAL_KEYS = setOf("hiddenGamePaths", "gamePath", "gamePaths", "emulatorDataPath", "customDriverPath", "gpuDriverType", "onboardingCompleted", "coverDownloadBaseUrl", "arcadeCoverDownloadBaseUrl")
         private val STYLE_KEYS = setOf("themeMode", "customTheme", "customThemeLibrary", "appFontChoice", "appFontScale", "customFontName", "homeGridScale", "homeBackgroundDim", "homeBackgroundType", "homeBackgroundPreset", "emulationSideArtworkDim", "emulationSideArtwork", "touchControlVisualStyle", "touchControlPressEffect", "gameMenuLayoutStyle", "drawerVisualStyle", "coverArtStyle")
         private const val MAX_JSON_BYTES = 32L * 1024 * 1024

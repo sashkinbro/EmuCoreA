@@ -41,6 +41,7 @@ import com.sbro.emucorea.core.PerformancePresets
 import com.sbro.emucorea.core.resolveAndroidGamePhase
 import com.sbro.emucorea.core.normalizeUpscale
 import com.sbro.emucorea.data.AppPreferences
+import com.sbro.emucorea.data.InputRemapRepository
 import com.sbro.emucorea.data.SettingsSnapshot
 import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
 import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
@@ -1125,6 +1126,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     attemptPinnedPath = launchPath
                 }
                 Log.i(TAG, "Prepared launch path=$launchPath originalPath=$path")
+                // Button remaps follow the game: its own profile, or the global one.
+                runCatching {
+                    InputRemapRepository(getApplication())
+                        .activateGame(if (autotestMode) null else activePerGameKey())
+                }
                 if (autotestMode) {
                     val safePath = path.orEmpty()
                     currentGameTitle = File(safePath).nameWithoutExtension.ifBlank { "Autotest ELF" }
@@ -1434,6 +1440,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
         }
+    }
+
+    /** Turbo toggle from the quick dock: fast-forward stays on until toggled off or the game stops. */
+    fun setFastForwardHeld(held: Boolean) {
+        NativeApp.setFastForwardLatched(held)
     }
 
     fun togglePause() {
@@ -1937,6 +1948,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
             updatedLayouts[controlId] = control.copy(surfaceOnly = enabled)
             persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+        }
+    }
+
+    /** Replaces the whole layout of the current scope (editor undo/redo and saved layouts). */
+    fun restoreTouchControlsLayout(layouts: Map<String, OverlayControlLayout>, library: CustomTouchControlLibrary) {
+        viewModelScope.launch {
+            persistTouchControlsLayout(_uiState.value.copy(controlLayouts = layouts))
+            val sanitized = library.sanitized()
+            if (sanitized != _uiState.value.customTouchControls) setCustomTouchControls(sanitized)
         }
     }
 

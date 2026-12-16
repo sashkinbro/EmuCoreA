@@ -24,6 +24,7 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     "pressure" -> R.string.settings_gamepad_action_pressure
     GamepadManager.ACTION_QUICK_SAVE -> R.string.emulation_quick_save
     GamepadManager.ACTION_QUICK_LOAD -> R.string.emulation_quick_load
+    "walk" -> R.string.controls_action_walk
     GamepadManager.ACTION_FAST_FORWARD -> R.string.emulation_fast_forward
     GamepadManager.ACTION_REWIND -> R.string.emulation_rewind
     "dpad_up" -> R.string.settings_gamepad_action_dpad_up
