@@ -526,7 +526,7 @@ void SetFramebufferReadbackAllowed(bool allowed) {
 			CallbackRefused(op.callback);
 			return false;
 		}
-		// A game booted from a state alone (headless) runs without its disc. A state saved from that
+		// A game booted from a state alone (see bootFromState) runs without its disc. A state saved from that
 		// would hold the broken environment, and be no use with the game or without it.
 		if (op.type == OperationType::Save && PSP_CoreParameter().fileType == IdentifiedFileType::PPSSPP_SAVESTATE) {
 			ERROR_LOG(Log::SaveState, "Can't save a state while running from a state without its game");
@@ -1621,7 +1621,7 @@ void SetFramebufferReadbackAllowed(bool allowed) {
 
 	// NOTE: This can cause ending of the current renderpass, due to the readback needed for the screenshot.
 	void Process(bool captureRewind) {
-		if (captureRewind && !IsVSHSession()) {
+		if (captureRewind && !IsVSHSession() && !needsRestart) {
 			rewindStates.Process();
 		}
 		RunCompletions(true);
@@ -1635,8 +1635,15 @@ void SetFramebufferReadbackAllowed(bool allowed) {
 		}
 
 		std::unique_lock<std::mutex> lock(mutex);
-		if (!__KernelIsRunning()) {
-			ERROR_LOG(Log::SaveState, "Savestate failure: Unable to load without kernel, this should never happen.");
+		// After a load that failed with no way back, the state is half loaded (with null pointers in it) until
+		// the game restarts, so it can't be saved or measured.
+		const bool halfLoaded = needsRestart;
+		if (!__KernelIsRunning() || halfLoaded) {
+			if (halfLoaded) {
+				WARN_LOG(Log::SaveState, "Refusing savestate operations until the game restarts after a failed load");
+			} else {
+				ERROR_LOG(Log::SaveState, "Savestate failure: Unable to load without kernel, this should never happen.");
+			}
 			std::deque<Operation> operations;
 			operations.swap(g_pendingOperations);
 			needsProcess = false;
@@ -1667,6 +1674,10 @@ void SetFramebufferReadbackAllowed(bool allowed) {
 			}
 			ranAny = true;
 			g_pendingOperations.pop_front();
+			if (needsRestart) {
+				// Leave the rest for the next Process(), which refuses them.
+				break;
+			}
 		}
 		needsProcess = !g_pendingOperations.empty();
 		lock.unlock();

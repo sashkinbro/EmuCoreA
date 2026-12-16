@@ -79,13 +79,23 @@ static void UseLargeMem(int memsize) {
 	}
 }
 
-void DumpBlockDeviceAsync(std::shared_ptr<BlockDevice> bd, Path destPath, std::string title) {
-	NPDRMDemoBlockDevice *npdrmDemoBD = dynamic_cast<NPDRMDemoBlockDevice *>(bd.get());
+void DumpBlockDeviceAsync(const std::shared_ptr<BlockDevice> &mountedBD, const Path &sourcePath, Path destPath, std::string title) {
+	NPDRMDemoBlockDevice *npdrmDemoBD = dynamic_cast<NPDRMDemoBlockDevice *>(mountedBD.get());
 	if (npdrmDemoBD) {
 		INFO_LOG(Log::System, "Dumping NPDRM demo ISO... (%s)", destPath.c_str());
-		std::thread dumpThread([bd, title, destPath]() {
+		std::thread dumpThread([sourcePath, title, destPath]() {
 			SetCurrentThreadName("DumpBlockDevice");
 			AndroidJNIThreadContext jniContext;  // destPath can be a content URI.
+			// The dump opens the file itself: the mounted block device reads through the game's file loader,
+			// which is deleted when the game shuts down, and the dump may still be running then.
+			IdentifiedFileType type;
+			std::string errorString;
+			std::unique_ptr<FileLoader> loader(ResolveFileLoaderTarget(ConstructFileLoader(sourcePath), &type, &errorString));
+			std::unique_ptr<BlockDevice> bd(loader ? ConstructBlockDevice(loader.get(), &errorString) : nullptr);
+			if (!bd) {
+				ERROR_LOG(Log::System, "Failed to open %s for NPDRM demo ISO dump: %s", sourcePath.c_str(), errorString.c_str());
+				return;
+			}
 			File::CreateFullPath(destPath.NavigateUp());
 			if (File::Exists(destPath)) {
 				INFO_LOG(Log::System, "Dump file already exists, skipping: %s", destPath.c_str());
@@ -492,6 +502,12 @@ static void InstallDrmBBPackage(const std::string &discId) {
 
 	bool hasEboot = false;
 	for (const DrmBBFile &file : files) {
+		// The names come from the package and are written into the game's folder.
+		if (!IsSafePathComponent(file.name)) {
+			WARN_LOG(Log::Loader, "Not installing %sEBOOT.PBP: bad file name '%s'", dir.c_str(), file.name.c_str());
+			g_OSD.RemoveProgressBar(osdId, false, 0.0f);
+			return;
+		}
 		if (file.name == "EBOOT.PBP") {
 			hasEboot = true;
 		} else if (endsWith(file.name, ".PRX")) {

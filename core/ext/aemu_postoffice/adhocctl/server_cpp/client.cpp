@@ -13,21 +13,29 @@ using namespace aemu_postoffice_server;
 
 namespace aemu_postoffice_adhocctl_server {
 
-Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config){
+Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config, struct banlist *banlist, struct social_filter *social_filter){
 	this->sock_fd = sock_fd;
 	this->ip = ip;
+	bool parse_status = this->banlist_ip.from_string(ip);
+	if (!parse_status){
+		LOG("%s: incoming ip address %s cannot be parsed into banlist format, please fix this\n", __func__, ip);
+		exit(1);
+	}
 	this->enet_server = enet_server;
 	this->port = port;
 	this->socket_name = socket_name;
 	this->protocol_revision = protocol_revision;
 	this->logged_in = false;
 	this->config = config;
+	this->banlist = banlist;
+	this->social_filter = social_filter;
 
 	this->game_code = "";
 	this->group = "";
 
 	this->create_time = std::chrono::high_resolution_clock::now();
 	this->last_seen = std::chrono::high_resolution_clock::now();
+	this->last_chat_message_send = std::chrono::high_resolution_clock::now() - std::chrono::milliseconds(1) * config->adhocctl_chat_min_interval_ms;
 
 	LOG_TS("%s: client with socket name %s created\n", __func__, socket_name.c_str());
 }
@@ -44,7 +52,7 @@ Client::~Client(){
 }
 
 static bool client_sent_too_much(const std::string &recv_buf, struct aemu_postoffice_server::config *config, Client *client){
-	if (recv_buf.length() > config->adhocctl_data_queue_size_limit_byte){
+	if (recv_buf.length() > (uint32_t)config->adhocctl_data_queue_size_limit_byte){
 		LOG_TS("%s: client %s %s is sending too much data\n", __func__, mac_bytes_to_mac_string(client->get_mac()).c_str(), client->get_socket_name().c_str());
 		return true;
 	}
@@ -52,7 +60,7 @@ static bool client_sent_too_much(const std::string &recv_buf, struct aemu_postof
 }
 
 static ServerToClientOpQueueStatus check_send_queue_size(const std::string &send_buf, struct aemu_postoffice_server::config *config, Client *client){
-	if (send_buf.length() > config->adhocctl_data_queue_size_limit_byte){
+	if (send_buf.length() > (uint32_t)config->adhocctl_data_queue_size_limit_byte){
 		LOG_TS("%s: client %s %s is not receiving data timely\n", __func__, mac_bytes_to_mac_string(client->get_mac()).c_str(), client->get_socket_name().c_str());
 		return ServerToClientOpQueueStatus::OVERFLOW;
 	}
@@ -176,6 +184,35 @@ ServerToClientOpQueueStatus Client::connect_notify(Client *peer){
 	return check_send_queue_size(this->send_buf, this->config, this);
 }
 
+bool Client::should_send_and_filter_chat(std::string &msg){
+	auto now = std::chrono::high_resolution_clock::now();
+	if ((now - last_chat_message_send) / std::chrono::milliseconds(1) < config->adhocctl_chat_min_interval_ms){
+		chat("Server", config->adhocctl_chat_slow_down_message);
+		return false;
+	}
+	last_chat_message_send = now;
+
+	if (!config->adhocctl_enable_chat){
+		chat("Server", config->adhocctl_chat_disabled_message);
+		return false;
+	}
+
+	if (banlist->chat_mute.is_banned(banlist_ip)){
+		LOG_TS("%s: %s %s is chat banned by ip, message [%s] black holed\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str());
+		return false;
+	}
+
+	std::string new_msg = social_filter->censor_string(msg);
+	if (new_msg != msg){
+		LOG_TS("%s: client %s %s 's message censored from [%s] to [%s]\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str(), new_msg.c_str());
+		msg = new_msg;
+	}
+
+	LOG_TS("%s: client %s %s sending message [%s] to group %s %s\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str(), game_code.c_str(), group.c_str());
+
+	return true;
+}
+
 ClientPumpStatus Client::process_recv_buf_v1(){
 	bool processed_packet = false;
 	while(true){
@@ -228,7 +265,7 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 				return ClientPumpStatus::ERROR;
 		}
 
-		if (recv_buf.length() < packet_size){
+		if (recv_buf.length() < (uint32_t)packet_size){
 			if (processed_packet){
 				last_seen = std::chrono::high_resolution_clock::now();
 			}
@@ -287,6 +324,12 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 					return ClientPumpStatus::ERROR;
 				}
 
+				std::string new_nickname = social_filter->censor_string(nickname);
+				if (nickname != new_nickname){
+					LOG_TS("%s: client %s %s nickname censored from %s to %s\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), nickname.c_str(), new_nickname.c_str());
+					nickname = new_nickname;
+				}
+
 				LOG_TS("%s: client %s %s logged in game %s with mac address %s channel %d\n", __func__, socket_name.c_str(), nickname.c_str(), game_code.c_str(), mac_bytes_to_mac_string(mac).c_str(), channel);
 
 				break;
@@ -337,11 +380,15 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 				op.mac = mac;
 				op.op = ClientOp::CHAT;
 				char buf[sizeof(packet->message) + 1] = {0};
-				strncpy(buf, packet->message, sizeof(packet->message));
+				strncpy(buf, packet->message, sizeof(buf) - 1);
 				op.chat.msg = std::string(buf);
+
+				if (!should_send_and_filter_chat(op.chat.msg)){
+					break;
+				}
+
 				client_ops.push_back(op);
 
-				LOG_TS("%s: client %s %s sending message [%s] to group %s %s\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), buf, game_code.c_str(), group.c_str());
 				break;
 			}
 			default:
@@ -361,7 +408,7 @@ ClientPumpStatus Client::pump_from_client(){
 		}
 	}
 
-	if ((std::chrono::high_resolution_clock::now() - last_seen) / std::chrono::milliseconds(1) > config->adhocctl_timeout_ms){
+	if ((uint64_t)((std::chrono::high_resolution_clock::now() - last_seen) / std::chrono::milliseconds(1)) > config->adhocctl_timeout_ms){
 		LOG_TS("%s: client %s %s has timed out\n", __func__, get_socket_name().c_str(), mac_bytes_to_mac_string(mac).c_str());
 		return ClientPumpStatus::TIMEDOUT;
 	}
@@ -486,6 +533,10 @@ int Client::get_channel(){
 void Client::get_client_ops(std::vector<client_op> &container){
 	std::swap(client_ops, container);
 	client_ops.clear();
+}
+
+const struct banlist_ip_addr_or_network &Client::get_banlist_ip(){
+	return banlist_ip;
 }
 
 }

@@ -372,7 +372,8 @@ bool ScreenshotNotifyPostGameRender(Draw::DrawContext *draw) {
 
 	if (!gpu->GetCurrentFramebuffer(buf, g_pendingScreenshot.type == ScreenshotType::Render ? GPU_DBG_FRAMEBUF_RENDER : GPU_DBG_FRAMEBUF_DISPLAY, maxRes)) {
 		FailPendingScreenshot();
-		return false;
+		// A readback that failed may still have ended the render pass (GL only finds out by reading).
+		return true;
 	}
 
 	int w;
@@ -483,7 +484,7 @@ bool Save8888RGBAScreenshot(std::vector<uint8_t> &bufferPNG, const u8 *bufferRGB
 	return success;
 }
 
-void TakeUserScreenshot() {
+void TakeUserScreenshot(bool gameImage) {
 	Path path = GetSysDirectory(DIRECTORY_SCREENSHOT);
 	// Make sure the screenshot directory exists.
 	File::CreateDir(path);
@@ -523,7 +524,9 @@ void TakeUserScreenshot() {
 
 	ScreenshotType type = g_Config.iScreenshotMode == (int)ScreenshotMode::GameImage ? ScreenshotType::Display : ScreenshotType::Output;
 
-	if (GetUIState() != UISTATE_INGAME) {
+	if (gameImage) {
+		type = ScreenshotType::Display;
+	} else if (GetUIState() != UISTATE_INGAME) {
 		// We're out in the UI, no game. The only type of screenshot available is output.
 		type = ScreenshotType::Output;
 	} else if (gpu && gpu->PresentsToOtherOutput()) {

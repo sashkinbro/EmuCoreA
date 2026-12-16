@@ -644,9 +644,6 @@ bool IsFlatVRGame() {
 }
 
 bool IsFlatVRScene() {
-	if (g_Config.bForceVR && (!vrFlatForced || !g_Config.bManualForceVR)) {
-		return false;
-	}
 	int vrMode = VR_GetConfig(VR_CONFIG_MODE);
 	return (vrMode == VR_MODE_MONO_SCREEN) || (vrMode == VR_MODE_STEREO_SCREEN);
 }
@@ -744,7 +741,10 @@ void UpdateVRProjection(float* projMatrix, float* output) {
 			output[i] = 0;
 		}
 	}
-	output[11] *= g_Config.fFieldOfViewPercentage / 100.0f;
+	// Off while the Screen button forces the game's own view.
+	if (!vrFlatForced) {
+		output[11] *= g_Config.fVRFieldOfViewPercentage / 100.0f;
+	}
 }
 
 void UpdateVRView(float* leftEye, float* rightEye) {
@@ -873,7 +873,10 @@ void UpdateVRViewMatrices() {
 		// Stereoscopy: each eye half the IPD from the center, on opposite sides.
 		bool vrStereo = !PSP_CoreParameter().compat.vrCompat().ForceMono && g_Config.bEnableStereo;
 		if (vrStereo && IsVREnabled()) {
-			bool mirrored = vrMirroring[VR_MIRRORING_AXIS_Z] ^ (matrix == VR_VIEW_MATRIX_RIGHT_EYE);
+			// The eyes are apart along X, so the side follows the X mirroring, not Z's (which some games
+			// flip alone, with a camera looking down +Z).
+			// The setting is for games where that still comes out wrong.
+			bool mirrored = vrMirroring[VR_MIRRORING_AXIS_X] ^ (matrix == VR_VIEW_MATRIX_RIGHT_EYE) ^ g_Config.bSwapStereoEyes;
 			float dx = fabs(vrView[1].pose.position.x - vrView[0].pose.position.x);
 			float dy = fabs(vrView[1].pose.position.y - vrView[0].pose.position.y);
 			float dz = fabs(vrView[1].pose.position.z - vrView[0].pose.position.z);

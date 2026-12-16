@@ -527,7 +527,7 @@ static void ScanBoundingBox(BoundingBoxState &result, const float *cullMatrix, c
 }
 
 template<u32 posFmt, u32 idxFmt>
-static bool TestBoundingBoxFast(const float *cullMatrix, const void *vdata, const void *idata, int vertexCount, const VertexDecoder *dec, bool cpuCullSupported, ClipInfoFlags *clipInfoFlags) {
+static bool TestBoundingBoxFast(const float *cullMatrix, const void *vdata, const void *idata, int vertexCount, const VertexDecoder *dec, bool cpuCullSupported, ClipInfoFlags *clipInfoFlags, bool *behindNear) {
 	const int stride = dec->VertexSize();
 	const s8 *srcdata = (const s8 *)vdata + dec->posoff;
 	const bool depthClip = gstate.isDepthClipEnabled();
@@ -545,6 +545,9 @@ static bool TestBoundingBoxFast(const float *cullMatrix, const void *vdata, cons
 		!AnyCompareBitsSet(s.insideBottom) || !AnyCompareBitsSet(s.insideNear) || !AnyCompareBitsSet(s.insideFar)) {
 		// All vertices were outside one side of the clipping cube. We can skip the draw entirely.
 		return false;
+	}
+	if (behindNear) {
+		*behindNear = AnyCompareBitsSet(anyBehindNear);
 	}
 
 	float minProjZ = FLT_MAX;
@@ -617,17 +620,22 @@ static bool TestBoundingBoxFast(const float *cullMatrix, const void *vdata, cons
 		flags |= ClipInfoFlags::SoftClipCull;
 	}
 
-	if (minProjZ == maxProjZ) {
+	const bool flatZ = minProjZ == maxProjZ;
+	if (flatZ) {
 		// Probably a 2D draw. Send it through software transform!
 		flags |= ClipInfoFlags::FlatZ | ClipInfoFlags::SoftClipCull;
 	}
 
 	if (needFragmentDepthClamp()) {
+		// A clip space Z of exactly 0 stays 0 when interpolated, so a flat draw on the limit isn't clipped, and doesn't
+		// need the fragment shader clamp, which is slow on big draws like skies (a tenth of Burnout Dominator's frame at
+		// 3x on a Mali-G57). Where the near plane is at -W, rounding can still put parts of it outside.
+		const bool flatInside = flatZ && gstate_c.Use(GPU_USE_ZERO_TO_ONE_DEPTH) && minProjZ >= 0 && maxProjZ <= 65535;
 		if (gstate_c.Use(GPU_USE_DEPTH_CLAMP)) {
 			if (minProjZ < 0 || maxProjZ > 65535) {
 				flags |= ClipInfoFlags::DepthClamp;
 			}
-		} else if (minVertexZ <= 0 || maxVertexZ >= 65535 || (clipsNear && (nearZ < 0 || nearZ > 65535))) {
+		} else if (!flatInside && (minVertexZ <= 0 || maxVertexZ >= 65535 || (clipsNear && (nearZ < 0 || nearZ > 65535)))) {
 			// Including vertices right on the limit (Puyo Puyo Fever 2's flat Z = 0 ground): hardware clamp keeps
 			// what rounding puts just outside, the clip without it doesn't. On the near plane, losing that is the
 			// near clip.
@@ -645,14 +653,17 @@ ClipInfoFlags DrawEngineCommon::UncheckedClipInfoFlags() {
 	if (gstate.isModeThrough() || gstate.isModeClear()) {
 		return flags;
 	}
-	// Hardware depth clamp and clip planes are always on for these, so do the same with the fallbacks.
-	if (needFragmentDepthClamp() && !gstate_c.Use(GPU_USE_DEPTH_CLAMP)) {
+	// Hardware depth clamp and clip planes are always on for these, so do the same with the fallbacks, except
+	// the depth clamp on skinned draws. It writes gl_FragDepth, which turns off early depth testing (10% of
+	// God of War's time at 3x on a Mali-G57), and characters rarely reach the near or far plane. Morphed draws
+	// are rare.
+	const bool skinned = (gstate.vertType & GE_VTYPE_WEIGHT_MASK) != 0;
+	if (needFragmentDepthClamp() && !gstate_c.Use(GPU_USE_DEPTH_CLAMP) && !skinned) {
 		flags |= ClipInfoFlags::Valid | ClipInfoFlags::DepthClampFragment;
 	}
 	if (needFragmentMinMaxClipping() && !gstate_c.Use(GPU_USE_CLIP_DISTANCE)) {
 		// The discard costs fill rate (a quarter of the frame in Tekken 6 at 4x on Mali), and skinned draws are
 		// rarely past the range, so they're checked once decoded. Morphed ones are rare, and keep it.
-		const bool skinned = (gstate.vertType & GE_VTYPE_WEIGHT_MASK) != 0;
 		flags |= ClipInfoFlags::Valid | (skinned ? ClipInfoFlags::MinMaxZCheck : ClipInfoFlags::MinMaxZDiscard);
 	}
 	return flags;
@@ -737,7 +748,7 @@ void DrawEngineCommon::CheckSkinnedMinMaxZ(bool useHWTransform) {
 	}
 }
 
-bool DrawEngineCommon::TestBoundingBoxFast(const float *cullMatrix, const void *vdata, const void *idata, int vertexCount, const VertexDecoder *dec, u32 vertType, ClipInfoFlags *flags, bool cpuCullSupported) {
+bool DrawEngineCommon::TestBoundingBoxFast(const float *cullMatrix, const void *vdata, const void *idata, int vertexCount, const VertexDecoder *dec, u32 vertType, ClipInfoFlags *flags, bool cpuCullSupported, bool *behindNear) {
 	// Although this may lead to drawing that shouldn't happen, the viewport is more complex on VR.
 	// Let's always say objects are within bounds.
 	if (gstate_c.Use(GPU_USE_VIRTUAL_REALITY)) {
@@ -751,36 +762,36 @@ bool DrawEngineCommon::TestBoundingBoxFast(const float *cullMatrix, const void *
 	switch (vertType & GE_VTYPE_IDX_MASK) {
 	case GE_VTYPE_IDX_NONE:
 		switch (vertType & GE_VTYPE_POS_MASK) {
-		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags);
+		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_NONE>(cullMatrix, vdata, nullptr, vertexCount, dec, cpuCullSupported, flags, behindNear);
 		default:
 			break;
 		}
 		break;
 	case GE_VTYPE_IDX_8BIT:
 		switch (vertType & GE_VTYPE_POS_MASK) {
-		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
+		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_8BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
 		default:
 			break;
 		}
 		break;
 	case GE_VTYPE_IDX_16BIT:
 		switch (vertType & GE_VTYPE_POS_MASK) {
-		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
+		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_16BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
 		default:
 			break;
 		}
 		break;
 	case GE_VTYPE_IDX_32BIT:
 		switch (vertType & GE_VTYPE_POS_MASK) {
-		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
-		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags);
+		case GE_VTYPE_POS_8BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_8BIT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_16BIT: return ::TestBoundingBoxFast<GE_VTYPE_POS_16BIT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
+		case GE_VTYPE_POS_FLOAT: return ::TestBoundingBoxFast<GE_VTYPE_POS_FLOAT, GE_VTYPE_IDX_32BIT>(cullMatrix, vdata, idata, vertexCount, dec, cpuCullSupported, flags, behindNear);
 		default:
 			break;
 		}
@@ -1712,8 +1723,10 @@ Mat4F32 ComputeFinalProjMatrix() {
 	};
 
 	// TODO: Simply use Mat4F32 m(gstate_c.worldviewproj);
-	Mat4F32 wv = Mul4x3By4x4(Mat4x3F32(gstate.worldMatrix), Mat4F32::Load4x3(gstate.viewMatrix));
-	Mat4F32 m = Mul4x4By4x4(wv, Mat4F32(gstate.projMatrix));
+	float viewTemp[12];
+	Mat4F32 wv = Mul4x3By4x4(Mat4x3F32(gstate.worldMatrix), Mat4F32::Load4x3(GetRenderViewMatrix(viewTemp)));
+	float temp[16];
+	Mat4F32 m = Mul4x4By4x4(wv, Mat4F32(GetRenderProjMatrix(temp)));
 	// NOTE: Applying the translation actually works pre-divide, since W is also affected.
 	Vec4F32 scale = Vec4F32::LoadF24x3_One(&gstate.viewportxscale);
 	Vec4F32 translate = Vec4F32::Load(viewportTranslate);

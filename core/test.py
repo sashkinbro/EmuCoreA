@@ -223,13 +223,18 @@ tests_good = [
   "font/charglyphimage",
   "font/charglyphimageclip",
   "font/charimagerect",
+  "font/charinfo",
   "font/find",
   "font/fontinfo",
   "font/fontinfobyindex",
   "font/fontlist",
   "font/optimum",
   "font/resolution",
+  "font/select",
+  "font/shadowglyphimage",
+  "font/shadowglyphimageclip",
   "font/shadowimagerect",
+  "font/shadowinfo",
   "gpu/bounding/count",
   "gpu/bounding/planes",
   "gpu/bounding/vertexaddr",
@@ -739,14 +744,10 @@ tests_next = [
   "audio/output2/frequency",
   "audio/output2/rest",
   "font/fonttest",
-  "font/charinfo",
   "font/newlib",
   "font/open",
   "font/openfile",
   "font/openmem",
-  "font/shadowglyphimage",
-  "font/shadowglyphimageclip",
-  "font/shadowinfo",
   "gpu/displaylist/state",
   "gpu/ge/edramswizzle",
   "gpu/primitives/indices32",
@@ -756,6 +757,7 @@ tests_next = [
   "gpu/signals/jumps",
   "gpu/signals/simple",
   "gpu/simple/simple",
+  "gpu/textures/mipunset",  # DXT1 with stride 0 at a constant level 1 filters in black at (1,1)
   "intr/waits",
   "me/audiofifo",  # needs the Media Engine on, and Sony's ME firmware installed
   "me/vram",  # needs the Media Engine on, and Sony's ME firmware installed
@@ -790,6 +792,7 @@ tests_next = [
   "net/inet/stats",
   "net/inet/tcp",
   "net/inet/udp",
+  "net/inet/socktypes",  # Type 10 passes; the non-blocking connect errno and mixed TCP/type 10 connects don't.
   "net/primary/ether",
   # Two-console tests: run on two instances, through the built-in relay and in P2P (see run_pair_tests).
   "net/adhoc/discover",  # A console alone sleeps until another comes near; PPSSPP wakes at once

@@ -51,13 +51,22 @@ protected:
 	virtual UI::Size PopupWidth() const { return 550; }
 	virtual bool ShowButtons() const { return true; }
 	virtual bool CanComplete(DialogResult result) { return true; }
+	// Whether Enter presses the default button wherever focus is. If not, Enter only clicks the focused view.
+	virtual bool EnterTriggersDefault() const { return true; }
 	virtual void OnCompleted(DialogResult result) {}
 	std::string_view Title() { return title_; }
+	// Sets where the box goes in layoutBounds. Runs every frame, so the box follows when the window
+	// is resized: only the anchor params change, not the views.
+	virtual void PositionBox(UI::AnchorLayoutParams *params, const Bounds &layoutBounds);
 
 	void update() override;
+	ScreenRenderFlags render(ScreenRenderMode mode) override;
 
 private:
+	void UpdateBoxLayout();
+
 	UI::LinearLayout *box_ = nullptr;
+	UI::AnchorLayoutParams *boxParams_ = nullptr;
 	UI::Choice *defaultButton_ = nullptr;
 	ImageID button1Image_;
 	ImageID button2Image_;
@@ -172,6 +181,9 @@ public:
 
 	Event OnChange;
 
+protected:
+	bool EnterTriggersDefault() const override { return false; }
+
 private:
 	void OnDecrease(EventParams &params);
 	void OnIncrease(EventParams &params);
@@ -207,6 +219,9 @@ public:
 	const char *tag() const override { return "SliderFloatPopup"; }
 
 	Event OnChange;
+
+protected:
+	bool EnterTriggersDefault() const override { return false; }
 
 private:
 	void OnIncrease(EventParams &params);
@@ -278,8 +293,11 @@ protected:
 	UI::Size PopupWidth() const override {
 		return 350;
 	}
+	// Places the menu under its source view, which the screen below keeps (and lays out) while we're open.
+	void PositionBox(UI::AnchorLayoutParams *params, const Bounds &layoutBounds) override;
 	UI::View *sourceView_;
-	void AlignPopup(UI::View *parent);
+	// Returns the view to add the menu items to, inside a scroll view in case they don't fit on screen.
+	UI::ViewGroup *AddScrollingContents(UI::ViewGroup *parent);
 };
 
 // Once a selection has been made,

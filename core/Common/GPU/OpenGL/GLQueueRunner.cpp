@@ -634,9 +634,9 @@ retry_depth:
 	}
 
 	GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-	if (status != GL_FRAMEBUFFER_COMPLETE && !fbo->z_buffer) {
+	if (status != GL_FRAMEBUFFER_COMPLETE && !fbo->z_stencil_) {
 		CHECK_GL_ERROR_IF_DEBUG();
-		// Uh oh, maybe we need a z/stencil.  Platforms sometimes, right?
+		// Uh oh, maybe we need a z/stencil.  Platforms sometimes, right? Only retry once.
 		fbo->z_stencil_ = true;
 		goto retry_depth;
 	}
@@ -822,6 +822,14 @@ static void EnableDisableVertexArrays(uint32_t prevAttr, uint32_t newAttr) {
 
 void GLQueueRunner::PerformRenderPass(const GLRStep &step, bool first, bool last, GLQueueProfileContext &profile) {
 	CHECK_GL_ERROR_IF_DEBUG();
+
+	if (step.render.waitForPrevious && (!gl_extensions.IsGLES || gl_extensions.GLES3)) {
+		// Only the GPU waits, not this thread.
+		GLsync sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+		glFlush();
+		glWaitSync(sync, 0, GL_TIMEOUT_IGNORED);
+		glDeleteSync(sync);
+	}
 
 	PerformBindFramebufferAsRenderTarget(step);
 
@@ -1516,6 +1524,19 @@ void GLQueueRunner::PerformCopy(const GLRStep &step) {
 
 	_dbg_assert_(srcTex);
 	_dbg_assert_(dstTex);
+
+	// On Mali, glCopyImageSubData made every pass after it expensive on the CPU, and Jak and Daxter: The Lost Frontier
+	// copies 30 times a frame (57 against 23 ms on a Mali-G52). Copying from the framebuffer doesn't, and is no slower
+	// on Adreno. It can't copy within one framebuffer, since that would read the texture it writes.
+	if (step.copy.aspectMask == GL_COLOR_BUFFER_BIT && src != dst) {
+		fbo_bind_fb_target(true, src->handle);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, dstTex);
+		glCopyTexSubImage2D(GL_TEXTURE_2D, dstLevel, dstPos.x, dstPos.y, srcRect.x, srcRect.y, srcRect.w, srcRect.h);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		CHECK_GL_ERROR_IF_DEBUG();
+		return;
+	}
 
 	_assert_msg_(caps_.framebufferCopySupported, "Image copy extension expected");
 

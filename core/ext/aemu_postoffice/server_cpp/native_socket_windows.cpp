@@ -10,6 +10,7 @@
 #include <string>
 
 #include <stdint.h>
+#include <string.h>
 
 namespace aemu_postoffice_server {
 
@@ -47,13 +48,29 @@ bool native_error_is_accept_transient(int error){
 }
 
 AddrFamily get_addr_family(std::string ip){
-	int family = AF_INET6;
 	struct in6_addr addr6;
 	struct in_addr addr4;
 	if (inet_pton(AF_INET6, ip.c_str(), (void *)&addr6) == 1){
 		return AddrFamily::IPV6;
 	}
 	if (inet_pton(AF_INET, ip.c_str(), (void *)&addr4) == 1){
+		return AddrFamily::IPV4;
+	}
+	return AddrFamily::UNKNOWN;
+}
+
+AddrFamily get_ip6_bytes(const std::string &ip, uint8_t *buf){
+	struct in6_addr addr6;
+	struct in_addr addr4;
+	if (inet_pton(AF_INET6, ip.c_str(), (void *)&addr6) == 1){
+		memcpy(buf, addr6.s6_addr, 16);
+		return AddrFamily::IPV6;
+	}
+	if (inet_pton(AF_INET, ip.c_str(), (void *)&addr4) == 1){
+		memset(buf, 0, 10);
+		buf[10] = 0xff;
+		buf[11] = 0xff;
+		memcpy(&buf[12], &addr4, 4);
 		return AddrFamily::IPV4;
 	}
 	return AddrFamily::UNKNOWN;
@@ -106,7 +123,7 @@ int native_tcp_listen(std::string ip, uint16_t port){
 	if (win_sock_fd == INVALID_SOCKET){
 		return -1;
 	}
-	int sock_fd = win_sock_fd;
+	int sock_fd = (int)win_sock_fd;
 
 	if (family == AF_INET6){
 		DWORD v6_only_opt = 0;
@@ -148,7 +165,7 @@ int native_accept(int sock_fd, std::string *peer_addr, uint16_t *peer_port){
 	if (accept_result_win == INVALID_SOCKET){
 		return -1;
 	}
-	int accept_result = accept_result_win;
+	int accept_result = (int)accept_result_win;
 
 	u_long nbio = 1;
 	ioctlsocket(accept_result, FIONBIO, &nbio);

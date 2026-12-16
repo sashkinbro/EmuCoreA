@@ -90,6 +90,35 @@ submit.
 - Readbacks for the GE debugger and screenshots work. Headless has no backbuffer to read, like headless
   Vulkan, and the debugger falls back to the PSP's framebuffer.
 
+## GPU families
+
+iOS 15, the minimum, still runs on the A8 and A8X (iPad Air 2, iPad mini 4), which are
+`MTLGPUFamilyApple2`. Features newer families add are checked with `SupportsAppleFamily()` in
+`MetalRenderManager.h`, which is also true for every non-Apple GPU (Mac2 has them all).
+
+| Feature | Needs | Without it |
+|---|---|---|
+| Texture swizzle | Apple3 | Text textures are RGBA8 instead of R8 with a swizzle |
+| 16-bit packed formats (`B5G6R5Unorm` and the like) | Apple3 | 16-bit textures are expanded to 32-bit |
+| Depth clip mode (depth clamp) | Apple3 | No depth clamp |
+| Sampler compare functions | Apple3 | Not set |
+| 2D textures up to 16384 | Apple3 | 8192 |
+| Stencil export (`[[stencil]]`) | Apple5 | The stencil upload draws one bit at a time |
+| MSAA (for the stencil resolve) | Apple5 | No MSAA, the same rule as the Vulkan backend |
+| Clamp to border color | Apple7 on iOS | Clamp to edge |
+| Filtering 32-bit float formats (and mipmap generation from them) | Apple9 on iOS | `R32_FLOAT` doesn't claim `FMT_AUTOGEN_MIPS` |
+| 16 KB+ of threadgroup memory | Apple4 (16 KB on Apple2/3) | NNEDI3 4x texture scaling is refused, and textures aren't scaled |
+| Texture-to-buffer copies at 16-byte offsets | Apple3 (64 on Apple2) | The depth-only or stencil-only framebuffer copy aligns its buffer to 64 |
+
+Using a missing feature doesn't fail quietly: Metal's feature check asserts and aborts the app, even
+without the validation layer. That's how 2.0 crashed at startup on an iPad Air 2, on the first text
+texture, which had a swizzle. The swizzle limit is confirmed on that device; the others come from Apple's
+feature set tables. Those list texture swizzle as Apple2, though, so don't trust them over a device. The render
+scale is capped at `maxTextureSize / 1024` (1024 being the widest framebuffer), so 8x on Apple2. Not
+checked: filtering of the depth format, which Apple GPUs can't do before Apple9. We don't plan to filter
+depth textures. How to run a build on an iOS 15 device and read its crash report:
+[ios-device-testing.md](ios-device-testing.md).
+
 ## Testing
 
 - `PPSSPPHeadless --graphics=metal` renders offscreen, for frame dumps, savestates and the WebSocket debugger.

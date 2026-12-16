@@ -15,6 +15,7 @@
 // Official git repository and contact information can be found at
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -391,6 +392,12 @@ public:
 	}
 
 	void DebugAnnotate(const char *annotation) override;
+	void CureBug(uint32_t bug) override {
+		DrawContext::CureBug(bug);
+		// The render manager and the context keep their own copies of these.
+		renderManager_.SetSampleShadingBroken(bugs_.Has(Bugs::ADRENO_SAMPLE_SHADING_BROKEN));
+		vulkan_->SetSerializeShaderCompiles(bugs_.Has(Bugs::PVR_SHADER_COMPILE_RACE));
+	}
 	void Wait() override {
 		vkDeviceWaitIdle(vulkan_->GetDevice());
 	}
@@ -531,6 +538,10 @@ public:
 		return frameCount_;
 	}
 
+	int GetCurrentPassDrawCount() const override {
+		return renderManager_.GetCurrentPassDrawCount();
+	}
+
 	void FlushState() override {}
 
 	void ResetStats() override {
@@ -563,6 +574,7 @@ public:
 
 	std::vector<std::string> GetFeatureList() const override;
 	std::vector<std::string> GetExtensionList(bool device, bool enabledOnly) const override;
+	std::vector<std::string> GetLayerList(bool activeOnly) const override;
 
 	uint64_t GetNativeObject(NativeObject obj, void *srcObject) override;
 
@@ -1132,9 +1144,10 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 			bugs_.Infest(Bugs::NO_DEPTH_CANNOT_DISCARD_STENCIL_ADRENO);
 		}
 		// With MSAA, per-sample shading (which we turn on for draws that can discard) corrupts the image in small
-		// blocks, in draws of all kinds: OutRun 2006's car, scenery and HUD. Seen on Adreno 840 (driver 512.842.19);
-		// the 630 (driver 415) is fine. The 7xx is unchecked, so it gets the same treatment as the 8xx.
-		if (!turnip && ((adrenoModel >= 700 && adrenoModel < 900) || adrenoX)) {
+		// blocks, in draws of all kinds: OutRun 2006's car, scenery and HUD, Colin McRae's trees. Seen on Adreno 840
+		// (driver 512.842.19) and the Quest 2's 650 (driver 819); the 630 (driver 415) was fine. The 7xx is unchecked,
+		// so it gets the same treatment as the rest.
+		if (!turnip && ((adrenoModel >= 600 && adrenoModel < 900) || adrenoX)) {
 			bugs_.Infest(Bugs::ADRENO_SAMPLE_SHADING_BROKEN);
 		}
 		// Color write mask not masking write in certain scenarios with a depth test, see #10421.
@@ -1213,6 +1226,11 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 		// table it sized for the ones the shader stage uses, so a stage that skips one runs off the end of it.
 		// Seen on a BXM-8-256 (Moto G54): a page fault in vkCmdDrawIndexed every few seconds in F1 2009.
 		bugs_.Infest(Bugs::PVR_UNUSED_DYNAMIC_UBO_OVERRUN);
+		// Creating pipelines and shader modules on several threads at once crashes the driver's shader compiler
+		// (libufwriter, BILParseStream), or makes garbage colors. Only locking pipeline creation isn't enough. Seen on a
+		// BXM-8-256 (Moto G54, driver 1.15) and a GE8320 (Galaxy A21, driver 1.13), and in crash reports from several
+		// other Rogue GPUs.
+		bugs_.Infest(Bugs::PVR_SHADER_COMPILE_RACE);
 		// A shader that writes both clip and cull distances doesn't get culled (either one alone works), so
 		// geometry the PSP culls gets drawn. Seen on a BXM-8-256 (Moto G54) in DBZ Tenkaichi Tag Team and
 		// Monster Hunter 3rd. Without cull distances, draws reaching past the Z planes get clipped and culled on
@@ -1262,6 +1280,7 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 	}
 
 	renderManager_.SetSampleShadingBroken(bugs_.Has(Bugs::ADRENO_SAMPLE_SHADING_BROKEN));
+	vulkan_->SetSerializeShaderCompiles(bugs_.Has(Bugs::PVR_SHADER_COMPILE_RACE));
 
 	// Vulkan can support this through input attachments and various extensions, but not worth
 	// the trouble.
@@ -1888,6 +1907,44 @@ std::vector<std::string> VKContext::GetExtensionList(bool device, bool enabledOn
 		}
 	}
 	return extensions;
+}
+
+static std::vector<VkLayerProperties> EnumerateLayers(VkPhysicalDevice physicalDevice) {
+	std::vector<VkLayerProperties> props;
+	uint32_t count = 0;
+	VkResult res = physicalDevice ? vkEnumerateDeviceLayerProperties(physicalDevice, &count, nullptr) : vkEnumerateInstanceLayerProperties(&count, nullptr);
+	if (res != VK_SUCCESS || count == 0) {
+		return props;
+	}
+	props.resize(count);
+	res = physicalDevice ? vkEnumerateDeviceLayerProperties(physicalDevice, &count, props.data()) : vkEnumerateInstanceLayerProperties(&count, props.data());
+	if (res < 0) {
+		props.clear();
+		return props;
+	}
+	props.resize(count);
+	return props;
+}
+
+std::vector<std::string> VKContext::GetLayerList(bool activeOnly) const {
+	// vkEnumerateInstanceLayerProperties lists every installed layer, active or not. The loader answers
+	// the deprecated vkEnumerateDeviceLayerProperties with the layers it activated for the instance,
+	// implicit ones included.
+	std::vector<VkLayerProperties> active = EnumerateLayers(vulkan_->GetCurrentPhysicalDevice());
+	std::vector<VkLayerProperties> layers = activeOnly ? active : EnumerateLayers(VK_NULL_HANDLE);
+	std::vector<std::string> names;
+	for (const auto &layer : layers) {
+		if (!activeOnly) {
+			bool isActive = std::any_of(active.begin(), active.end(), [&](const VkLayerProperties &a) {
+				return !strcmp(a.layerName, layer.layerName);
+			});
+			if (isActive) {
+				continue;
+			}
+		}
+		names.push_back(StringFromFormat("%s (%s)", layer.layerName, layer.description));
+	}
+	return names;
 }
 
 uint32_t VKContext::GetDataFormatSupport(DataFormat fmt) const {

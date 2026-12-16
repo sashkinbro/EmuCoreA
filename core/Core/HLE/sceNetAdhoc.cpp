@@ -390,7 +390,20 @@ void ZeroNetAdhocMatchingThreads();
 void DoNetAdhocMatchingPollEvent(PointerWrap &p, bool saved);
 
 bool __NetAdhocConnected() {
-	return netAdhocInited && netAdhocctlInited && (adhocctlState == ADHOCCTL_STATE_CONNECTED || adhocctlState == ADHOCCTL_STATE_GAMEMODE);
+	if (!netAdhocInited || !netAdhocctlInited) {
+		return false;
+	}
+	if (adhocctlState == ADHOCCTL_STATE_CONNECTED || adhocctlState == ADHOCCTL_STATE_GAMEMODE) {
+		return true;
+	}
+	// Also while scanning, and while a Connect, Create or Disconnect waits for its event. Ad hoc timeouts
+	// count emulated time, so fast-forwarding through a join over an internet server (which answers in
+	// real time) can run them out. Only while the server is there or being logged in to, though: with no
+	// server, nothing answers, and Colin McRae Rally 2005 Plus keeps a join to its lobby pending during races.
+	if (adhocctlState == ADHOCCTL_STATE_DISCONNECTED && !isAdhocctlBusy) {
+		return false;
+	}
+	return g_adhocServerConnected || isAdhocctlNeedLogin;
 }
 
 void __NetAdhocShutdown() {
@@ -427,6 +440,21 @@ static bool pdpDatagramWaiting(int id);
 static void pdpFillQueues();
 static void pdpDropQueue(const AdhocSocket *sock);
 
+// Resumes the thread only if it's still blocked in a game mode call. By the time the scheduler gets
+// to it, the thread may be in some other wait: right after ExitGameMode, Star Wars: The Force
+// Unleashed's host waits for its sound thread to end, and woken from that early, it hangs.
+static void ResumeGameModeWait(SceUID threadID, bool useWaitValue, u32 result) {
+	u32 error;
+	if (__KernelGetWaitID(threadID, WAITTYPE_NET, error) != GAMEMODE_WAITID || error != 0) {
+		return;
+	}
+	if (useWaitValue) {
+		result = __KernelGetWaitValue(threadID, error);
+	}
+	DEBUG_LOG(Log::sceNet, "GameMode: Resuming Thread %d (Result = %08x)", threadID, result);
+	__KernelResumeThreadFromWait(threadID, result);
+}
+
 static void __GameModeNotify(u64 userdata, int cyclesLate) {
 	SceUID threadID = userdata >> 32;
 	u32 error;
@@ -442,7 +470,7 @@ static void __GameModeNotify(u64 userdata, int cyclesLate) {
 
 				if ((gameModeSocket = sceNetAdhocPdpCreate(currentMIPS, (const char*)&masterGameModeArea.mac, ADHOC_GAMEMODE_PORT, gameModeBuffSize, 0)) < 0) {
 					ERROR_LOG(Log::sceNet, "GameMode: Failed to create socket (Error %08x)", gameModeSocket);
-					__KernelResumeThreadFromWait(threadID, gameModeSocket);
+					ResumeGameModeWait(threadID, false, gameModeSocket);
 					return;
 				}
 				else
@@ -456,10 +484,7 @@ static void __GameModeNotify(u64 userdata, int cyclesLate) {
 			auto sock = adhocSockets[gameModeSocket - 1];
 			if (!sock) {
 				WARN_LOG(Log::sceNet, "GameMode: Socket (%d) got deleted", gameModeSocket);
-				u32 waitVal = __KernelGetWaitValue(threadID, error);
-				if (error == 0) {
-					__KernelResumeThreadFromWait(threadID, waitVal);
-				}
+				ResumeGameModeWait(threadID, true, 0);
 				return;
 			}
 
@@ -543,7 +568,7 @@ static void __GameModeNotify(u64 userdata, int cyclesLate) {
 				SceNetEtherAddr sendermac;
 				s32_le senderport = ADHOC_GAMEMODE_PORT;
 				s32_le bufsz = gameModeBuffSize;
-				int ret = sceNetAdhocPdpRecv(currentMIPS, gameModeSocket, &sendermac, &senderport, gameModeBuffer, &bufsz, 0, ADHOC_F_NONBLOCK);
+				int ret = hleCall(sceNetAdhoc, int, sceNetAdhocPdpRecv, currentMIPS, gameModeSocket, &sendermac, &senderport, gameModeBuffer, &bufsz, 0, ADHOC_F_NONBLOCK);
 				if (ret < 0 || bufsz <= 0) {
 					break;
 				}
@@ -581,11 +606,7 @@ static void __GameModeNotify(u64 userdata, int cyclesLate) {
 		return;
 	}
 	INFO_LOG(Log::sceNet, "GameMode Scheduler (%d, %d) has ended", gameModeSocket, gameModeBuffSize);
-	u32 waitVal = __KernelGetWaitValue(threadID, error);
-	if (error == 0) {
-		DEBUG_LOG(Log::sceNet, "GameMode: Resuming Thread %d after Master Deleted (Result = %08x)", threadID, waitVal);
-		__KernelResumeThreadFromWait(threadID, waitVal);
-	}
+	ResumeGameModeWait(threadID, true, 0);
 }
 
 // How often the adhocctl client looks at what the Adhoc Server sent, in emulated time.
@@ -2327,7 +2348,7 @@ int sceNetAdhocPdpSend(MIPSState *mips, int id, const char *mac, u32 port, void 
 								if (isLocalMac(daddr)) {
 									hleEatMicro(AdhocPdpSendUs(len));
 									pdpDeliverLocally(pdpsocket.lport, dport, data, len);
-									return 0;
+									return hleNoLog(0);
 								}
 								// Fill in Target Structure
 								struct sockaddr_in target {};
@@ -2376,7 +2397,7 @@ int sceNetAdhocPdpSend(MIPSState *mips, int id, const char *mac, u32 port, void 
 										DEBUG_LOG(Log::sceNet, "sceNetAdhocPdpSend[%i:%u]: Sent %u bytes to %s:%u\n", id, getLocalPort(pdpsocket.id), sent, ip2str(target.sin_addr).c_str(), ntohs(target.sin_port));
 
 										// Success
-										return 0; // 0, not the length, as on the PSP (pspautotests net/adhoc/pdp). MotorStorm resends otherwise.
+										return hleNoLog(0); // 0, not the length, as on the PSP (pspautotests net/adhoc/pdp). MotorStorm resends otherwise.
 									}
 
 									// Non-Blocking
@@ -2388,7 +2409,7 @@ int sceNetAdhocPdpSend(MIPSState *mips, int id, const char *mac, u32 port, void 
 								}
 								VERBOSE_LOG(Log::sceNet, "sceNetAdhocPdpSend[%i:%u]: Unknown Target Peer %s:%u (nobody there)\n", id, getLocalPort(pdpsocket.id), mac2str(daddr).c_str(), ntohs(target.sin_port));
 								hleEatMicro(AdhocPdpSendUs(len));
-								return 0; // The PSP sends it into the air and returns 0 (pspautotests net/adhoc/pdp).
+								return hleNoLog(0); // The PSP sends it into the air and returns 0 (pspautotests net/adhoc/pdp).
 							}
 
 							// Broadcast Target
@@ -2468,7 +2489,7 @@ int sceNetAdhocPdpSend(MIPSState *mips, int id, const char *mac, u32 port, void 
 
 								hleEatMicro(AdhocPdpSendUs(len));
 								// Success, Broadcast never fails!
-								return 0; // len;
+								return hleNoLog(0); // len;
 							}
 						}
 

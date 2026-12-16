@@ -32,6 +32,7 @@ void BuildVRSettings(SettingsPage *page) {
 		page->Setting(&g_Config.bEnableImmersiveVR);
 		page->Setting(&g_Config.bEnable6DoF);
 		page->Setting(&g_Config.bEnableStereo);
+		page->Setting(&g_Config.bSwapStereoEyes).Enabled(&g_Config.bEnableStereo);
 		if (IsPassthroughSupported()) {
 			page->Setting(&g_Config.bPassthrough);
 		}
@@ -42,8 +43,12 @@ void BuildVRSettings(SettingsPage *page) {
 	if (deviceType == DEVICE_TYPE_VR) {
 		page->Setting(&g_Config.fCanvasDistance);
 		page->Setting(&g_Config.fCanvas3DDistance);
+		page->Setting(&g_Config.fVRFieldOfViewPercentage);
+		page->Setting(&g_Config.fCameraDistance);
+		page->Setting(&g_Config.fCameraHeight);
+		page->Setting(&g_Config.fCameraSide);
+		page->Setting(&g_Config.fCameraPitch);
 	}
-	page->Setting(&g_Config.fFieldOfViewPercentage);
 	page->Setting(&g_Config.bRescaleHUD);
 	page->Setting(&g_Config.fHeadUpDisplayScale).Enabled(&g_Config.bRescaleHUD);
 	page->Setting(&g_Config.bManualForceVR);

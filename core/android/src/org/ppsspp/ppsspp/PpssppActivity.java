@@ -668,8 +668,14 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 			window.setNavigationBarContrastEnforced(true);  // we do want this on the nav bar, for now.
 		}
 
-		window.setStatusBarColor(Color.TRANSPARENT);
-		window.setNavigationBarColor(0x80000000);
+		// setStatusBarColor makes a binder call (setTaskDescription) even when the color doesn't change,
+		// and this runs on every focus and configuration change. That call has been slow enough to ANR.
+		if (window.getStatusBarColor() != Color.TRANSPARENT) {
+			window.setStatusBarColor(Color.TRANSPARENT);
+		}
+		if (window.getNavigationBarColor() != 0x80000000) {
+			window.setNavigationBarColor(0x80000000);
+		}
 
 		controller.setSystemBarsBehavior(
 			WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -1045,7 +1051,7 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		try {
 			presentation.show();
 			externalDisplayPresentation = presentation;
-		} catch (WindowManager.InvalidDisplayException e) {
+		} catch (WindowManager.InvalidDisplayException | WindowManager.BadTokenException e) {
 			Log.w(TAG, "Couldn't show the game on display " + display.getDisplayId() + ": " + e);
 		}
 	}
@@ -1281,6 +1287,10 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 		// Really ugly workaround for VR issues when PPSSPP restarts. A graphics restart is fine, since the
 		// native shutdown takes OpenXR down too and the new activity sets it up again.
 		if (isVRDevice() && !restarting) {
+			// onStop only asked for the streams to close. Wait for that, or exit's static destructors can run under it.
+			if (initialized) {
+				NativeApp.audioShutdown();
+			}
 			System.exit(0);
 		}
 		Log.i(TAG, "onDestroy end");
@@ -2263,6 +2273,13 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 				// No point asking for permission for a microphone the device doesn't have.
 				if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
 					Log.i(TAG, "No microphone, not starting recording");
+					return true;
+				}
+				// RECORD_AUDIO is only requested from Android 6 on (uses-permission-sdk-23), so older versions
+				// don't have it, and opening the input stream without it crashes in libmedia on some.
+				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M &&
+					getPackageManager().checkPermission(Manifest.permission.RECORD_AUDIO, getPackageName()) != PackageManager.PERMISSION_GRANTED) {
+					Log.i(TAG, "No microphone permission before Android 6, not starting recording");
 					return true;
 				}
 				int sampleRate = Integer.parseInt(params.replace("startRecording:", ""));

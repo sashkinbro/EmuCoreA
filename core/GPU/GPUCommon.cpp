@@ -74,6 +74,9 @@ void GPUCommon::BeginHostFrame(const DisplayLayoutConfig &config) {
 	// TODO: Assume config may have changed - maybe move to resize.
 	gstate_c.Dirty(DIRTY_ALL);
 
+	// Holding Screen shows the game's own view. DIRTY_ALL above picks up a change.
+	UpdateCameraHacksForFrame();
+
 	UpdateCmdInfo();
 
 	UpdateMSAALevel(draw_);
@@ -294,6 +297,20 @@ u32 GPUCommon::VideoRowBytesFrom(u32 addr, u32 rowBytes) const {
 
 void GPUCommon::NoteVideoRange(u32 addr, u32 size, u32 rowBytes) {
 	addr &= 0x3FFFFFFF;
+	// A copy that touches or overlaps a copied range extends it. Infected copies each converted
+	// frame into VRAM one row per sceDmacMemcpy, and as separate ranges the texture clamp only saw
+	// the first row (VideoBytesFrom), so every row of the video showed that one.
+	if (rowBytes == 0) {
+		for (VideoInfo &info : videos_) {
+			if (info.rowBytes == 0 && addr <= info.addr + info.size && info.addr <= addr + size) {
+				const u32 end = std::max(info.addr + info.size, addr + size);
+				info.addr = std::min(info.addr, addr);
+				info.size = end - info.addr;
+				info.flips = gpuStats.totals.numFlips;
+				return;
+			}
+		}
+	}
 	// A game blits its video frame every displayed frame while waiting for the next one, so the
 	// same few buffers arrive over and over. Refresh the one we already have rather than stacking
 	// a duplicate per frame - IsVideo() scans this linearly.
@@ -1492,7 +1509,7 @@ void GPUCommon::Execute_BoundingBox(u32 op, u32 diff) {
 	const VertexDecoder *dec = drawEngineCommon_->GetVertexDecoder(vertType);
 	int bytesRead = (useInds ? 1 : dec->VertexSize()) * count;
 
-	if (!Memory::IsValidRange(gstate_c.vertexAddr, bytesRead)) {
+	if (!Memory::IsValidRange(gstate_c.vertexAddr, bytesRead) || IsMisalignedFloatVertexData(gstate_c.vertexAddr, vertType)) {
 		ERROR_LOG(Log::G3D, "Bad bounding box data: %06x", count);
 		// Data seems invalid. Let's assume the box test passed.
 		currentList->bboxResult = true;
@@ -1817,7 +1834,7 @@ void GPUCommon::Execute_ProjMtxNum(u32 op, u32 diff) {
 			if (dst[i] != newVal) {
 				Flush();
 				dst[i] = newVal;
-				gstate_c.Dirty(DIRTY_PROJMATRIX | DIRTY_WORLD_VIEW_PROJ_MATRIX | DIRTY_VIEW_PROJ_MATRIX | DIRTY_CULL_MATRIX);
+				gstate_c.Dirty(DIRTY_PROJMATRIX | DIRTY_WORLD_VIEW_PROJ_MATRIX | DIRTY_VIEW_PROJ_MATRIX | DIRTY_CULL_MATRIX | (gstate_c.cameraOffsetActive ? DIRTY_VIEWMATRIX : 0));
 			}
 			if (++i >= end) {
 				break;
@@ -1840,7 +1857,7 @@ void GPUCommon::Execute_ProjMtxData(u32 op, u32 diff) {
 	if (num < 16 && newVal != ((const u32 *)gstate.projMatrix)[num]) {
 		Flush();
 		((u32 *)gstate.projMatrix)[num] = newVal;
-		gstate_c.Dirty(DIRTY_PROJMATRIX | DIRTY_WORLD_VIEW_PROJ_MATRIX | DIRTY_VIEW_PROJ_MATRIX | DIRTY_CULL_MATRIX);
+		gstate_c.Dirty(DIRTY_PROJMATRIX | DIRTY_WORLD_VIEW_PROJ_MATRIX | DIRTY_VIEW_PROJ_MATRIX | DIRTY_CULL_MATRIX | (gstate_c.cameraOffsetActive ? DIRTY_VIEWMATRIX : 0));
 	}
 	num++;
 	if (num <= 16)
@@ -2949,8 +2966,10 @@ void GPUCommon::UpdateMatrixProducts() {
 
 	// Compute any dirty product matrices.
 	if (gstate_c.IsDirty(DIRTY_VIEW_PROJ_MATRIX)) {
-		Mat4x3F32 view(gstate.viewMatrix);
-		Mat4F32 proj(gstate.projMatrix);
+		float viewTemp[12];
+		Mat4x3F32 view(GetRenderViewMatrix(viewTemp));
+		float temp[16];
+		Mat4F32 proj(GetRenderProjMatrix(temp));
 		Mul4x3By4x4(view, proj).Store(gstate_c.viewproj);
 	}
 

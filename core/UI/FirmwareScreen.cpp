@@ -118,6 +118,12 @@ void FirmwareScreen::CreateContentViews(UI::ViewGroup *parent) {
 	contentSettings->Add(new CheckBox(&g_Config.bAutoUpgradeFirmware, sy->T("Install or upgrade firmware from game discs"),
 		sy->T("AutoUpgradeFirmwareDesc", "Most game discs carry a firmware updater. Install it when there's no firmware yet, or when the disc's is newer.")));
 
+	if (info_.hasVsh) {
+		// XmbDiscImageSource
+		static const char *discImageSources[] = {"Off", "Current games folder", "ISO folder on the memory stick"};
+		contentSettings->Add(new PopupMultiChoice(&g_Config.iXmbDiscImageSource, sy->T("Show ISOs in the XMB from"), discImageSources, 0, ARRAY_SIZE(discImageSources), I18NCat::SYSTEM, screenManager()));
+	}
+
 	if (!scanned_) {
 		auto mm = GetI18NCategory(I18NCat::MAINMENU);
 		list->Add(new TextView(mm->T("Loading..."), ALIGN_LEFT, false));
@@ -174,9 +180,10 @@ void FirmwareScreen::CreateSettingsViews(UI::ViewGroup *parent, bool inPopup) {
 	const bool scanning = scan_ != nullptr;
 
 	ChoiceGroupList *groups = parent->Add(new ChoiceGroupList());
+	// Every firmware version can boot it, so this is a firmware whose version.txt is missing or garbled.
 	if (info_.hasVsh && !FirmwareVersionSupportsVSH(info_.version)) {
 		groups->Add(new NoticeView(NoticeLevel::WARN, sy->T("XMB unsupported"),
-			sy->T("XMBUnsupportedVersion", "Only firmware 6.61 can boot the XMB so far")));
+			sy->T("XMBUnknownVersion", "Couldn't detect firmware version. Try reinstalling it.")));
 	}
 
 	ChoiceGroup *launchGroup = groups->Add(new ChoiceGroup());

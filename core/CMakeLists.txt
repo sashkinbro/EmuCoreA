@@ -372,7 +372,10 @@ if(IOS AND NOT LIBRETRO)
 	set(NO_OPENGL ON)
 endif()
 
-if(NOT OPENGL_LIBRARIES AND NOT NO_OPENGL)
+if(NOT OPENGL_LIBRARIES AND NOT NO_OPENGL AND APPLE)
+	# By name, for the reason given at the Cocoa framework below.
+	set(OPENGL_LIBRARIES "-framework OpenGL")
+elseif(NOT OPENGL_LIBRARIES AND NOT NO_OPENGL)
 	if(POLICY CMP0072)
 		cmake_policy(SET CMP0072 NEW)
 	endif()
@@ -448,9 +451,11 @@ endif()
 include(FindThreads)
 
 if(APPLE)
-	find_library(COCOA_LIBRARY Cocoa)
-	find_library(IOKIT_LIBRARY IOKit)
-	find_library(QUARTZ_CORE_LIBRARY QuartzCore)
+	# Link system frameworks by name, not find_library(): a full path adds -F for the SDK CMake found, which can differ
+	# from the compiler's default SDK (Command Line Tools vs Xcode), mixing the two SDKs' headers.
+	set(COCOA_LIBRARY "-framework Cocoa")
+	set(IOKIT_LIBRARY "-framework IOKit")
+	set(QUARTZ_CORE_LIBRARY "-framework QuartzCore")
 endif()
 
 include_directories("${CMAKE_SOURCE_DIR}")
@@ -1459,7 +1464,7 @@ if(HEADLESS)
 		target_link_libraries(PPSSPPHeadless ${FONTCONFIG_LIB_TARGET})
 	endif()
 	if(WIN32)
-		target_link_libraries(PPSSPPHeadless d2d1 dwrite d3d11)
+		target_link_libraries(PPSSPPHeadless d2d1 dwrite d3d11 mfuuid comctl32)
 	endif()
 	setup_target_project(PPSSPPHeadless headless)
 endif()
@@ -1527,7 +1532,7 @@ if(UNITTEST)
 		target_link_libraries(PPSSPPUnitTest ${FONTCONFIG_LIB_TARGET})
 	endif()
 	if(WIN32)
-		target_link_libraries(PPSSPPUnitTest d2d1 dwrite d3d11)
+		target_link_libraries(PPSSPPUnitTest d2d1 dwrite d3d11 mfuuid comctl32)
 	endif()
 	setup_target_project(PPSSPPUnitTest unittest)
 	add_test(arm64_emitter PPSSPPUnitTest Arm64Emitter)
@@ -1573,16 +1578,43 @@ if(TargetBin)
 		if(NOT IOS)
 			if(GOLD)
 				set(ICON_PATH_ABS ${CMAKE_CURRENT_SOURCE_DIR}/icons/ppsspp_gold.icns)
+				set(ICON_COMPOSER_NAME PPSSPPGold)
 				set(MACOSX_BUNDLE_ICON_FILE ppsspp_gold.icns)
 				set(MACOSX_BUNDLE_BUNDLE_NAME "PPSSPP Gold")
 				set(MACOSX_BUNDLE_GUI_IDENTIFIER org.ppsspp.ppssppgold)
 			else()
 				set(ICON_PATH_ABS ${CMAKE_CURRENT_SOURCE_DIR}/icons/ppsspp.icns)
+				set(ICON_COMPOSER_NAME PPSSPP)
 				set(MACOSX_BUNDLE_ICON_FILE ppsspp.icns)
 				set(MACOSX_BUNDLE_BUNDLE_NAME "PPSSPP")
 				set(MACOSX_BUNDLE_GUI_IDENTIFIER org.ppsspp.ppsspp)
 			endif()
 			set_source_files_properties(${ICON_PATH_ABS} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+
+			# macOS 26 and later draw the light, dark and tinted app icons from an Icon Composer
+			# file, compiled into Assets.car (CFBundleIconName in Info.plist). Compiling it needs
+			# actool from Xcode 26 or later. Without it, and on older macOS, the .icns is used.
+			execute_process(COMMAND xcrun actool --version
+				OUTPUT_VARIABLE ACTOOL_VERSION_PLIST ERROR_QUIET RESULT_VARIABLE ACTOOL_RESULT)
+			string(REGEX MATCH "<key>short-bundle-version</key>[ \t\r\n]*<string>([0-9]+)" ACTOOL_VERSION_MATCH "${ACTOOL_VERSION_PLIST}")
+			if(ACTOOL_RESULT EQUAL 0 AND ACTOOL_VERSION_MATCH AND CMAKE_MATCH_1 GREATER_EQUAL 26)
+				set(ICON_COMPOSER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/icons/${ICON_COMPOSER_NAME}.icon)
+				set(ICON_ASSETS_DIR ${CMAKE_CURRENT_BINARY_DIR}/icon-assets)
+				set(ICON_ASSETS_CAR ${ICON_ASSETS_DIR}/Assets.car)
+				add_custom_command(OUTPUT ${ICON_ASSETS_CAR}
+					COMMAND ${CMAKE_COMMAND} -E make_directory ${ICON_ASSETS_DIR}
+					COMMAND xcrun actool --compile ${ICON_ASSETS_DIR} --platform macosx
+						--minimum-deployment-target ${CMAKE_OSX_DEPLOYMENT_TARGET}
+						--app-icon ${ICON_COMPOSER_NAME}
+						--output-partial-info-plist ${ICON_ASSETS_DIR}/partial.plist
+						--errors --warnings ${ICON_COMPOSER_FILE}
+					DEPENDS ${ICON_COMPOSER_FILE}/icon.json ${ICON_COMPOSER_FILE}/Assets/glyph.png
+					VERBATIM)
+				set_source_files_properties(${ICON_ASSETS_CAR} PROPERTIES GENERATED TRUE MACOSX_PACKAGE_LOCATION "Resources")
+				list(APPEND ICON_PATH_ABS ${ICON_ASSETS_CAR})
+			else()
+				message(STATUS "actool from Xcode 26 or later not found, the app icon has no dark or tinted variants")
+			endif()
 		endif()
 
 		# TODO: there must a native way to copy these.

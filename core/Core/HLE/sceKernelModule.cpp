@@ -674,6 +674,23 @@ std::vector<std::pair<u32, u32>> __KernelModuleCodeRanges() {
 	return ranges;
 }
 
+std::vector<LoadedModuleCode> __KernelLoadedModuleCode() {
+	std::vector<LoadedModuleCode> modules;
+	u32 error;
+	for (SceUID moduleId : loadedModules) {
+		const PSPModule *module = kernelObjects.Get<PSPModule>(moduleId, error);
+		if (!module || module->isFake || module->textStart == 0 || module->textEnd < module->textStart) {
+			continue;
+		}
+		// textEnd is the last instruction.
+		modules.push_back({ std::string(module->nm.name, strnlen(module->nm.name, sizeof(module->nm.name))), module->textStart, module->textEnd + 4 - module->textStart });
+	}
+	std::sort(modules.begin(), modules.end(), [](const LoadedModuleCode &a, const LoadedModuleCode &b) {
+		return a.address < b.address;
+	});
+	return modules;
+}
+
 void __KernelModuleDoState(PointerWrap &p) {
 	auto s = p.Section("sceKernelModule", 1, 8);
 	if (!s)
@@ -1137,6 +1154,8 @@ static void RedirectLoadExecVSHExport(const FuncSymbolExport &func) {
 	} redirects[] = {
 		{ 0x120, 0xD8320A28 },  // sceKernelLoadExecVSHDisc
 		{ 0x141, 0xD940C83C },  // sceKernelLoadExecVSHMs2
+		{ 0x143, 0x00745486 },  // sceKernelLoadExecVSHMs4 (PS1 games before 6.00)
+		{ 0x144, 0x7CABED9B },  // sceKernelLoadExecVSHMs5 (PS1 games from 6.00)
 	};
 	const u32 addr = func.symAddr;
 	if (!Memory::IsValidRange(addr, 10 * 4)) {
@@ -1324,6 +1343,12 @@ static bool KernelImportModuleFuncs(PSPModule *module, u32 *firstImportStubAddr,
 			// Note: the whole array has to be valid, not just the first word - numFuncs comes from the module.
 			if (!Memory::IsValidRange(entry->nidData, entry->numFuncs * sizeof(u32))) {
 				ERROR_LOG_REPORT(Log::Loader, "Crazy nidData address %08x (%d funcs), skipping entire module", entry->nidData, entry->numFuncs);
+				needReport = true;
+				continue;
+			}
+			// The stubs get written to, 8 bytes per function.
+			if ((entry->firstSymAddr & 3) != 0 || !Memory::IsValidRange(entry->firstSymAddr, entry->numFuncs * 8)) {
+				ERROR_LOG_REPORT(Log::Loader, "Crazy stub address %08x (%d funcs), skipping entire module", entry->firstSymAddr, entry->numFuncs);
 				needReport = true;
 				continue;
 			}
@@ -1894,6 +1919,73 @@ static void ApplyVshHomebrewPatches(u32 start, u32 end) {
 		discId ? "patched" : "not found", headerType ? "patched" : "not found", headerBytesRetargeted ? "patched" : "not found");
 }
 
+// Lets the XMB launch PS1 EBOOTs made by converters like popstation, which it otherwise refuses with
+// "The copyright protection information is invalid (8010850E)". game_plugin reads a 48-byte content ID
+// at DATA.PSP + 0x560 and a DRM type after it, and unless the type has 0x01000000 (free) set, it wants
+// a licence file. Converted EBOOTs have a plain ELF as DATA.PSP, with code at that offset.
+//
+// This sets the free bit if the ID doesn't start with a letter. PSN titles always have an ID there
+// ("UP9000-..."), so they still need their licence.
+//
+// The function is the same in every game_plugin.prx from 4.00 to 6.61 up to the end of the pattern.
+// Before 4.00 there's no DRM type.
+static void ApplyVshConvertedPS1Patch(u32 start, u32 end) {
+	static const u32 pattern[] = {
+		0x24C60560,  // addiu a2, a2, 0x560
+		0x0C000000,  // jal sceIoLseek
+		0x00000000,  // li a3, 0
+		0x04600000,  // bltz v1, fail
+		0x00000000,  // (start of loading an error code)
+		0x02602821,  // move a1, s3
+		0x02402021,  // move a0, s2
+		0x0C000000,  // jal sceIoRead
+		0x24060030,  // li a2, 0x30
+		0x04400000,  // bltz v0, fail
+		0x02802821,  // move a1, s4
+		0x02402021,  // move a0, s2
+		0x0C000000,  // jal sceIoRead
+		0x24060004,  // li a2, 4
+	};
+	static const u32 mask[] = {
+		0xFFFFFFFF, 0xFC000000, 0x00000000, 0xFFFF0000, 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF,
+		0xFC000000, 0xFFFFFFFF, 0xFFFF0000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFC000000, 0xFFFFFFFF,
+	};
+	const int count = ARRAY_SIZE(pattern);
+
+	// What follows turns the read's result into the return value in s0, and jumps to the cleanup.
+	const u32 func = FindUniqueCode(start, end, pattern, mask, count);
+	u32 jump = 0;
+	for (u32 addr = func + (count + 2) * 4; func && addr <= func + (count + 4) * 4 && addr + 8 <= end; addr += 4) {
+		if ((Memory::ReadUnchecked_U32(addr) >> 26) == 2) {
+			jump = addr;
+			break;
+		}
+	}
+	if (!jump) {
+		INFO_LOG(Log::sceModule, "game_plugin converted PS1 EBOOT patch: not found");
+		return;
+	}
+
+	// Dropping the check that the seek worked makes room between the reads. The callers only check
+	// the return value for errors (negative), so s0 can be the 0 or 1 from the comparison.
+	const u32 readIDCall = Memory::ReadUnchecked_U32(func + 7 * 4);
+	const u32 failBranch = Memory::ReadUnchecked_U32(func + 9 * 4);
+	Memory::WriteUnchecked_U32(0x02602821, func + 3 * 4);  // move a1, s3
+	Memory::WriteUnchecked_U32(0x02402021, func + 4 * 4);  // move a0, s2
+	Memory::WriteUnchecked_U32(readIDCall, func + 5 * 4);  // jal sceIoRead
+	Memory::WriteUnchecked_U32(0x24060030, func + 6 * 4);  // li a2, 0x30
+	Memory::WriteUnchecked_U32(0x04400000 | ((failBranch + 2) & 0xFFFF), func + 7 * 4);  // bltz v0, fail (moved up by two)
+	Memory::WriteUnchecked_U32(0x92700000, func + 8 * 4);  // lbu s0, 0(s3)
+	Memory::WriteUnchecked_U32(0x2E100041, func + 9 * 4);  // sltiu s0, s0, 'A'
+	Memory::WriteUnchecked_U32(0x92830000, func + count * 4);  // lbu v1, 0(s4)
+	Memory::WriteUnchecked_U32(0x00701825, func + (count + 1) * 4);  // or v1, v1, s0
+	for (u32 addr = func + (count + 2) * 4; addr < jump; addr += 4) {
+		Memory::WriteUnchecked_U32(0, addr);
+	}
+	Memory::WriteUnchecked_U32(0xA2830000, jump + 4);  // sb v1, 0(s4)
+	INFO_LOG(Log::sceModule, "game_plugin converted PS1 EBOOT patch: patched at %08x", func);
+}
+
 static PSPModule *__KernelLoadELFFromPtr(const u8 *ptr, size_t elfSize, u32 loadAddress, bool fromTop, std::string *error_string, u32 *magic, std::string_view filename, u32 &error, const u8 *prxSeed = nullptr, const u32 *fuseId = nullptr) {
 	// The magic reads below need four bytes, and the ~SCE branch another four after that. Everything
 	// downstream checks its own sizes; this is just so we can look at the magic at all. The PBP path
@@ -2263,6 +2355,8 @@ static PSPModule *__KernelLoadELFFromPtr(const u8 *ptr, size_t elfSize, u32 load
 
 	if (equals(module->nm.name, "vsh_module")) {
 		ApplyVshHomebrewPatches(module->memoryBlockAddr, module->memoryBlockAddr + module->memoryBlockSize);
+	} else if (equals(module->nm.name, "game_plugin_module")) {
+		ApplyVshConvertedPS1Patch(module->memoryBlockAddr, module->memoryBlockAddr + module->memoryBlockSize);
 	}
 
 	// Let's also get a truncated version.
@@ -2336,13 +2430,14 @@ static PSPModule *__KernelLoadELFFromPtr(const u8 *ptr, size_t elfSize, u32 load
 		std::vector<SectionID> codeSections = reader.GetCodeSections();
 		for (SectionID id : codeSections) {
 			const u32 start = reader.GetSectionAddr(id);
-			// Note: scan end is inclusive.
-			const u32 end = start + reader.GetSectionSize(id) - 4;
-			const u32 len = end + 4 - start;
+			// The size comes from the module and isn't always a multiple of 4, which ScanForFunctions asserts on.
+			const u32 len = reader.GetSectionSize(id) & ~3;
 			if (len == 0) {
 				// Seen in WWE: Smackdown vs Raw 2009. See #17435.
 				continue;
 			}
+			// Note: scan end is inclusive.
+			const u32 end = start + len - 4;
 			if (!Memory::IsValid4AlignedRange(start, len)) {
 				ERROR_LOG(Log::Loader, "Bad section %08x (len %08x) of section %d", start, len, id);
 				continue;
@@ -2685,14 +2780,14 @@ bool KernelModuleIsLoaded(std::string_view name) {
 	return false;
 }
 
-SceUID KernelLoadModule(const std::string &filename, std::string *error_string, bool fromTop) {
+SceUID KernelLoadModule(const std::string &filename, std::string *error_string, bool fromTop, u32 loadAddress) {
 	std::vector<uint8_t> buffer;
 	if (pspFileSystem.ReadEntireFile(filename, buffer) < 0)
 		return SCE_KERNEL_ERROR_NOFILE;
 
 	u32 error = SCE_KERNEL_ERROR_ILLEGAL_OBJECT;
 	u32 magic;
-	PSPModule *module = __KernelLoadELFFromPtr(buffer.data(), buffer.size(), 0, fromTop, error_string, &magic, filename, error);
+	PSPModule *module = __KernelLoadELFFromPtr(buffer.data(), buffer.size(), loadAddress, fromTop, error_string, &magic, filename, error);
 
 	if (module == nullptr)
 		return error;
@@ -3061,8 +3156,16 @@ static bool RebootFromVSHInto(const std::string &filename) {
 	};
 
 	const Path disc = __UmdGetPath();
+	const Path listedImage = pspFileSystem.GetDiscImage(filename);
 	Path hostPath;
-	if (filename == "disc0:/PSP_GAME/SYSDIR/EBOOT.BIN" || filename == "disc0:/PSP_GAME/SYSDIR/BOOT.BIN") {
+	if (!listedImage.empty()) {
+		// A disc image that we put in the game list, see DiscImageMemstickFileSystem.
+		BootRequest request;
+		request.fileToStart = listedImage;
+		request.launchedFromVSH = VSHLaunch{ PSP_CoreParameter().fileToStart, g_vshmainArgs, disc };
+		PSP_RequestBoot(request);
+		return true;
+	} else if (filename == "disc0:/PSP_GAME/SYSDIR/EBOOT.BIN" || filename == "disc0:/PSP_GAME/SYSDIR/BOOT.BIN") {
 		if (isExecutable("disc0:/PSP_GAME/SYSDIR/EBOOT.BIN") || isExecutable("disc0:/PSP_GAME/SYSDIR/BOOT.BIN")) {
 			hostPath = disc;
 		}
@@ -3170,6 +3273,15 @@ static std::vector<u8> VshmainReturnArgs(const std::vector<u8> &launchArgs) {
 	return args;
 }
 
+// What goes in the drive when the XMB comes back.
+static Path DiscForReturnToVSH() {
+	const std::optional<VSHLaunch> &launchedFromVSH = PSP_CoreParameter().launchedFromVSH;
+	if (launchedFromVSH && launchedFromVSH->previousDisc) {
+		return *launchedFromVSH->previousDisc;
+	}
+	return __UmdGetPath();
+}
+
 // For a game the XMB booted, or loaded in place under its own session: the boot that takes it back
 // to the XMB. False otherwise (or for the XMB itself, or the PS1 emulator, which has its own HOME menu
 // with its own way out).
@@ -3188,7 +3300,7 @@ static bool GetExitToVSHRequest(BootRequest *request) {
 	} else {
 		return false;
 	}
-	request->mountIso = __UmdGetPath();
+	request->mountIso = DiscForReturnToVSH();
 	return true;
 }
 
@@ -3214,7 +3326,7 @@ bool __KernelExitToVSH(MIPSState *mips) {
 	if (launchedFromVSH) {
 		BootRequest request;
 		request.fileToStart = launchedFromVSH->vshmain;
-		request.mountIso = __UmdGetPath();
+		request.mountIso = DiscForReturnToVSH();
 		request.vshmainArgs = VshmainReturnArgs(launchedFromVSH->vshmainArgs);
 		PSP_RequestBoot(request);
 		__KernelSwitchOffThread("back to the XMB");

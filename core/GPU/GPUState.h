@@ -480,7 +480,8 @@ enum : u32 {
 	GPU_USE_ANISOTROPY = FLAG_BIT(8),
 	GPU_USE_CLEAR_RAM_HACK = FLAG_BIT(9),
 	GPU_USE_FRAGMENT_DEPTH_WRITE = FLAG_BIT(10),  // gl_FragDepth. GLES 2 doesn't have it.
-	// Free bit: 11-12
+	GPU_USE_ZERO_TO_ONE_DEPTH = FLAG_BIT(11),  // Clip space Z goes from 0 to W, not from -W.
+	// Free bit: 12
 	GPU_USE_16BIT_FORMATS = FLAG_BIT(13),
 	GPU_USE_DEPTH_CLAMP = FLAG_BIT(14),
 	GPU_USE_SAMPLER_LOD_CONTROL = FLAG_BIT(15),
@@ -663,9 +664,8 @@ public:
 	// Where the self-texturing draws since the last flush write, in the render target's pixels, x2/y2 exclusive.
 	// Empty when x1 >= x2.
 	DrawnBounds queuedSelfTextureDraws;
-	// TolerantDepthEqual: the current draw's EQUAL depth test is done as GEQUAL, with its Z raised by
-	// tolerantDepthEqualOffset (in the viewport Z offset uniform). See DepthTestFunctionForDraw.
-	bool tolerantDepthEqual;
+	// What's been drawn over the render target since the self-texturing copy was taken, not counting queued draws.
+	DrawnBounds drawnSinceSelfTextureCopy;
 	// For Bugs::EQUAL_DEPTH_TEST_BROKEN: the current draw tests EQUAL, which the backend may then do with
 	// shaderDepthEqual.
 	bool depthEqualNeedsShader;
@@ -682,6 +682,12 @@ public:
 
 	// DST squared, used in Brave Story
 	bool dstSquared;
+
+	// The 3D camera hacks apply: on, not on VR, and the Screen button isn't held. Latched once per host frame.
+	bool cameraHacksActive;
+	// The camera offsets (GetRenderViewMatrix) apply, latched with the above. The view matrix then
+	// also depends on the projection, so changing the projection dirties the view too.
+	bool cameraOffsetActive;
 
 	// TODO: These should be accessed from the current VFB object directly.
 	u32 curRTWidth;
@@ -734,3 +740,10 @@ class GPUInterface;
 class GPUCommon;
 
 extern GPUStateCache gstate_c;
+
+// The projection matrix to render with: gstate.projMatrix, or that with the field of view hack applied, in temp.
+const float *GetRenderProjMatrix(float temp[16]);
+// The view matrix to render with (4x3, like gstate.viewMatrix): that, or that moved by the camera offsets, in temp.
+const float *GetRenderViewMatrix(float temp[12]);
+// Latches cameraHacksActive and cameraOffsetActive, once per host frame.
+void UpdateCameraHacksForFrame();

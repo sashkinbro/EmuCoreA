@@ -307,7 +307,9 @@ bail:
 			continue;
 		if (views[j].out_ptr && *views[j].out_ptr) {
 			if (!CanIgnoreView(views[j])) {
-				g_arena.ReleaseView(0, *views[j].out_ptr, views[j].size);
+				// The Switch unmaps through the code memory the view was created from, so it
+				// needs the offset rather than 0.
+				g_arena.ReleaseView(viewPositions[j], *views[j].out_ptr, views[j].size);
 			}
 			*views[j].out_ptr = nullptr;
 		}
@@ -398,7 +400,31 @@ bool MemoryMap_Setup(MemMapSetupFlags flags) {
 	else
 #endif
 	{
-#if !PPSSPP_PLATFORM(UWP)
+#if PPSSPP_PLATFORM(SWITCH)
+		// The Switch's base search only checks the first 256 MB of the window the views span
+		// (about 3.2 GB) against other allocations, and the kernel refuses a view that reaches
+		// into its heap, alias or shadow stack regions, wherever ASLR put them. So a base can
+		// look free and still fail to map, while a different one may work.
+		constexpr int MAX_BASE_ATTEMPTS = 16;
+		for (int attempt = 0; attempt < MAX_BASE_ATTEMPTS; ++attempt) {
+			base = g_arena.Find4GBBase();
+			if (!base) {
+				g_arena.ReleaseSpace();
+				return false;
+			}
+			if (Memory_TryBase(flags)) {
+				if (attempt > 0) {
+					WARN_LOG(Log::MemMap, "Mapped the memory views at %p after %d attempts", base, attempt + 1);
+				}
+				return true;
+			}
+			// The failed attempt released its views; drop the base so the next one is elsewhere.
+			g_arena.ReleaseSpace();
+			base = nullptr;
+		}
+		ERROR_LOG(Log::MemMap, "MemoryMap_Setup: No usable memory base in %d attempts", MAX_BASE_ATTEMPTS);
+		return false;
+#elif !PPSSPP_PLATFORM(UWP)
 		base = g_arena.Find4GBBase();
 		if (!base) {
 			return false;
@@ -814,6 +840,20 @@ void WriteBlockShadow(u32 address, u32 value) {
 
 bool ClearBlockShadow(u32 address, u32 value) {
 	return g_mainSpace.ClearBlockShadow(address, value);
+}
+
+u32 AddressSpace::ClampValidSizeAt(u32 address, u32 size) const {
+	if (!IsMediaEngine())
+		return Memory::ClampValidSizeAt(address, size);
+	// The Media Engine's regions all start and end on 4KB boundaries.
+	u32 valid = 0;
+	while (valid < size) {
+		const u32 next = address + valid;
+		if (next < address || !IsValidAddress(next))
+			break;
+		valid += 0x1000 - (next & 0xFFF);
+	}
+	return std::min(valid, size);
 }
 
 u32 AddressSpace::ReadBlockShadow(u32 address) const {

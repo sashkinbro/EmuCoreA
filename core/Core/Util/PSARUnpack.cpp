@@ -492,12 +492,15 @@ class PSARReader {
 public:
 	PSARReader(const u8 *psar, size_t size) : psar_(psar), size_(size) {}
 
-	bool Init(std::string *error);
+	// headerOnly: we were given just the front of the archive, to read its version.
+	bool Init(std::string *error, bool headerOnly = false);
 
 	// 1: got an entry. 0: no more entries. -1: failed.
 	int NextEntry(std::string *error);
 
 	const std::string &firmwareVersion() const { return firmwareVersion_; }
+	// Set up without encryption, so nothing in it is hash-checked.
+	bool decrypted() const { return decrypted_; }
 	const std::string &entryName() const { return entryName_; }
 	bool entryIsDirectory() const { return entryIsDirectory_; }
 	// Decrypting an entry's contents is by far the most expensive thing here, and an archive holds
@@ -587,7 +590,7 @@ int PSARReader::DecodeBlock(u32 offset, u32 cbIn, std::vector<u8> &out, bool qui
 	return decrypted;
 }
 
-bool PSARReader::Init(std::string *error) {
+bool PSARReader::Init(std::string *error, bool headerOnly) {
 	if (size_ < 0x40 || ReadU32(psar_) != PSAR_MAGIC) {
 		*error = "Not a PSAR archive";
 		return false;
@@ -604,11 +607,11 @@ bool PSARReader::Init(std::string *error) {
 	// firmware that every stat reports as a clean install.
 	limit_ = size_;
 	const u32 declaredSize = ReadU32(psar_ + 8);
-	if (declaredSize > size_) {
+	if (declaredSize > size_ && !headerOnly) {
 		*error = StringFromFormat("Truncated archive: it declares %u bytes but only %u are here", declaredSize, (u32)size_);
 		return false;
 	}
-	if (declaredSize >= 0x40) {
+	if (declaredSize >= 0x40 && declaredSize <= size_) {
 		limit_ = declaredSize;
 	}
 
@@ -892,6 +895,10 @@ bool UnpackPSAR(const u8 *psar, size_t psarSize, const Path &outputDir, const PS
 
 	PSARReader reader(psar, psarSize);
 	if (!reader.Init(error)) {
+		return false;
+	}
+	if (options.requireEncrypted && reader.decrypted()) {
+		*error = "The updater's archive isn't encrypted, so it can't be checked";
 		return false;
 	}
 	stats->firmwareVersion = reader.firmwareVersion();
@@ -1445,13 +1452,10 @@ int FirmwareVersionToInt(std::string_view version) {
 
 bool FirmwareVersionSupportsVSH(std::string_view version) {
 	// Every firmware boots to an interactive XMB, checked one release at a time against all 39
-	// versions that ship on a disc - 1.50 through 6.60 - plus the download-only 6.61. So the
-	// only question left is whether this is a firmware at all: a fonts-only NAND has no version
-	// and nothing to boot.
-	//
-	// The lower bound is a sanity check rather than a real limit. 1.50 is the oldest firmware
-	// there is, so anything below it isn't a version string we wrote.
-	return FirmwareVersionToInt(version) >= 150;
+	// versions that ship on a disc - 1.50 through 6.60 - plus the download-only 6.61, and 1.00
+	// reaches the XMB menu too. So the only question left is whether this is a firmware at all:
+	// a fonts-only NAND has no version and nothing to boot.
+	return FirmwareVersionToInt(version) > 0;
 }
 
 // Measured by booting Bourne Supremacy with auto-start on: 2.71 through 6.61 reach its disc menu.
@@ -1623,7 +1627,7 @@ static std::string ReadUpdaterVersionFromArchiveHeader() {
 	}
 	PSARReader reader(head.data(), head.size());
 	std::string error;
-	if (!reader.Init(&error)) {
+	if (!reader.Init(&error, true)) {
 		WARN_LOG(Log::Loader, "Couldn't read the disc updater's header: %s", error.c_str());
 		return std::string();
 	}
@@ -1803,6 +1807,10 @@ static bool InstallFirmwareWith(const std::string &source, const FirmwareUnpackF
 		ok = false;
 	}
 
+	if (ok && options.mustBeNewerThan != 0 && FirmwareVersionToInt(stats->firmwareVersion) <= options.mustBeNewerThan) {
+		*error = StringFromFormat("The updater holds firmware '%s', which isn't newer than the installed one", stats->firmwareVersion.c_str());
+		ok = false;
+	}
 	if (ok) {
 		ok = SwapStagingIntoPlace(nandRoot, staging, error);
 	}
@@ -1873,6 +1881,10 @@ bool AutoInstallFirmwareFromDisc() {
 
 	PSARUnpackOptions options;
 	options.model = EmulatedModelGeneration();
+	// The version above comes from the disc's PARAM.SFO, which could say anything. Only a real,
+	// encrypted updater that is itself newer replaces what's installed.
+	options.requireEncrypted = true;
+	options.mustBeNewerThan = installedVersion;
 	options.progress = [&message](float progress) {
 		g_OSD.SetProgressBar(AUTO_INSTALL_OSD_ID, message, 0.0f, 1.0f, progress, 0.0f);
 	};
