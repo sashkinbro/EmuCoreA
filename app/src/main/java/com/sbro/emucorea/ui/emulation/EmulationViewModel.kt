@@ -52,6 +52,7 @@ import com.sbro.emucorea.data.OverlayControlLayout
 import com.sbro.emucorea.data.CheatRepository
 import com.sbro.emucorea.data.GameRepository
 import com.sbro.emucorea.data.OverlayLayoutSnapshot
+import com.sbro.emucorea.data.PerGameInterfaceSettings
 import com.sbro.emucorea.data.PerGameSettings
 import com.sbro.emucorea.data.PerGameSettingsRepository
 import com.sbro.emucorea.data.RemoteCheatPack
@@ -216,6 +217,12 @@ data class EmulationUiState(
     val gamepadStickDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_DEADZONE,
     val gamepadLeftStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
     val gamepadRightStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
+    val gamepadLeftStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadRightStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadLeftStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadRightStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadLeftStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
+    val gamepadRightStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
     val gamepadRightStickUpToR2: Boolean = false,
     val gamepadRightStickDownToL2: Boolean = false,
     val gamepadButtonHaptics: Boolean = false,
@@ -326,6 +333,12 @@ private data class LiveRuntimeSnapshot(
     val gamepadStickDeadzone: Int,
     val gamepadLeftStickSensitivity: Int,
     val gamepadRightStickSensitivity: Int,
+    val gamepadLeftStickNegativeDeadzone: Int,
+    val gamepadRightStickNegativeDeadzone: Int,
+    val gamepadLeftStickAntiDeadzone: Int,
+    val gamepadRightStickAntiDeadzone: Int,
+    val gamepadLeftStickCurve: Int,
+    val gamepadRightStickCurve: Int,
     val gamepadBindingsByPad: Map<Int, Map<String, Int>>,
     val autoSaveOnExit: Boolean,
     val autoLoadOnStart: Boolean,
@@ -420,6 +433,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var pendingPerGameCoreOptions: Map<String, String> = emptyMap()
     private var currentTouchControlsLayoutProfile: TouchControlsLayoutProfile? = null
     private var currentCustomTouchControlsProfile: CustomTouchControlLibrary? = null
+    /** App-wide interface values; the running game's overrides are layered on top, never written here. */
+    @Volatile
+    private var globalInterfaceSettings = PerGameInterfaceSettings()
+    /** The running game's sparse interface overrides from the per-game manager; null = follow the app settings. */
+    @Volatile
+    private var currentInterfaceSettingsProfile: PerGameInterfaceSettings? = null
     private var lastAutoSavePlayTimeMs: Long = 0L
     private var pendingPlayTimeSyncMs: Long = 0L
     private var playTimeSyncJob: Job? = null
@@ -462,6 +481,67 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         syncGamepadRuntimeSettings(_uiState.value)
     }
 
+    private fun effectiveInterfaceSettings(): PerGameInterfaceSettings =
+        currentInterfaceSettingsProfile?.resolveAgainst(globalInterfaceSettings) ?: globalInterfaceSettings
+
+    private fun applyInterfaceSettings(state: EmulationUiState): EmulationUiState =
+        state.withInterfaceSettings(effectiveInterfaceSettings())
+
+    /** Re-applies the effective interface settings to the live state after the global or game values changed. */
+    private fun publishInterfaceSettings() {
+        val autoSaveWasEnabled = _uiState.value.autoSaveEnabled
+        val updated = applyInterfaceSettings(_uiState.value)
+        _uiState.value = updated
+        if (!autoSaveWasEnabled && updated.autoSaveEnabled) {
+            lastAutoSavePlayTimeMs = updated.activePlayTimeMs
+        }
+        syncNativePerformanceOverlayState(updated)
+    }
+
+    private fun applyGlobalInterfacePreferenceUpdate(transform: (PerGameInterfaceSettings) -> PerGameInterfaceSettings) {
+        globalInterfaceSettings = transform(globalInterfaceSettings).sanitized()
+        publishInterfaceSettings()
+    }
+
+    private fun setInterfaceSettingsProfile(profile: PerGameInterfaceSettings?) {
+        currentInterfaceSettingsProfile = profile?.sanitized()?.takeIf { it.providedKeys.isNotEmpty() }
+    }
+
+    /**
+     * In-game interface edits keep their app-wide meaning, except for a setting the running game
+     * overrides in the per-game manager: that edit updates the game's own value, so it sticks
+     * instead of being masked by the override.
+     */
+    private suspend fun persistInterfaceSetting(
+        key: String,
+        transform: (PerGameInterfaceSettings) -> PerGameInterfaceSettings,
+        persistGlobal: suspend () -> Unit
+    ) {
+        val gameKey = activePerGameKey()
+        val profile = currentInterfaceSettingsProfile
+        if (gameKey != null && profile != null && key in profile.providedKeys) {
+            val updated = transform(profile.resolveAgainst(globalInterfaceSettings))
+                .copy(providedKeys = profile.providedKeys)
+                .sanitized()
+            withContext(Dispatchers.IO) {
+                perGameSettingsRepository.get(gameKey)?.let { existing ->
+                    perGameSettingsRepository.save(
+                        existing.copy(
+                            interfaceSettings = updated,
+                            providedKeys = existing.providedKeys?.plus("interfaceSettings")
+                        )
+                    )
+                }
+            }
+            if (activePerGameKey() != gameKey) return
+            currentInterfaceSettingsProfile = updated
+            publishInterfaceSettings()
+        } else {
+            persistGlobal()
+            applyGlobalInterfacePreferenceUpdate(transform)
+        }
+    }
+
     private fun syncNativePerformanceOverlayState(state: EmulationUiState) {
         val detailed = state.showFps && state.fpsOverlayMode != FPS_OVERLAY_MODE_SIMPLE
         NativeApp.setPerformanceMetricsEnabled(visible = state.showFps, detailed = detailed)
@@ -498,7 +578,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.overlayShow.collect { enabled ->
-                _uiState.value = _uiState.value.copy(controlsVisible = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(overlayShow = enabled) }
             }
         }
         viewModelScope.launch {
@@ -575,19 +655,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.fpsOverlayCorner.collect { corner ->
-                _uiState.value = _uiState.value.copy(fpsOverlayCorner = corner)
+                applyGlobalInterfacePreferenceUpdate { it.copy(fpsOverlayCorner = corner) }
             }
         }
         viewModelScope.launch {
             preferences.fpsOverlayScale.collect { scale ->
-                _uiState.value = _uiState.value.copy(fpsOverlayScale = scale)
+                applyGlobalInterfacePreferenceUpdate { it.copy(fpsOverlayScale = scale) }
             }
         }
         viewModelScope.launch {
             preferences.fpsOverlayMetrics.collect { metrics ->
-                val updated = _uiState.value.copy(fpsOverlayMetrics = metrics)
-                _uiState.value = updated
-                syncNativePerformanceOverlayState(updated)
+                applyGlobalInterfacePreferenceUpdate { it.copy(fpsOverlayMetrics = metrics) }
             }
         }
         viewModelScope.launch {
@@ -602,22 +680,22 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.invertLeftStick.collect { enabled ->
-                _uiState.value = _uiState.value.copy(invertLeftStick = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(invertLeftStick = enabled) }
             }
         }
         viewModelScope.launch {
             preferences.invertRightStick.collect { enabled ->
-                _uiState.value = _uiState.value.copy(invertRightStick = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(invertRightStick = enabled) }
             }
         }
         viewModelScope.launch {
             preferences.invertLeftStickHorizontal.collect { enabled ->
-                _uiState.value = _uiState.value.copy(invertLeftStickHorizontal = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(invertLeftStickHorizontal = enabled) }
             }
         }
         viewModelScope.launch {
             preferences.invertRightStickHorizontal.collect { enabled ->
-                _uiState.value = _uiState.value.copy(invertRightStickHorizontal = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(invertRightStickHorizontal = enabled) }
             }
         }
         viewModelScope.launch {
@@ -628,6 +706,36 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             preferences.gamepadRightStickSensitivity.collect { value ->
                 _uiState.value = _uiState.value.copy(gamepadRightStickSensitivity = value)
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadLeftStickNegativeDeadzone.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadLeftStickNegativeDeadzone = value) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadRightStickNegativeDeadzone.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadRightStickNegativeDeadzone = value) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadLeftStickAntiDeadzone.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadLeftStickAntiDeadzone = value) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadRightStickAntiDeadzone.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadRightStickAntiDeadzone = value) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadLeftStickCurve.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadLeftStickCurve = value) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.gamepadRightStickCurve.collect { value ->
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadRightStickCurve = value) }
             }
         }
         viewModelScope.launch {
@@ -657,7 +765,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.keepScreenOn.collect { enabled ->
-                _uiState.value = _uiState.value.copy(keepScreenOn = enabled)
+                applyGlobalInterfacePreferenceUpdate { it.copy(keepScreenOn = enabled) }
             }
         }
         viewModelScope.launch {
@@ -762,15 +870,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.autoSaveEnabled.collect { enabled ->
-                _uiState.value = _uiState.value.copy(autoSaveEnabled = enabled)
-                if (enabled) {
-                    lastAutoSavePlayTimeMs = _uiState.value.activePlayTimeMs
-                }
+                applyGlobalInterfacePreferenceUpdate { it.copy(autoSaveEnabled = enabled) }
             }
         }
         viewModelScope.launch {
             preferences.autoSaveIntervalMinutes.collect { value ->
-                _uiState.value = _uiState.value.copy(autoSaveIntervalMinutes = value.coerceIn(1, 999))
+                applyGlobalInterfacePreferenceUpdate { it.copy(autoSaveIntervalMinutes = value.coerceIn(1, 999)) }
             }
         }
 
@@ -1017,6 +1122,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         currentTouchControlsLayoutProfile = launchProfile?.touchControlsLayout
         currentCustomTouchControlsProfile = launchProfile?.customTouchControls
+        setInterfaceSettingsProfile(launchProfile?.interfaceSettings)
         currentGameCoverArtPath = null
         lastAutoSavePlayTimeMs = 0L
         pendingPlayTimeSyncMs = 0L
@@ -1035,6 +1141,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 layout = currentTouchControlsLayoutProfile,
                 customControls = currentCustomTouchControlsProfile
             )
+            .let { applyInterfaceSettings(it) }
 
         viewModelScope.launch(Dispatchers.IO) {
             var attemptPinnedPath: String? = null
@@ -1144,6 +1251,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     shouldCountCurrentProfileSession = false
                     shouldTrackCurrentProfilePlayTime = false
                     pendingPerGameCoreOptions = emptyMap()
+                    setInterfaceSettingsProfile(null)
                     _uiState.value = _uiState.value.copy(
                         currentGameTitle = currentGameTitle,
                         currentGameSubtitle = currentGameSubtitle(),
@@ -1158,6 +1266,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     val existingProfile = currentGamePath?.let(perGameSettingsRepository::get)
                     currentTouchControlsLayoutProfile = existingProfile?.touchControlsLayout
                     currentCustomTouchControlsProfile = existingProfile?.customTouchControls
+                    setInterfaceSettingsProfile(existingProfile?.interfaceSettings)
                     val archiveMember = com.sbro.emucorea.core.ArchiveGamePath.parse(safePath)
                     val archiveName = archiveMember?.name ?: if (com.sbro.emucorea.core.ArchiveGamePath.isArchiveName(
                             DocumentPathResolver.getDisplayName(getApplication(), safePath))) {
@@ -1241,6 +1350,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
                 val liveRuntime = loadLiveRuntimeSnapshot()
                 val overlaySnapshot = preferences.overlayLayoutSnapshot.first()
+                globalInterfaceSettings = preferences.readInterfaceSettings()
 
                 val runtimeState = _uiState.value.copy(
                     showFps = liveRuntime.showFps,
@@ -1276,6 +1386,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     gamepadStickDeadzone = liveRuntime.gamepadStickDeadzone,
                     gamepadLeftStickSensitivity = liveRuntime.gamepadLeftStickSensitivity,
                     gamepadRightStickSensitivity = liveRuntime.gamepadRightStickSensitivity,
+                    gamepadLeftStickNegativeDeadzone = liveRuntime.gamepadLeftStickNegativeDeadzone,
+                    gamepadRightStickNegativeDeadzone = liveRuntime.gamepadRightStickNegativeDeadzone,
+                    gamepadLeftStickAntiDeadzone = liveRuntime.gamepadLeftStickAntiDeadzone,
+                    gamepadRightStickAntiDeadzone = liveRuntime.gamepadRightStickAntiDeadzone,
+                    gamepadLeftStickCurve = liveRuntime.gamepadLeftStickCurve,
+                    gamepadRightStickCurve = liveRuntime.gamepadRightStickCurve,
                     gamepadBindingsByPad = liveRuntime.gamepadBindingsByPad,
                     autoSaveOnExit = liveRuntime.autoSaveOnExit,
                     autoLoadOnStart = liveRuntime.autoLoadOnStart,
@@ -1284,7 +1400,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     palFramerate = liveRuntime.palFramerate
                 )
                 val overlayState = runtimeState.withOverlayLayoutSnapshot(overlaySnapshot)
-                _uiState.value = currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
+                _uiState.value = applyInterfaceSettings(
+                    currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
+                )
                 syncNativePerformanceOverlayState(_uiState.value)
                 syncGamepadRuntimeSettings(_uiState.value)
                 if (_uiState.value.gameSettingsProfileActive) {
@@ -1293,7 +1411,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         bindingsByPad = state.gamepadBindingsByPad,
                         deadzone = state.gamepadStickDeadzone,
                         leftSensitivity = state.gamepadLeftStickSensitivity,
-                        rightSensitivity = state.gamepadRightStickSensitivity
+                        rightSensitivity = state.gamepadRightStickSensitivity,
+                        leftNegativeDeadzone = state.gamepadLeftStickNegativeDeadzone,
+                        rightNegativeDeadzone = state.gamepadRightStickNegativeDeadzone,
+                        leftAntiDeadzone = state.gamepadLeftStickAntiDeadzone,
+                        rightAntiDeadzone = state.gamepadRightStickAntiDeadzone,
+                        leftStickCurve = state.gamepadLeftStickCurve,
+                        rightStickCurve = state.gamepadRightStickCurve
                     )
                 }
                 updateCrashContext(
@@ -1566,8 +1690,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleControlsVisibility() {
         viewModelScope.launch {
             val newValue = !_uiState.value.controlsVisible
-            preferences.setOverlayShow(newValue)
-            _uiState.value = _uiState.value.copy(controlsVisible = newValue)
+            persistInterfaceSetting("overlayShow", { it.copy(overlayShow = newValue) }) {
+                preferences.setOverlayShow(newValue)
+            }
         }
     }
 
@@ -1620,34 +1745,37 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setOverlayScale(value: Int) {
         viewModelScope.launch {
-            preferences.setOverlayScale(value)
-            _uiState.value = _uiState.value.copy(overlayScale = value.coerceIn(50, 150))
+            persistInterfaceSetting("overlayScale", { it.copy(overlayScale = value.coerceIn(50, 150)) }) {
+                preferences.setOverlayScale(value)
+            }
         }
     }
 
     fun setOverlayOpacity(value: Int) {
         viewModelScope.launch {
-            preferences.setOverlayOpacity(value)
-            _uiState.value = _uiState.value.copy(
-                overlayOpacity = value.coerceIn(
-                    AppPreferences.OVERLAY_OPACITY_MIN,
-                    AppPreferences.OVERLAY_OPACITY_MAX
-                )
+            val normalized = value.coerceIn(
+                AppPreferences.OVERLAY_OPACITY_MIN,
+                AppPreferences.OVERLAY_OPACITY_MAX
             )
+            persistInterfaceSetting("overlayOpacity", { it.copy(overlayOpacity = normalized) }) {
+                preferences.setOverlayOpacity(value)
+            }
         }
     }
 
     fun setHideOverlayOnGamepad(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setHideOverlayOnGamepad(enabled)
-            _uiState.value = _uiState.value.copy(hideOverlayOnGamepad = enabled)
+            persistInterfaceSetting("hideOverlayOnGamepad", { it.copy(hideOverlayOnGamepad = enabled) }) {
+                preferences.setHideOverlayOnGamepad(enabled)
+            }
         }
     }
 
     fun setKeepScreenOn(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setKeepScreenOn(enabled)
-            _uiState.value = _uiState.value.copy(keepScreenOn = enabled)
+            persistInterfaceSetting("keepScreenOn", { it.copy(keepScreenOn = enabled) }) {
+                preferences.setKeepScreenOn(enabled)
+            }
         }
     }
 
@@ -1677,44 +1805,50 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     fun setLeftStickSensitivity(value: Int) {
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
-            preferences.setLeftStickSensitivity(normalized)
-            _uiState.value = _uiState.value.copy(leftStickSensitivity = normalized)
+            persistInterfaceSetting("leftStickSensitivity", { it.copy(leftStickSensitivity = normalized) }) {
+                preferences.setLeftStickSensitivity(normalized)
+            }
         }
     }
 
     fun setRightStickSensitivity(value: Int) {
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
-            preferences.setRightStickSensitivity(normalized)
-            _uiState.value = _uiState.value.copy(rightStickSensitivity = normalized)
+            persistInterfaceSetting("rightStickSensitivity", { it.copy(rightStickSensitivity = normalized) }) {
+                preferences.setRightStickSensitivity(normalized)
+            }
         }
     }
 
     fun setInvertLeftStick(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setInvertLeftStick(enabled)
-            _uiState.value = _uiState.value.copy(invertLeftStick = enabled)
+            persistInterfaceSetting("invertLeftStick", { it.copy(invertLeftStick = enabled) }) {
+                preferences.setInvertLeftStick(enabled)
+            }
         }
     }
 
     fun setInvertRightStick(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setInvertRightStick(enabled)
-            _uiState.value = _uiState.value.copy(invertRightStick = enabled)
+            persistInterfaceSetting("invertRightStick", { it.copy(invertRightStick = enabled) }) {
+                preferences.setInvertRightStick(enabled)
+            }
         }
     }
 
     fun setInvertLeftStickHorizontal(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setInvertLeftStickHorizontal(enabled)
-            _uiState.value = _uiState.value.copy(invertLeftStickHorizontal = enabled)
+            persistInterfaceSetting("invertLeftStickHorizontal", { it.copy(invertLeftStickHorizontal = enabled) }) {
+                preferences.setInvertLeftStickHorizontal(enabled)
+            }
         }
     }
 
     fun setInvertRightStickHorizontal(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setInvertRightStickHorizontal(enabled)
-            _uiState.value = _uiState.value.copy(invertRightStickHorizontal = enabled)
+            persistInterfaceSetting("invertRightStickHorizontal", { it.copy(invertRightStickHorizontal = enabled) }) {
+                preferences.setInvertRightStickHorizontal(enabled)
+            }
         }
     }
 
@@ -1740,6 +1874,87 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             preferences.setGamepadRightStickSensitivity(normalized)
             _uiState.value = _uiState.value.copy(gamepadRightStickSensitivity = normalized)
         }
+    }
+
+    fun setGamepadLeftStickNegativeDeadzone(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickNegativeDeadzone = normalized)) {
+                preferences.setGamepadLeftStickNegativeDeadzone(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    fun setGamepadRightStickNegativeDeadzone(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickNegativeDeadzone = normalized)) {
+                preferences.setGamepadRightStickNegativeDeadzone(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    fun setGamepadLeftStickAntiDeadzone(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickAntiDeadzone = normalized)) {
+                preferences.setGamepadLeftStickAntiDeadzone(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    fun setGamepadRightStickAntiDeadzone(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickAntiDeadzone = normalized)) {
+                preferences.setGamepadRightStickAntiDeadzone(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    fun setGamepadLeftStickCurve(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickCurve = normalized)) {
+                preferences.setGamepadLeftStickCurve(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    fun setGamepadRightStickCurve(value: Int) {
+        viewModelScope.launch {
+            val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickCurve = normalized)) {
+                preferences.setGamepadRightStickCurve(normalized)
+            }
+            syncGamepadStickTuning(finalState)
+        }
+    }
+
+    /**
+     * Pushes the per-stick tuning (negative/anti deadzone, response curve) of an active
+     * per-game profile to the gamepad pipeline. Without a profile the global DataStore
+     * collectors in [GamepadManager] already apply the new values.
+     */
+    private fun syncGamepadStickTuning(state: EmulationUiState) {
+        if (!state.gameSettingsProfileActive) return
+        GamepadManager.applyPerGameOverrides(
+            bindingsByPad = null,
+            deadzone = null,
+            leftSensitivity = null,
+            rightSensitivity = null,
+            leftNegativeDeadzone = state.gamepadLeftStickNegativeDeadzone,
+            rightNegativeDeadzone = state.gamepadRightStickNegativeDeadzone,
+            leftAntiDeadzone = state.gamepadLeftStickAntiDeadzone,
+            rightAntiDeadzone = state.gamepadRightStickAntiDeadzone,
+            leftStickCurve = state.gamepadLeftStickCurve,
+            rightStickCurve = state.gamepadRightStickCurve
+        )
     }
 
     fun setGamepadRightStickUpToR2(enabled: Boolean) {
@@ -2014,8 +2229,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setFpsOverlayCorner(corner: Int) {
         viewModelScope.launch {
-            preferences.setFpsOverlayCorner(corner)
-            _uiState.value = _uiState.value.copy(fpsOverlayCorner = corner)
+            persistInterfaceSetting("fpsOverlayCorner", { it.copy(fpsOverlayCorner = corner) }) {
+                preferences.setFpsOverlayCorner(corner)
+            }
         }
     }
 
@@ -2069,13 +2285,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setFpsOverlayScale(scale: Int) {
         viewModelScope.launch {
-            preferences.setFpsOverlayScale(scale)
+            persistInterfaceSetting("fpsOverlayScale", { it.copy(fpsOverlayScale = scale) }) {
+                preferences.setFpsOverlayScale(scale)
+            }
         }
     }
 
     fun setFpsOverlayMetrics(metrics: Int) {
         viewModelScope.launch {
-            preferences.setFpsOverlayMetrics(metrics)
+            persistInterfaceSetting("fpsOverlayMetrics", { it.copy(fpsOverlayMetrics = metrics) }) {
+                preferences.setFpsOverlayMetrics(metrics)
+            }
         }
     }
 
@@ -2877,8 +3097,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun applyOverlayLayoutSnapshot(snapshot: OverlayLayoutSnapshot) {
+        globalInterfaceSettings = globalInterfaceSettings.withOverlayLayoutSnapshot(snapshot).sanitized()
         val overlayState = _uiState.value.withOverlayLayoutSnapshot(snapshot)
-        _uiState.value = currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
+        _uiState.value = applyInterfaceSettings(
+            currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
+        )
     }
 
     private fun EmulationUiState.withOverlayLayoutSnapshot(snapshot: OverlayLayoutSnapshot): EmulationUiState {
@@ -3009,6 +3232,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.value = _uiState.value
                 .withOverlayLayoutSnapshot(preferences.overlayLayoutSnapshot.first())
                 .copy(customTouchControls = preferences.customTouchControls.first())
+                .let { applyInterfaceSettings(it) }
             return
         }
 
@@ -3035,6 +3259,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     ?: preferences.customTouchControls.first(),
                 gameSettingsProfileActive = true
             )
+            .let { applyInterfaceSettings(it) }
     }
 
     private suspend fun persistRuntimeState(
@@ -3086,6 +3311,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     if ((existingProfile?.keyboardMouse ?: runtimeProfile.keyboardMouse) != null) {
                         add("keyboardMouse")
                     }
+                    if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
                 }
             }
             // Shader fields are absent from EmulationUiState, so an unrelated
@@ -3116,6 +3342,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     touchControlVisualStyle = visualStyleOverride,
                     touchControlPressEffect = pressEffectOverride,
                     coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
+                    interfaceSettings = existingProfile?.interfaceSettings,
                     gpuDriverType = existingProfile?.gpuDriverType ?: runtimeProfile.gpuDriverType,
                     customDriverPath = existingProfile?.customDriverPath ?: runtimeProfile.customDriverPath,
                     mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
@@ -3176,6 +3403,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         perGameSettingsRepository.delete(gameKey)
         currentTouchControlsLayoutProfile = null
         currentCustomTouchControlsProfile = null
+        setInterfaceSettingsProfile(null)
+        publishInterfaceSettings()
         GamepadManager.clearPerGameOverrides()
         refreshKeyboardMouseOverride()
         // Restore the global/core-default value of any option that was overridden
@@ -3191,8 +3420,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         )
         viewModelScope.launch {
             val settings = preferences.settingsSnapshot.first()
+            globalInterfaceSettings = preferences.readInterfaceSettings()
             _uiState.value = _uiState.value
                 .withOverlayLayoutSnapshot(preferences.overlayLayoutSnapshot.first())
+                .withInterfaceSettings(globalInterfaceSettings)
                 .copy(
                     touchControlVisualStyle = settings.touchControlVisualStyle,
                     touchControlPressEffect = settings.touchControlPressEffect,
@@ -3201,7 +3432,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     perGameCoreOptions = emptyMap(),
                     gamepadStickDeadzone = settings.gamepadStickDeadzone,
                     gamepadLeftStickSensitivity = settings.gamepadLeftStickSensitivity,
-                    gamepadRightStickSensitivity = settings.gamepadRightStickSensitivity
+                    gamepadRightStickSensitivity = settings.gamepadRightStickSensitivity,
+                    gamepadLeftStickNegativeDeadzone = settings.gamepadLeftStickNegativeDeadzone,
+                    gamepadRightStickNegativeDeadzone = settings.gamepadRightStickNegativeDeadzone,
+                    gamepadLeftStickAntiDeadzone = settings.gamepadLeftStickAntiDeadzone,
+                    gamepadRightStickAntiDeadzone = settings.gamepadRightStickAntiDeadzone,
+                    gamepadLeftStickCurve = settings.gamepadLeftStickCurve,
+                    gamepadRightStickCurve = settings.gamepadRightStickCurve
                 )
             withContext(Dispatchers.IO) {
                 refreshShaderBrowserSelection()
@@ -3309,6 +3546,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             gamepadStickDeadzone = settings.gamepadStickDeadzone,
             gamepadLeftStickSensitivity = settings.gamepadLeftStickSensitivity,
             gamepadRightStickSensitivity = settings.gamepadRightStickSensitivity,
+            gamepadLeftStickNegativeDeadzone = settings.gamepadLeftStickNegativeDeadzone,
+            gamepadRightStickNegativeDeadzone = settings.gamepadRightStickNegativeDeadzone,
+            gamepadLeftStickAntiDeadzone = settings.gamepadLeftStickAntiDeadzone,
+            gamepadRightStickAntiDeadzone = settings.gamepadRightStickAntiDeadzone,
+            gamepadLeftStickCurve = settings.gamepadLeftStickCurve,
+            gamepadRightStickCurve = settings.gamepadRightStickCurve,
             gamepadBindingsByPad = settings.gamepadBindingsByPad,
             autoSaveOnExit = false,
             autoLoadOnStart = false,
@@ -3387,6 +3630,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             gamepadStickDeadzone = pick("gamepadStickDeadzone", gamepadStickDeadzone) { gamepadStickDeadzone },
             gamepadLeftStickSensitivity = pick("gamepadLeftStickSensitivity", gamepadLeftStickSensitivity) { gamepadLeftStickSensitivity },
             gamepadRightStickSensitivity = pick("gamepadRightStickSensitivity", gamepadRightStickSensitivity) { gamepadRightStickSensitivity },
+            gamepadLeftStickNegativeDeadzone = pick("gamepadLeftStickNegativeDeadzone", gamepadLeftStickNegativeDeadzone) { gamepadLeftStickNegativeDeadzone },
+            gamepadRightStickNegativeDeadzone = pick("gamepadRightStickNegativeDeadzone", gamepadRightStickNegativeDeadzone) { gamepadRightStickNegativeDeadzone },
+            gamepadLeftStickAntiDeadzone = pick("gamepadLeftStickAntiDeadzone", gamepadLeftStickAntiDeadzone) { gamepadLeftStickAntiDeadzone },
+            gamepadRightStickAntiDeadzone = pick("gamepadRightStickAntiDeadzone", gamepadRightStickAntiDeadzone) { gamepadRightStickAntiDeadzone },
+            gamepadLeftStickCurve = pick("gamepadLeftStickCurve", gamepadLeftStickCurve) { gamepadLeftStickCurve },
+            gamepadRightStickCurve = pick("gamepadRightStickCurve", gamepadRightStickCurve) { gamepadRightStickCurve },
             gamepadBindingsByPad = if (profile.providedKeys == null || "gamepadBindingsByPad" in profile.providedKeys) profile.gamepadBindingsByPad else gamepadBindingsByPad,
             autoSaveOnExit = pick("autoSaveOnExit", autoSaveOnExit) { autoSaveOnExit },
             autoLoadOnStart = pick("autoLoadOnStart", autoLoadOnStart) { autoLoadOnStart },
@@ -3457,6 +3706,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             gamepadStickDeadzone = gamepadStickDeadzone,
             gamepadLeftStickSensitivity = gamepadLeftStickSensitivity,
             gamepadRightStickSensitivity = gamepadRightStickSensitivity,
+            gamepadLeftStickNegativeDeadzone = gamepadLeftStickNegativeDeadzone,
+            gamepadRightStickNegativeDeadzone = gamepadRightStickNegativeDeadzone,
+            gamepadLeftStickAntiDeadzone = gamepadLeftStickAntiDeadzone,
+            gamepadRightStickAntiDeadzone = gamepadRightStickAntiDeadzone,
+            gamepadLeftStickCurve = gamepadLeftStickCurve,
+            gamepadRightStickCurve = gamepadRightStickCurve,
             gamepadBindingsByPad = gamepadBindingsByPad,
             autoSaveOnExit = autoSaveOnExit,
             autoLoadOnStart = autoLoadOnStart,
@@ -3503,6 +3758,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (gamepadStickDeadzone != settings.gamepadStickDeadzone) add("gamepadStickDeadzone")
         if (gamepadLeftStickSensitivity != settings.gamepadLeftStickSensitivity) add("gamepadLeftStickSensitivity")
         if (gamepadRightStickSensitivity != settings.gamepadRightStickSensitivity) add("gamepadRightStickSensitivity")
+        if (gamepadLeftStickNegativeDeadzone != settings.gamepadLeftStickNegativeDeadzone) add("gamepadLeftStickNegativeDeadzone")
+        if (gamepadRightStickNegativeDeadzone != settings.gamepadRightStickNegativeDeadzone) add("gamepadRightStickNegativeDeadzone")
+        if (gamepadLeftStickAntiDeadzone != settings.gamepadLeftStickAntiDeadzone) add("gamepadLeftStickAntiDeadzone")
+        if (gamepadRightStickAntiDeadzone != settings.gamepadRightStickAntiDeadzone) add("gamepadRightStickAntiDeadzone")
+        if (gamepadLeftStickCurve != settings.gamepadLeftStickCurve) add("gamepadLeftStickCurve")
+        if (gamepadRightStickCurve != settings.gamepadRightStickCurve) add("gamepadRightStickCurve")
         if (gamepadBindingsByPad.isNotEmpty()) add("gamepadBindingsByPad")
         if (autoSaveOnExit) add("autoSaveOnExit")
         if (autoLoadOnStart) add("autoLoadOnStart")
@@ -3591,13 +3852,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setAutoSaveEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            preferences.setAutoSaveEnabled(enabled)
+            persistInterfaceSetting("autoSaveEnabled", { it.copy(autoSaveEnabled = enabled) }) {
+                preferences.setAutoSaveEnabled(enabled)
+            }
         }
     }
 
     fun setAutoSaveIntervalMinutes(value: Int) {
         viewModelScope.launch {
-            preferences.setAutoSaveIntervalMinutes(value)
+            persistInterfaceSetting("autoSaveIntervalMinutes", { it.copy(autoSaveIntervalMinutes = value.coerceIn(1, 999)) }) {
+                preferences.setAutoSaveIntervalMinutes(value)
+            }
         }
     }
 
@@ -4003,16 +4268,20 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         currentGamePath = null
         currentTouchControlsLayoutProfile = null
         currentCustomTouchControlsProfile = null
+        // The game's interface overrides end with it: fall back to the app-wide values.
+        setInterfaceSettingsProfile(null)
         currentGameSerial = ""
         currentGameIsPs1 = false
         currentGameCoverArtPath = null
         currentGameCrc = ""
-        _uiState.value = _uiState.value.copy(
-            isPs1Game = false,
-            currentGameTitle = "",
-            currentGameSubtitle = "",
-            currentGameCoverPath = null,
-            gameSettingsProfileActive = false
+        _uiState.value = applyInterfaceSettings(
+            _uiState.value.copy(
+                isPs1Game = false,
+                currentGameTitle = "",
+                currentGameSubtitle = "",
+                currentGameCoverPath = null,
+                gameSettingsProfileActive = false
+            )
         )
         currentGameSource = ""
         NativeApp.setCrashContextString("emu_launch_state", "idle")

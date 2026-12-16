@@ -2454,4 +2454,30 @@
     <string name="game_screenshot">스크린샷</string>
     <string name="game_screenshot_failed">스크린샷을 저장하지 못했습니다</string>
     <string name="game_screenshot_saved">스크린샷을 Pictures/EmuCoreA에 저장했습니다</string>
+    <string name="picker_no_document_handler">폴더를 선택할 파일 관리자를 찾을 수 없습니다. 파일 관리자 앱을 설치한 뒤 다시 시도해 주세요.</string>
+    <string name="settings_gamepad_external_player_one">플레이어 1에 외부 컨트롤러 우선</string>
+    <string name="settings_gamepad_external_player_one_desc">휴대용 기기의 내장 조작보다 Bluetooth 또는 USB 컨트롤러를 플레이어 1에 먼저 할당합니다</string>
+    <string name="settings_help_gamepad_external_player_one">휴대용 기기를 TV에 연결할 때 이 옵션을 켜 두세요. 외부 Bluetooth 또는 USB 컨트롤러가 자동으로 플레이어 1이 되고 내장 조작은 플레이어 2로 이동합니다. 로컬 멀티플레이에서 내장 조작을 플레이어 1로 유지하려면 끄세요.</string>
+    <string name="settings_gamepad_left_stick_anti_deadzone">왼쪽 스틱 안티 데드존</string>
+    <string name="settings_gamepad_left_stick_curve">왼쪽 스틱 곡선</string>
+    <string name="settings_gamepad_left_stick_negative_deadzone">왼쪽 스틱 음수 데드존</string>
+    <string name="settings_gamepad_right_stick_anti_deadzone">오른쪽 스틱 안티 데드존</string>
+    <string name="settings_gamepad_right_stick_curve">오른쪽 스틱 곡선</string>
+    <string name="settings_gamepad_right_stick_negative_deadzone">오른쪽 스틱 음수 데드존</string>
+    <string name="settings_help_gamepad_stick_anti_deadzone" formatted="false">스틱이 데드존을 벗어나는 순간 보내는 최소 출력을 설정합니다. 게임 자체 데드존이 약한 기울기를 무시할 때 올리면 움직임이 늦게 시작되지 않고 즉시 반응합니다. 0%는 꺼짐입니다.</string>
+    <string name="settings_help_gamepad_stick_curve" formatted="false">스틱 이동에 따라 출력이 얼마나 빠르게 상승하는지 조정합니다. 100%는 선형이며, 100%보다 높으면 중앙 부근에서 더 정밀하게 조향하거나 조준할 수 있고, 낮으면 작은 기울기에 더 빠르게 반응합니다.</string>
+    <string name="settings_help_gamepad_stick_negative_deadzone" formatted="false">데드존을 적용하기 전에 작은 스틱 움직임을 확장하여 스틱이 데드존을 더 빨리 벗어나게 합니다. 게임이나 컨트롤러 자체의 데드존이 클 때 올리세요. 0%는 기본 반응을 유지합니다.</string>
+    <string name="detail_comment_device">기기</string>
+    <string name="detail_comment_placeholder">댓글 쓰기</string>
+    <string name="detail_comment_post">댓글 등록</string>
+    <string name="detail_comment_unknown_user">플레이어</string>
+    <string name="detail_comments">커뮤니티 댓글</string>
+    <string name="detail_comments_empty">이 게임에 대한 댓글이 아직 없습니다.</string>
+    <string name="detail_comments_error">댓글을 일시적으로 사용할 수 없습니다.</string>
+    <string name="detail_comments_load_more">3개 더 보기</string>
+    <string name="detail_comments_loading">댓글 불러오는 중…</string>
+    <string name="formats_overview_body">EmuCoreA는 PSP 게임과 PlayStation(PS1) 디스크를 실행합니다. 열 수 있는 파일은 다음과 같습니다.</string>
+    <string name="formats_ps1_title">PlayStation(PS1) 디스크</string>
+    <string name="formats_ps1_body">PS1 게임은 PSP 펌웨어에 내장된 PS1 에뮬레이터로 실행됩니다. BIN 트랙 옆의 CUE, CCD 또는 MDS 파일, CHD, 또는 EBOOT PBP를 여세요.</string>
+    <string name="formats_overview_title">게임 형식</string>
 </resources>

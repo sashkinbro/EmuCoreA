@@ -124,6 +124,8 @@ import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.fadingVerticalScroll
+import com.sbro.emucorea.ui.common.safeLaunch
+import com.sbro.emucorea.ui.common.showNoDocumentPickerMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -267,7 +269,7 @@ fun OnboardingScreen(
     val launchGamePicker = rememberDebouncedClick(
         onClick = {
             if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
-            else gamePicker.launch(null)
+            else gamePicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
         }
     )
     val openEmulatorDataLocationDialog = rememberDebouncedClick(

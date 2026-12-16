@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderZip
@@ -156,6 +157,8 @@ fun SupportedFormatsScreen(
                     .padding(horizontal = ScreenHorizontalPadding),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                HeroFormatsCard()
+
                 FormatGroupCard(
                     icon = Icons.Rounded.Description,
                     title = stringResource(R.string.formats_psp_supported_title),
@@ -182,6 +185,13 @@ fun SupportedFormatsScreen(
                     title = stringResource(R.string.formats_psp_homebrew_title),
                     body = stringResource(R.string.formats_psp_homebrew_body),
                     formats = listOf("PBP", "ELF", "PRX")
+                )
+
+                FormatGroupCard(
+                    icon = Icons.Rounded.Album,
+                    title = stringResource(R.string.formats_ps1_title),
+                    body = stringResource(R.string.formats_ps1_body),
+                    formats = listOf("CUE", "CCD", "MDS", "CHD", "PBP")
                 )
             }
         }
@@ -332,6 +342,32 @@ private fun FormatGroupCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HeroFormatsCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = neonShape(30.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+        tonalElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.formats_overview_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.formats_overview_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

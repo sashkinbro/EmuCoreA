@@ -168,6 +168,8 @@ import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucorea.ui.common.appScreenTopPadding
+import com.sbro.emucorea.ui.common.safeLaunch
+import com.sbro.emucorea.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucorea.ui.customization.HomeBackgroundMedia
 import com.sbro.emucorea.ui.theme.GradientEnd
 import com.sbro.emucorea.ui.theme.GradientStart
@@ -475,7 +477,7 @@ fun HomeScreen(
                 gamesReady = uiState.gameFolderSet,
                 onFolderClick = {
                     if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
-                    else folderPicker.launch(null)
+                    else folderPicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
                 },
                 topInset = topInset
             )

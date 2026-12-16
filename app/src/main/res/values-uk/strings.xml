@@ -2460,4 +2460,30 @@
     <string name="game_screenshot">Знімок</string>
     <string name="game_screenshot_failed">Не вдалося зберегти знімок</string>
     <string name="game_screenshot_saved">Знімок збережено в Pictures/EmuCoreA</string>
+    <string name="picker_no_document_handler">Не знайдено файлового менеджера для вибору папок. Встановіть застосунок файлового менеджера та спробуйте ще раз.</string>
+    <string name="settings_gamepad_external_player_one">Зовнішній контролер як Гравець 1</string>
+    <string name="settings_gamepad_external_player_one_desc">Призначати Bluetooth- або USB-контролер Гравцем 1 замість вбудованого керування консолі</string>
+    <string name="settings_help_gamepad_external_player_one">Залиште ввімкненим при підключенні портативної консолі до телевізора: зовнішній Bluetooth- або USB-контролер автоматично стане Гравцем 1, а вбудоване керування — Гравцем 2. Вимкніть, якщо для локальної гри вбудоване керування має залишатися Гравцем 1.</string>
+    <string name="settings_gamepad_left_stick_anti_deadzone">Анти-мертва зона лівого стіка</string>
+    <string name="settings_gamepad_left_stick_curve">Крива лівого стіка</string>
+    <string name="settings_gamepad_left_stick_negative_deadzone">Негативна мертва зона лівого стіка</string>
+    <string name="settings_gamepad_right_stick_anti_deadzone">Анти-мертва зона правого стіка</string>
+    <string name="settings_gamepad_right_stick_curve">Крива правого стіка</string>
+    <string name="settings_gamepad_right_stick_negative_deadzone">Негативна мертва зона правого стіка</string>
+    <string name="settings_help_gamepad_stick_anti_deadzone" formatted="false">Визначає найменше значення, яке надсилається, щойно стік вийде з мертвої зони. Збільште для ігор, чия власна мертва зона ігнорує легкі нахили, щоб рух починався одразу, а не із запізненням. 0% — вимкнено.</string>
+    <string name="settings_help_gamepad_stick_curve" formatted="false">Визначає, як швидко вихідне значення стіка зростає з його відхиленням. 100% — лінійно; понад 100% дає точніше керування поблизу центру для точного кермування чи прицілювання, нижче 100% — швидшу реакцію на малих нахилах.</string>
+    <string name="settings_help_gamepad_stick_negative_deadzone" formatted="false">Розширює невеликі рухи стіка до застосування мертвої зони, тому стік виходить із неї раніше і кермування чи прицілювання реагує швидше. Збільште, якщо гра або контролер має велику власну мертву зону; 0% — стандартна реакція.</string>
+    <string name="detail_comment_device">Пристрій</string>
+    <string name="detail_comment_placeholder">Написати коментар</string>
+    <string name="detail_comment_post">Опублікувати коментар</string>
+    <string name="detail_comment_unknown_user">Гравець</string>
+    <string name="detail_comments">Коментарі спільноти</string>
+    <string name="detail_comments_empty">Для цієї гри поки немає коментарів.</string>
+    <string name="detail_comments_error">Коментарі тимчасово недоступні.</string>
+    <string name="detail_comments_load_more">Завантажити ще 3</string>
+    <string name="detail_comments_loading">Завантаження коментарів…</string>
+    <string name="formats_overview_body">EmuCoreA запускає ігри PSP і диски PlayStation (PS1). Ось які файли він відкриває.</string>
+    <string name="formats_ps1_title">Диски PlayStation (PS1)</string>
+    <string name="formats_ps1_body">Ігри PS1 працюють на емуляторі PS1, вбудованому в прошивку PSP. Відкривайте файл CUE, CCD або MDS поруч із доріжками BIN, образ CHD або EBOOT PBP.</string>
+    <string name="formats_overview_title">Формати Ігор</string>
 </resources>

@@ -108,7 +108,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 enum class PrimaryDestination {
-    Home, Search, Hub, Formats, Profile, Discord, Settings, Projects, Feedback
+    Home, Search, Hub, Formats, Achievements, Profile, Discord, Settings, Projects, Feedback
 }
 
 internal fun shouldUseCompactModalDrawer(
@@ -731,7 +731,10 @@ private fun SideNavigation(
                 ShellItem(
                     icon = Icons.Rounded.EmojiEvents,
                     label = stringResource(R.string.shell_achievements),
-                    selected = false,
+                    selected = selected == PrimaryDestination.Achievements,
+                    modifier = if (selected == PrimaryDestination.Achievements && selectedItemFocusRequester != null) {
+                        Modifier.focusRequester(selectedItemFocusRequester)
+                    } else Modifier,
                     onClick = navigateAchievements
                 )
             }

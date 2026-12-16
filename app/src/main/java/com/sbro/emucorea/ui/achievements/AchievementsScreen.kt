@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.CircularProgressIndicator
@@ -418,6 +419,7 @@ private fun AccountSection(
                     value = username,
                     onValueChange = { username = it },
                     label = { Text(stringResource(R.string.achievements_username)) },
+                    leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                     singleLine = true,
                     shape = neonShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -427,6 +429,7 @@ private fun AccountSection(
                     textObfuscationMode = TextObfuscationMode.Hidden,
                     keyboardOptions = KeyboardOptions.Default,
                     label = { Text(stringResource(R.string.achievements_password)) },
+                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                     shape = neonShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 )

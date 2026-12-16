@@ -1863,6 +1863,12 @@ fun EmulationScreen(
                     onSetGamepadStickDeadzone = { viewModel.setGamepadStickDeadzone(it) },
                     onSetGamepadLeftStickSensitivity = { viewModel.setGamepadLeftStickSensitivity(it) },
                     onSetGamepadRightStickSensitivity = { viewModel.setGamepadRightStickSensitivity(it) },
+                    onSetGamepadLeftStickNegativeDeadzone = { viewModel.setGamepadLeftStickNegativeDeadzone(it) },
+                    onSetGamepadRightStickNegativeDeadzone = { viewModel.setGamepadRightStickNegativeDeadzone(it) },
+                    onSetGamepadLeftStickAntiDeadzone = { viewModel.setGamepadLeftStickAntiDeadzone(it) },
+                    onSetGamepadRightStickAntiDeadzone = { viewModel.setGamepadRightStickAntiDeadzone(it) },
+                    onSetGamepadLeftStickCurve = { viewModel.setGamepadLeftStickCurve(it) },
+                    onSetGamepadRightStickCurve = { viewModel.setGamepadRightStickCurve(it) },
                     onSetTouchscreenRightStick = { viewModel.setTouchscreenRightStick(it) },
                     onSetTouchscreenRightStickSensitivity = { viewModel.setTouchscreenRightStickSensitivity(it) },
                     onSetTouchscreenLeftStick = { viewModel.setTouchscreenLeftStick(it) },
@@ -3198,6 +3204,12 @@ private fun EmulationSidebarMenu(
     onSetGamepadStickDeadzone: (Int) -> Unit,
     onSetGamepadLeftStickSensitivity: (Int) -> Unit,
     onSetGamepadRightStickSensitivity: (Int) -> Unit,
+    onSetGamepadLeftStickNegativeDeadzone: (Int) -> Unit,
+    onSetGamepadRightStickNegativeDeadzone: (Int) -> Unit,
+    onSetGamepadLeftStickAntiDeadzone: (Int) -> Unit,
+    onSetGamepadRightStickAntiDeadzone: (Int) -> Unit,
+    onSetGamepadLeftStickCurve: (Int) -> Unit,
+    onSetGamepadRightStickCurve: (Int) -> Unit,
     onSetTouchscreenRightStick: (Boolean) -> Unit,
     onSetTouchscreenRightStickSensitivity: (Int) -> Unit,
     onSetTouchscreenLeftStick: (Boolean) -> Unit,
@@ -3976,6 +3988,78 @@ private fun EmulationSidebarMenu(
                             onValueChange = { onSetGamepadRightStickSensitivity(it.toInt()) },
                             helpText = stringResource(R.string.settings_help_gamepad_right_stick_sensitivity),
                             onResetToDefault = { onSetGamepadRightStickSensitivity(AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_left_stick_negative_deadzone),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadLeftStickNegativeDeadzone.toFloat(),
+                            range = 0f..AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadLeftStickNegativeDeadzone(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_negative_deadzone),
+                            onResetToDefault = { onSetGamepadLeftStickNegativeDeadzone(globalDefaults.gamepadLeftStickNegativeDeadzone) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_right_stick_negative_deadzone),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadRightStickNegativeDeadzone.toFloat(),
+                            range = 0f..AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadRightStickNegativeDeadzone(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_negative_deadzone),
+                            onResetToDefault = { onSetGamepadRightStickNegativeDeadzone(globalDefaults.gamepadRightStickNegativeDeadzone) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_left_stick_anti_deadzone),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadLeftStickAntiDeadzone.toFloat(),
+                            range = 0f..AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadLeftStickAntiDeadzone(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_anti_deadzone),
+                            onResetToDefault = { onSetGamepadLeftStickAntiDeadzone(globalDefaults.gamepadLeftStickAntiDeadzone) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_right_stick_anti_deadzone),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadRightStickAntiDeadzone.toFloat(),
+                            range = 0f..AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadRightStickAntiDeadzone(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_anti_deadzone),
+                            onResetToDefault = { onSetGamepadRightStickAntiDeadzone(globalDefaults.gamepadRightStickAntiDeadzone) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_left_stick_curve),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadLeftStickCurve.toFloat(),
+                            range = AppPreferences.GAMEPAD_STICK_CURVE_MIN.toFloat()..AppPreferences.GAMEPAD_STICK_CURVE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_CURVE_MAX - AppPreferences.GAMEPAD_STICK_CURVE_MIN - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadLeftStickCurve(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_curve),
+                            onResetToDefault = { onSetGamepadLeftStickCurve(globalDefaults.gamepadLeftStickCurve) }
+                        )
+
+                        LiveSliderRow(
+                            title = stringResource(R.string.settings_gamepad_right_stick_curve),
+                            valueLabelForValue = { "$it%" },
+                            value = uiState.gamepadRightStickCurve.toFloat(),
+                            range = AppPreferences.GAMEPAD_STICK_CURVE_MIN.toFloat()..AppPreferences.GAMEPAD_STICK_CURVE_MAX.toFloat(),
+                            steps = AppPreferences.GAMEPAD_STICK_CURVE_MAX - AppPreferences.GAMEPAD_STICK_CURVE_MIN - 1,
+                            enabled = gamepadConnected,
+                            onValueChange = { onSetGamepadRightStickCurve(it.toInt()) },
+                            helpText = stringResource(R.string.settings_help_gamepad_stick_curve),
+                            onResetToDefault = { onSetGamepadRightStickCurve(globalDefaults.gamepadRightStickCurve) }
                         )
 
                         SettingsToggle(

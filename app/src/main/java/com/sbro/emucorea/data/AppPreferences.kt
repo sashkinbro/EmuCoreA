@@ -128,10 +128,17 @@ data class SettingsSnapshot(
     val invertLeftStickHorizontal: Boolean = false,
     val invertRightStickHorizontal: Boolean = false,
     val enableAutoGamepad: Boolean = true,
+    val preferExternalGamepadPlayerOne: Boolean = AppPreferences.DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE,
     val hideOverlayOnGamepad: Boolean = true,
     val gamepadStickDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_DEADZONE,
     val gamepadLeftStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
     val gamepadRightStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
+    val gamepadLeftStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadRightStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadLeftStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadRightStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadLeftStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
+    val gamepadRightStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
     val gamepadRightStickUpToR2: Boolean = false,
     val gamepadRightStickDownToL2: Boolean = false,
     val gamepadButtonHaptics: Boolean = false,
@@ -290,9 +297,12 @@ class AppPreferences(private val context: Context) {
             "touchHaptics", "touchHapticsPreset", "touchHapticsStrength", "gyroMode",
             "gyroSensitivity", "gyroSmoothing", "gyroInvertX", "gyroInvertY",
             "gamepadStickDeadzone", "gamepadLeftStickSensitivity", "gamepadRightStickSensitivity",
+            "gamepadLeftStickNegativeDeadzone", "gamepadRightStickNegativeDeadzone",
+            "gamepadLeftStickAntiDeadzone", "gamepadRightStickAntiDeadzone",
+            "gamepadLeftStickCurve", "gamepadRightStickCurve",
             "gamepadRightStickUpToR2", "gamepadRightStickDownToL2", "gamepadButtonHaptics",
             "enableCheats", "textureReplacementsEnabled",
-            "textureReplacementsPrecache", "textureDumpingEnabled", "enableAutoGamepad",
+            "textureReplacementsPrecache", "textureDumpingEnabled", "enableAutoGamepad", "preferExternalGamepadPlayerOne",
             "hideOverlayOnGamepad", "orientationLock", "emulationAllowsBothOrientations",
             "frameLimitEnabled", "rewindEnabled", "vSyncEnabled",
             // Touch feel, idle dimming, gamepad hotkeys and the game-menu edge handle / quick dock.
@@ -304,6 +314,7 @@ class AppPreferences(private val context: Context) {
         )
 
         private const val CURRENT_OVERLAY_LAYOUT_VERSION = 18
+        const val DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE = true
         const val DEFAULT_NTSC_FRAMERATE = 59.94f
         const val DEFAULT_PAL_FRAMERATE = 50f
         const val DEFAULT_APP_FONT_SCALE = 1.0f
@@ -377,6 +388,13 @@ class AppPreferences(private val context: Context) {
         const val DEFAULT_TOUCHSCREEN_LEFT_STICK_SENSITIVITY = 100
         const val DEFAULT_GAMEPAD_STICK_DEADZONE = 15
         const val DEFAULT_GAMEPAD_STICK_SENSITIVITY = 110
+        const val GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX = 30
+        const val DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE = 0
+        const val GAMEPAD_STICK_ANTI_DEADZONE_MAX = 50
+        const val DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE = 0
+        const val GAMEPAD_STICK_CURVE_MIN = 50
+        const val GAMEPAD_STICK_CURVE_MAX = 200
+        const val DEFAULT_GAMEPAD_STICK_CURVE = 100
         const val DEFAULT_MOUSE_SENSITIVITY = KeyboardMouseBindings.DEFAULT_MOUSE_SENSITIVITY
         const val MOUSE_SENSITIVITY_MIN = KeyboardMouseBindings.MOUSE_SENSITIVITY_MIN
         const val MOUSE_SENSITIVITY_MAX = KeyboardMouseBindings.MOUSE_SENSITIVITY_MAX
@@ -649,6 +667,8 @@ class AppPreferences(private val context: Context) {
     private val TEXTURE_DUMPING_ENABLED = booleanPreferencesKey("texture_dumping_enabled")
     private val PERFORMANCE_PRESET = intPreferencesKey("performance_preset")
         private val ENABLE_AUTO_GAMEPAD = booleanPreferencesKey("enable_auto_gamepad")
+        private val PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE =
+            booleanPreferencesKey("prefer_external_gamepad_player_one")
         private val HIDE_OVERLAY_ON_GAMEPAD = booleanPreferencesKey("hide_overlay_on_gamepad")
         private val FLOATING_QUICK_ACTIONS_ENABLED = booleanPreferencesKey("floating_quick_actions_enabled")
         private val FLOATING_QUICK_SAVE_POSITION = stringPreferencesKey("floating_quick_save_position")
@@ -691,6 +711,12 @@ class AppPreferences(private val context: Context) {
     private val GAMEPAD_STICK_DEADZONE = intPreferencesKey("gamepad_stick_deadzone")
         private val GAMEPAD_LEFT_STICK_SENSITIVITY = intPreferencesKey("gamepad_left_stick_sensitivity")
         private val GAMEPAD_RIGHT_STICK_SENSITIVITY = intPreferencesKey("gamepad_right_stick_sensitivity")
+        private val GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE = intPreferencesKey("gamepad_left_stick_negative_deadzone")
+        private val GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE = intPreferencesKey("gamepad_right_stick_negative_deadzone")
+        private val GAMEPAD_LEFT_STICK_ANTI_DEADZONE = intPreferencesKey("gamepad_left_stick_anti_deadzone")
+        private val GAMEPAD_RIGHT_STICK_ANTI_DEADZONE = intPreferencesKey("gamepad_right_stick_anti_deadzone")
+        private val GAMEPAD_LEFT_STICK_CURVE = intPreferencesKey("gamepad_left_stick_curve")
+        private val GAMEPAD_RIGHT_STICK_CURVE = intPreferencesKey("gamepad_right_stick_curve")
         private val GAMEPAD_RIGHT_STICK_UP_TO_R2 = booleanPreferencesKey("gamepad_right_stick_up_to_r2")
         private val GAMEPAD_RIGHT_STICK_DOWN_TO_L2 = booleanPreferencesKey("gamepad_right_stick_down_to_l2")
         private val GAMEPAD_BINDINGS = stringPreferencesKey("gamepad_bindings")
@@ -1890,10 +1916,24 @@ class AppPreferences(private val context: Context) {
                 invertLeftStickHorizontal = prefs[INVERT_LEFT_STICK_HORIZONTAL] ?: false,
                 invertRightStickHorizontal = prefs[INVERT_RIGHT_STICK_HORIZONTAL] ?: false,
                 enableAutoGamepad = prefs[ENABLE_AUTO_GAMEPAD] ?: true,
+                preferExternalGamepadPlayerOne = prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE]
+                    ?: DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE,
                 hideOverlayOnGamepad = prefs[HIDE_OVERLAY_ON_GAMEPAD] ?: true,
                 gamepadStickDeadzone = prefs[GAMEPAD_STICK_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_DEADZONE,
                 gamepadLeftStickSensitivity = prefs[GAMEPAD_LEFT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY,
                 gamepadRightStickSensitivity = prefs[GAMEPAD_RIGHT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY,
+                gamepadLeftStickNegativeDeadzone = (prefs[GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE]
+                    ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE).coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX),
+                gamepadRightStickNegativeDeadzone = (prefs[GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE]
+                    ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE).coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX),
+                gamepadLeftStickAntiDeadzone = (prefs[GAMEPAD_LEFT_STICK_ANTI_DEADZONE]
+                    ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE).coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX),
+                gamepadRightStickAntiDeadzone = (prefs[GAMEPAD_RIGHT_STICK_ANTI_DEADZONE]
+                    ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE).coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX),
+                gamepadLeftStickCurve = (prefs[GAMEPAD_LEFT_STICK_CURVE]
+                    ?: DEFAULT_GAMEPAD_STICK_CURVE).coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX),
+                gamepadRightStickCurve = (prefs[GAMEPAD_RIGHT_STICK_CURVE]
+                    ?: DEFAULT_GAMEPAD_STICK_CURVE).coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX),
                 gamepadRightStickUpToR2 = prefs[GAMEPAD_RIGHT_STICK_UP_TO_R2] ?: false,
                 gamepadRightStickDownToL2 = prefs[GAMEPAD_RIGHT_STICK_DOWN_TO_L2] ?: false,
                 gamepadButtonHaptics = prefs[GAMEPAD_BUTTON_HAPTICS] ?: false,
@@ -2550,6 +2590,72 @@ class AppPreferences(private val context: Context) {
         }
     }
 
+    val gamepadLeftStickNegativeDeadzone: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE)
+            .coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+    }
+
+    suspend fun setGamepadLeftStickNegativeDeadzone(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE] = value.coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        }
+    }
+
+    val gamepadRightStickNegativeDeadzone: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE)
+            .coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+    }
+
+    suspend fun setGamepadRightStickNegativeDeadzone(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE] = value.coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        }
+    }
+
+    val gamepadLeftStickAntiDeadzone: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_LEFT_STICK_ANTI_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE)
+            .coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+    }
+
+    suspend fun setGamepadLeftStickAntiDeadzone(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_LEFT_STICK_ANTI_DEADZONE] = value.coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        }
+    }
+
+    val gamepadRightStickAntiDeadzone: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_RIGHT_STICK_ANTI_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE)
+            .coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+    }
+
+    suspend fun setGamepadRightStickAntiDeadzone(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_RIGHT_STICK_ANTI_DEADZONE] = value.coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        }
+    }
+
+    val gamepadLeftStickCurve: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_LEFT_STICK_CURVE] ?: DEFAULT_GAMEPAD_STICK_CURVE)
+            .coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+    }
+
+    suspend fun setGamepadLeftStickCurve(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_LEFT_STICK_CURVE] = value.coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+        }
+    }
+
+    val gamepadRightStickCurve: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[GAMEPAD_RIGHT_STICK_CURVE] ?: DEFAULT_GAMEPAD_STICK_CURVE)
+            .coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+    }
+
+    suspend fun setGamepadRightStickCurve(value: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GAMEPAD_RIGHT_STICK_CURVE] = value.coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+        }
+    }
+
     val gamepadRightStickUpToR2: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[GAMEPAD_RIGHT_STICK_UP_TO_R2] ?: false
     }
@@ -2619,6 +2725,14 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setEnableAutoGamepad(enabled: Boolean) {
         context.dataStore.edit { it[ENABLE_AUTO_GAMEPAD] = enabled }
+    }
+
+    val preferExternalGamepadPlayerOne: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] ?: DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE
+    }
+
+    suspend fun setPreferExternalGamepadPlayerOne(enabled: Boolean) {
+        context.dataStore.edit { it[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] = enabled }
     }
 
     // Hide overlay when gamepad connected
@@ -3514,6 +3628,36 @@ class AppPreferences(private val context: Context) {
             put("gamepadStickDeadzone", prefs[GAMEPAD_STICK_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_DEADZONE)
             put("gamepadLeftStickSensitivity", prefs[GAMEPAD_LEFT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY)
             put("gamepadRightStickSensitivity", prefs[GAMEPAD_RIGHT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY)
+            put(
+                "gamepadLeftStickNegativeDeadzone",
+                (prefs[GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE)
+                    .coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            )
+            put(
+                "gamepadRightStickNegativeDeadzone",
+                (prefs[GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE)
+                    .coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            )
+            put(
+                "gamepadLeftStickAntiDeadzone",
+                (prefs[GAMEPAD_LEFT_STICK_ANTI_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE)
+                    .coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            )
+            put(
+                "gamepadRightStickAntiDeadzone",
+                (prefs[GAMEPAD_RIGHT_STICK_ANTI_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE)
+                    .coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            )
+            put(
+                "gamepadLeftStickCurve",
+                (prefs[GAMEPAD_LEFT_STICK_CURVE] ?: DEFAULT_GAMEPAD_STICK_CURVE)
+                    .coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+            )
+            put(
+                "gamepadRightStickCurve",
+                (prefs[GAMEPAD_RIGHT_STICK_CURVE] ?: DEFAULT_GAMEPAD_STICK_CURVE)
+                    .coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+            )
             put("gamepadRightStickUpToR2", prefs[GAMEPAD_RIGHT_STICK_UP_TO_R2] ?: false)
             put("gamepadRightStickDownToL2", prefs[GAMEPAD_RIGHT_STICK_DOWN_TO_L2] ?: false)
             put("gamepadButtonHaptics", prefs[GAMEPAD_BUTTON_HAPTICS] ?: false)
@@ -3523,6 +3667,7 @@ class AppPreferences(private val context: Context) {
             put("textureDumpingEnabled", prefs[TEXTURE_DUMPING_ENABLED] ?: false)
             put("performancePreset", PerformancePresets.CUSTOM)
             put("enableAutoGamepad", prefs[ENABLE_AUTO_GAMEPAD] ?: true)
+            put("preferExternalGamepadPlayerOne", prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] ?: DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE)
             put("hideOverlayOnGamepad", prefs[HIDE_OVERLAY_ON_GAMEPAD] ?: true)
             put("floatingQuickActionsEnabled", prefs[FLOATING_QUICK_ACTIONS_ENABLED] ?: false)
             put("floatingQuickSavePosition", prefs[FLOATING_QUICK_SAVE_POSITION])
@@ -3844,6 +3989,30 @@ class AppPreferences(private val context: Context) {
             prefs[GAMEPAD_STICK_DEADZONE] = json.optInt("gamepadStickDeadzone", DEFAULT_GAMEPAD_STICK_DEADZONE).coerceIn(0, 35)
             prefs[GAMEPAD_LEFT_STICK_SENSITIVITY] = json.optInt("gamepadLeftStickSensitivity", DEFAULT_GAMEPAD_STICK_SENSITIVITY).coerceIn(50, 200)
             prefs[GAMEPAD_RIGHT_STICK_SENSITIVITY] = json.optInt("gamepadRightStickSensitivity", DEFAULT_GAMEPAD_STICK_SENSITIVITY).coerceIn(50, 200)
+            prefs[GAMEPAD_LEFT_STICK_NEGATIVE_DEADZONE] = json.optInt(
+                "gamepadLeftStickNegativeDeadzone",
+                DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE
+            ).coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            prefs[GAMEPAD_RIGHT_STICK_NEGATIVE_DEADZONE] = json.optInt(
+                "gamepadRightStickNegativeDeadzone",
+                DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE
+            ).coerceIn(0, GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+            prefs[GAMEPAD_LEFT_STICK_ANTI_DEADZONE] = json.optInt(
+                "gamepadLeftStickAntiDeadzone",
+                DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE
+            ).coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            prefs[GAMEPAD_RIGHT_STICK_ANTI_DEADZONE] = json.optInt(
+                "gamepadRightStickAntiDeadzone",
+                DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE
+            ).coerceIn(0, GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+            prefs[GAMEPAD_LEFT_STICK_CURVE] = json.optInt(
+                "gamepadLeftStickCurve",
+                DEFAULT_GAMEPAD_STICK_CURVE
+            ).coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
+            prefs[GAMEPAD_RIGHT_STICK_CURVE] = json.optInt(
+                "gamepadRightStickCurve",
+                DEFAULT_GAMEPAD_STICK_CURVE
+            ).coerceIn(GAMEPAD_STICK_CURVE_MIN, GAMEPAD_STICK_CURVE_MAX)
             prefs[GAMEPAD_RIGHT_STICK_UP_TO_R2] = json.optBoolean("gamepadRightStickUpToR2", false)
             prefs[GAMEPAD_RIGHT_STICK_DOWN_TO_L2] = json.optBoolean("gamepadRightStickDownToL2", false)
             prefs[GAMEPAD_BUTTON_HAPTICS] = json.optBoolean("gamepadButtonHaptics", false)
@@ -3852,6 +4021,7 @@ class AppPreferences(private val context: Context) {
             prefs[TEXTURE_REPLACEMENTS_PRECACHE] = json.optBoolean("textureReplacementsPrecache", false)
             prefs[TEXTURE_DUMPING_ENABLED] = json.optBoolean("textureDumpingEnabled", false)
             prefs[ENABLE_AUTO_GAMEPAD] = json.optBoolean("enableAutoGamepad", true)
+            prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] = json.optBoolean("preferExternalGamepadPlayerOne", DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE)
             prefs[HIDE_OVERLAY_ON_GAMEPAD] = json.optBoolean("hideOverlayOnGamepad", true)
             prefs[FLOATING_QUICK_ACTIONS_ENABLED] = json.optBoolean("floatingQuickActionsEnabled", false)
             json.optString("floatingQuickSavePosition").takeIf { it.isNotBlank() }?.let { prefs[FLOATING_QUICK_SAVE_POSITION] = it } ?: prefs.remove(FLOATING_QUICK_SAVE_POSITION)
