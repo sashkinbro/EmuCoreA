@@ -14,6 +14,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
+#include <dirent.h>
 #include <sys/system_properties.h>
 #include <aaudio/AAudio.h>
 #include <EGL/egl.h>
@@ -32,6 +33,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #include "Common/CPUDetect.h"
@@ -86,6 +88,7 @@
 #include "Core/HLE/sceUtility.h"
 
 #include "android/jni/AndroidAudio.h"
+#include "android_adpf.h"
 #include "fd_file_loader.h"
 #include "native_vulkan_presentation.h"
 #include "shader_chain_present.h"
@@ -236,6 +239,8 @@ bool g_glInitialized = false;
 // on one thread deadlocks. The render thread owns the EGL context from
 // creation until shutdown and swaps the window surface per presented frame.
 std::thread g_glRenderThread;
+// Kernel id of g_glRenderThread while it runs, for the ADPF hint session.
+std::atomic<int32_t> g_glRenderTid{0};
 std::mutex g_glStateMutex;
 std::condition_variable g_glStateCv;
 bool g_glInitDone = false;
@@ -1327,6 +1332,7 @@ bool CreateEGLContext() {
 // the buffer swap) until the emu side asks us to exit.
 void GLRenderThreadMain() {
     SetCurrentThreadName("EmuCoreA-GLRender");
+    g_glRenderTid.store(static_cast<int32_t>(gettid()), std::memory_order_release);
 
     if (!eglMakeCurrent(g_eglDisplay, g_eglSurface, g_eglSurface, g_eglContext)) {
         NLOGE("eglMakeCurrent failed on the render thread: 0x%x", eglGetError());
@@ -1437,6 +1443,7 @@ bool InitGLOnFrameThread() {
     }
     if (!g_glInitOk) {
         if (g_glRenderThread.joinable()) g_glRenderThread.join();
+        g_glRenderTid.store(0, std::memory_order_release);
         return false;
     }
 
@@ -1456,6 +1463,7 @@ void ShutdownGLOnFrameThread() {
     // Wakes the render thread out of ThreadFrame() and lets it run ThreadEnd.
     g_graphicsContext->NotifyEmuThreadExit();
     if (g_glRenderThread.joinable()) g_glRenderThread.join();
+    g_glRenderTid.store(0, std::memory_order_release);
     g_graphicsContext->ShutdownSurface();
     g_glInitialized = false;
 }
@@ -1639,6 +1647,150 @@ bool CheckPresentationSurface() {
     return false;
 }
 
+// ADPF (Android performance hint) session for the frame pipeline: the frame
+// thread that runs RunFrame (CoreRuntime's loop) and the renderer's submission
+// thread (EmuCoreA-GLRender, or PPSSPP's own VulkanRenderMan thread, which the
+// software renderer also presents through). Each completed frame reports its
+// wall time against the speed-limit target, so a governor that drops clocks
+// while the screen is not touched sees the overrun and raises them again.
+// The session is closed while paused, without a surface, while unthrottled
+// and on shutdown, and recreated by the next completed frame.
+// All of this runs with g_nativeFrameMutex held.
+constexpr char kVulkanRenderThreadName[] = "VulkanRenderMan";  // VulkanRenderManager::RenderThreadFunc
+constexpr int64_t kAdpfRenderLookupIntervalNs = 2'000'000'000;
+
+struct AdpfFrameState {
+    bool sessionRequested = false;  // UpdateSessionThreads ran for the signature below
+    int32_t emuTid = 0;
+    int32_t renderTid = 0;
+    int64_t targetNs = 0;
+    bool previousFrameCompleted = false;
+    int64_t lastFrameNs = 0;
+    int64_t lastEmuUs = 0;
+    int32_t vulkanRenderTid = 0;
+    int64_t lastRenderLookupNs = 0;
+#ifndef NDEBUG
+    int64_t statsStartNs = 0;
+    int statsFrames = 0;
+    int64_t statsActualNs = 0;
+#endif
+};
+AdpfFrameState g_adpf;
+
+int64_t MonotonicNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+bool ThreadHasName(int32_t tid, const char *name) {
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/self/task/%d/comm", static_cast<int>(tid));
+    FILE *file = fopen(path, "re");
+    if (file == nullptr) return false;
+    char comm[32] = {};
+    const bool read = fgets(comm, sizeof(comm), file) != nullptr;
+    fclose(file);
+    if (!read) return false;
+    comm[strcspn(comm, "\n")] = '\0';
+    return strcmp(comm, name) == 0;
+}
+
+// Finds a thread of this process by its kernel name. PPSSPP owns the Vulkan
+// render thread, so looking it up here keeps the vendored core untouched.
+int32_t FindThreadByName(const char *name) {
+    DIR *dir = opendir("/proc/self/task");
+    if (dir == nullptr) return 0;
+    int32_t found = 0;
+    while (dirent *entry = readdir(dir)) {
+        const int tid = atoi(entry->d_name);
+        if (tid > 0 && ThreadHasName(tid, name)) {
+            found = tid;
+            break;
+        }
+    }
+    closedir(dir);
+    return found;
+}
+
+int32_t ResolveAdpfRenderTid(int64_t nowNs) {
+    if (g_activeRenderer == kRendererOpenGL) return g_glRenderTid.load(std::memory_order_acquire);
+    // The Vulkan render thread restarts with the swapchain, so the cached id
+    // is revalidated every couple of seconds and looked up again when gone.
+    if (g_adpf.lastRenderLookupNs != 0 && nowNs - g_adpf.lastRenderLookupNs < kAdpfRenderLookupIntervalNs) {
+        return g_adpf.vulkanRenderTid;
+    }
+    g_adpf.lastRenderLookupNs = nowNs;
+    if (g_adpf.vulkanRenderTid <= 0 || !ThreadHasName(g_adpf.vulkanRenderTid, kVulkanRenderThreadName)) {
+        g_adpf.vulkanRenderTid = FindThreadByName(kVulkanRenderThreadName);
+    }
+    return g_adpf.vulkanRenderTid;
+}
+
+// Closes the session (if any) and forgets the frame chain; the next completed
+// frame recreates it.
+void AdpfClose() {
+    if (g_adpf.sessionRequested) {
+        emucorea::adpf::Shutdown();
+        NLOGI("ADPF session closed");
+    }
+    g_adpf = AdpfFrameState{};
+}
+
+// The renderer's threads may have been restarted: look them up again and do
+// not measure across the gap.
+void AdpfRenderThreadsChanged() {
+    g_adpf.lastRenderLookupNs = 0;
+    g_adpf.previousFrameCompleted = false;
+}
+
+void AdpfOnFrameCompleted(bool chained) {
+    const int64_t nowNs = MonotonicNs();
+    const int64_t emuUs = CoreTiming::GetGlobalTimeUs();
+    // 0 while fast-forwarding or with the limiter off: nothing to pace against.
+    const int64_t targetNs = emucorea::adpf::TargetFrameNs(__DisplayGetFrameTimingLimit());
+    if (targetNs == 0) {
+        AdpfClose();
+        return;
+    }
+    const int32_t emuTid = static_cast<int32_t>(gettid());
+    const int32_t renderTid = ResolveAdpfRenderTid(nowNs);
+    if (!g_adpf.sessionRequested || emuTid != g_adpf.emuTid || renderTid != g_adpf.renderTid ||
+        targetNs != g_adpf.targetNs) {
+        const int32_t tids[] = {emuTid, renderTid};
+        emucorea::adpf::UpdateSessionThreads(tids, 2, targetNs);
+        // Kept even when the API is unavailable or the session was refused, so
+        // a failing binder call is not retried every frame.
+        g_adpf.sessionRequested = true;
+        g_adpf.emuTid = emuTid;
+        g_adpf.renderTid = renderTid;
+        g_adpf.targetNs = targetNs;
+        NLOGI("ADPF threads emu=%d render=%d target=%.2f ms session=%d", emuTid, renderTid,
+              targetNs / 1e6, emucorea::adpf::HasSession() ? 1 : 0);
+    }
+    if (chained) {
+        const int64_t actualNs =
+            emucorea::adpf::NormalizedFrameNs(nowNs - g_adpf.lastFrameNs, emuUs - g_adpf.lastEmuUs);
+        if (actualNs > 0) {
+            emucorea::adpf::ReportActualDuration(actualNs);
+#ifndef NDEBUG
+            if (g_adpf.statsStartNs == 0) g_adpf.statsStartNs = nowNs;
+            ++g_adpf.statsFrames;
+            g_adpf.statsActualNs += actualNs;
+            if (nowNs - g_adpf.statsStartNs >= 5'000'000'000LL) {
+                NLOGI("ADPF reported %d frames, avg %.2f ms vs target %.2f ms", g_adpf.statsFrames,
+                      g_adpf.statsActualNs / 1e6 / g_adpf.statsFrames, targetNs / 1e6);
+                g_adpf.statsStartNs = nowNs;
+                g_adpf.statsFrames = 0;
+                g_adpf.statsActualNs = 0;
+            }
+#endif
+        }
+    }
+    g_adpf.lastFrameNs = nowNs;
+    g_adpf.lastEmuUs = emuUs;
+    g_adpf.previousFrameCompleted = true;
+}
+
 bool AttachSurface(ANativeWindow *window, int width, int height, bool sameWindow = false) {
     if (g_graphicsContext == nullptr) return false;
 
@@ -1647,6 +1799,7 @@ bool AttachSurface(ANativeWindow *window, int width, int height, bool sameWindow
     // swapchains and starts a second render manager.
     const bool resizeOnly = g_renderReady && sameWindow && !g_surfaceFailed;
     if (g_renderReady) FinishBootBeforeSurfaceChange();
+    AdpfRenderThreadsChanged();
     if (g_renderReady && !resizeOnly) {
         if (gpu != nullptr) gpu->DeviceLost();
         if (g_activeRenderer == kRendererOpenGL) {
@@ -1822,6 +1975,9 @@ static void PressPopsMenuHome() {
 
 void RunFrame() {
     std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+    // Only back-to-back completed frames are measured for ADPF.
+    const bool adpfChained = g_adpf.previousFrameCompleted;
+    g_adpf.previousFrameCompleted = false;
     PressPopsMenuHome();
     if (g_graphicsContext == nullptr || !g_renderReady || !g_bootError.empty()) return;
     // A queued GL swap may fail after the preceding frame returned. Consume
@@ -2002,6 +2158,12 @@ void RunFrame() {
     EmuCoreAAchievementsOnFrame();
 
     if (g_corePoweredDown) {
+        AdpfClose();
+    } else {
+        AdpfOnFrameCompleted(adpfChained);
+    }
+
+    if (g_corePoweredDown) {
         g_booted = false;
         UpdateUIState(UISTATE_MENU);
         NLOGI("Core powered down by the game");
@@ -2169,6 +2331,7 @@ bool LoadStateFromFile(const std::string &path, std::string *errorOut = nullptr)
 
 void ShutdownCore() {
     std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+    AdpfClose();
     StopAudio();
     if (g_audioState != nullptr) {
         AndroidAudio_Shutdown(g_audioState);
@@ -3466,6 +3629,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeSetSurface(JNIEnv *env, jclass, j
                                                           jint width, jint height) {
     if (surface == nullptr) {
         std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+        AdpfClose();
         FinishBootBeforeSurfaceChange();
         StopAudio();
         if (g_renderReady) {
@@ -3862,6 +4026,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeSetPaused(JNIEnv *, jclass, jbool
     std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
     g_audioPaused = paused == JNI_TRUE;
     if (g_audioPaused) {
+        AdpfClose();
         StopAudio();
     } else if (g_booted && g_renderReady) {
         StartAudio();

@@ -1221,6 +1221,7 @@ if(ANDROID AND EMUCOREA_NATIVE)
 		${EMUCOREA_NATIVE_DIR}/shader_chain.cpp
 		${EMUCOREA_NATIVE_DIR}/shader_chain_present.cpp
 		${EMUCOREA_NATIVE_DIR}/native_vulkan_presentation.cpp
+		${EMUCOREA_NATIVE_DIR}/android_adpf.cpp
 		android/jni/AndroidAudio.cpp
 		android/jni/OboeContext.cpp
 	)

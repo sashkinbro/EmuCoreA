@@ -26,6 +26,7 @@ New-Item -ItemType Directory -Force $auditOutput | Out-Null
 $auditTests = @{
     module_handler_lifecycle_test = @("$PSScriptRoot/module_handler_lifecycle_test.cpp")
     stereo_resampler_test = @("$PSScriptRoot/stereo_resampler_test.cpp")
+    adpf_frame_math_test = @("$PSScriptRoot/adpf_frame_math_test.cpp")
     registry_state_test = @("$PSScriptRoot/registry_state_test.cpp")
     upstream_math_test = @("$PSScriptRoot/upstream_math_test.cpp", "$auditRoot/core/unittest/TestCrossSIMD.cpp", "$auditRoot/core/unittest/TestGEMath.cpp", "$auditRoot/core/unittest/TestSplineTessellation.cpp", "$auditRoot/core/unittest/TestBoundingBox.cpp", "$auditRoot/core/unittest/TestDepthRaster.cpp")
 }
