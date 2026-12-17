@@ -2489,4 +2489,15 @@
     <string name="formats_ps1_title">PlayStation(PS1) 디스크</string>
     <string name="formats_ps1_body">PS1 게임은 PSP 펌웨어에 내장된 PS1 에뮬레이터로 실행됩니다. BIN 트랙 옆의 CUE, CCD 또는 MDS 파일, CHD, 또는 EBOOT PBP를 여세요.</string>
     <string name="formats_overview_title">게임 형식</string>
+    <string name="store_tab_game_menu">게임 메뉴</string>
+    <string name="game_menu_motion">메뉴 애니메이션</string>
+    <string name="game_menu_motion_help">게임 메뉴가 나타나고 사라지는 방식입니다. 더 많은 애니메이션은 스토어의 게임 메뉴 탭에 있습니다.</string>
+    <string name="game_menu_motion_slide">슬라이드</string>
+    <string name="game_menu_motion_fade">페이드</string>
+    <string name="game_menu_motion_zoom">확대</string>
+    <string name="game_menu_motion_rise">아래에서</string>
+    <string name="game_menu_motion_drop">위에서</string>
+    <string name="game_menu_motion_spring">스프링</string>
+    <string name="game_menu_motion_instant">즉시</string>
+    <string name="game_menu_store_item">스토어에서</string>
 </resources>

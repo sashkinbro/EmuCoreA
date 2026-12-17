@@ -2511,4 +2511,15 @@
     <string name="formats_ps1_title">Płyty PlayStation (PS1)</string>
     <string name="formats_ps1_body">Gry PS1 działają na emulatorze PS1 wbudowanym w firmware PSP. Otwórz plik CUE, CCD lub MDS obok ścieżek BIN, obraz CHD albo EBOOT PBP.</string>
     <string name="formats_overview_title">Formaty gier</string>
+    <string name="store_tab_game_menu">Menu gry</string>
+    <string name="game_menu_motion">Animacja menu</string>
+    <string name="game_menu_motion_help">Jak menu gry pojawia się i znika. Więcej animacji znajdziesz w Sklepie, na karcie Menu gry.</string>
+    <string name="game_menu_motion_slide">Wysuń</string>
+    <string name="game_menu_motion_fade">Przenikanie</string>
+    <string name="game_menu_motion_zoom">Powiększenie</string>
+    <string name="game_menu_motion_rise">Z dołu</string>
+    <string name="game_menu_motion_drop">Z góry</string>
+    <string name="game_menu_motion_spring">Sprężyna</string>
+    <string name="game_menu_motion_instant">Natychmiast</string>
+    <string name="game_menu_store_item">Ze Sklepu</string>
 </resources>

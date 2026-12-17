@@ -2504,4 +2504,15 @@
     <string name="formats_ps1_title">Disk PlayStation (PS1)</string>
     <string name="formats_ps1_body">Game PS1 berjalan di emulator PS1 bawaan firmware PSP. Buka file CUE, CCD, atau MDS di samping trek BIN-nya, file CHD, atau EBOOT PBP.</string>
     <string name="formats_overview_title">Format Game</string>
+    <string name="store_tab_game_menu">Menu game</string>
+    <string name="game_menu_motion">Animasi menu</string>
+    <string name="game_menu_motion_help">Cara menu game muncul dan tersembunyi. Animasi lain ada di Toko, tab Menu game.</string>
+    <string name="game_menu_motion_slide">Geser</string>
+    <string name="game_menu_motion_fade">Pudar</string>
+    <string name="game_menu_motion_zoom">Zoom</string>
+    <string name="game_menu_motion_rise">Dari bawah</string>
+    <string name="game_menu_motion_drop">Dari atas</string>
+    <string name="game_menu_motion_spring">Pegas</string>
+    <string name="game_menu_motion_instant">Instan</string>
+    <string name="game_menu_store_item">Dari Toko</string>
 </resources>

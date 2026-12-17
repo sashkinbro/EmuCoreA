@@ -2513,4 +2513,15 @@
     <string name="formats_ps1_title">PlayStation (PS1) discs</string>
     <string name="formats_ps1_body">PS1 games run on the PS1 emulator built into the PSP firmware. Open the CUE, CCD or MDS sheet next to its BIN tracks, a CHD, or an EBOOT PBP.</string>
     <string name="formats_overview_title">Game Formats</string>
+    <string name="store_tab_game_menu">Game menu</string>
+    <string name="game_menu_motion">Menu animation</string>
+    <string name="game_menu_motion_help">How the game menu appears and hides. More animations are in the Store, on the Game menu tab.</string>
+    <string name="game_menu_motion_slide">Slide</string>
+    <string name="game_menu_motion_fade">Fade</string>
+    <string name="game_menu_motion_zoom">Zoom</string>
+    <string name="game_menu_motion_rise">Rise</string>
+    <string name="game_menu_motion_drop">Drop</string>
+    <string name="game_menu_motion_spring">Spring</string>
+    <string name="game_menu_motion_instant">Instant</string>
+    <string name="game_menu_store_item">From Store</string>
 </resources>

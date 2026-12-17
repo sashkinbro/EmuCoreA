@@ -2495,4 +2495,15 @@
     <string name="formats_ps1_title">Диски PlayStation (PS1)</string>
     <string name="formats_ps1_body">Ігри PS1 працюють на емуляторі PS1, вбудованому в прошивку PSP. Відкривайте файл CUE, CCD або MDS поруч із доріжками BIN, образ CHD або EBOOT PBP.</string>
     <string name="formats_overview_title">Формати Ігор</string>
+    <string name="store_tab_game_menu">Ігрове меню</string>
+    <string name="game_menu_motion">Анімація меню</string>
+    <string name="game_menu_motion_help">Як ігрове меню з\'являється і ховається. Більше анімацій — у Магазині, на вкладці «Ігрове меню».</string>
+    <string name="game_menu_motion_slide">Ковзання</string>
+    <string name="game_menu_motion_fade">Згасання</string>
+    <string name="game_menu_motion_zoom">Зум</string>
+    <string name="game_menu_motion_rise">Знизу</string>
+    <string name="game_menu_motion_drop">Згори</string>
+    <string name="game_menu_motion_spring">Пружина</string>
+    <string name="game_menu_motion_instant">Миттєво</string>
+    <string name="game_menu_store_item">З Магазину</string>
 </resources>

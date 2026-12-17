@@ -2505,4 +2505,15 @@
     <string name="formats_ps1_title">دیسک‌های PlayStation (PS1)</string>
     <string name="formats_ps1_body">بازی‌های PS1 روی شبیه‌ساز PS1 داخل فریم‌ور PSP اجرا می‌شوند. فایل CUE، CCD یا MDS کنار ترک‌های BIN، یک CHD یا یک EBOOT PBP را باز کنید.</string>
     <string name="formats_overview_title">فرمت‌های بازی</string>
+    <string name="store_tab_game_menu">منوی بازی</string>
+    <string name="game_menu_motion">انیمیشن منو</string>
+    <string name="game_menu_motion_help">نحوه نمایش و پنهان شدن منوی بازی. انیمیشن‌های بیشتر در فروشگاه، زبانه منوی بازی هستند.</string>
+    <string name="game_menu_motion_slide">لغزش</string>
+    <string name="game_menu_motion_fade">محو</string>
+    <string name="game_menu_motion_zoom">بزرگ‌نمایی</string>
+    <string name="game_menu_motion_rise">از پایین</string>
+    <string name="game_menu_motion_drop">از بالا</string>
+    <string name="game_menu_motion_spring">فنری</string>
+    <string name="game_menu_motion_instant">فوری</string>
+    <string name="game_menu_store_item">از فروشگاه</string>
 </resources>

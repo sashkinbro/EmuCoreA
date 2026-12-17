@@ -2490,4 +2490,15 @@
     <string name="formats_ps1_title">PlayStation (PS1) डिस्क</string>
     <string name="formats_ps1_body">PS1 गेम PSP फ़र्मवेयर में बने PS1 एमुलेटर पर चलते हैं। BIN ट्रैक के पास वाली CUE, CCD या MDS फ़ाइल, CHD या EBOOT PBP खोलें।</string>
     <string name="formats_overview_title">गेम फॉर्मेट</string>
+    <string name="store_tab_game_menu">गेम मेनू</string>
+    <string name="game_menu_motion">मेनू एनिमेशन</string>
+    <string name="game_menu_motion_help">गेम मेनू कैसे दिखता और छिपता है। और एनिमेशन स्टोर के गेम मेनू टैब में हैं।</string>
+    <string name="game_menu_motion_slide">स्लाइड</string>
+    <string name="game_menu_motion_fade">फ़ेड</string>
+    <string name="game_menu_motion_zoom">ज़ूम</string>
+    <string name="game_menu_motion_rise">नीचे से</string>
+    <string name="game_menu_motion_drop">ऊपर से</string>
+    <string name="game_menu_motion_spring">स्प्रिंग</string>
+    <string name="game_menu_motion_instant">तुरंत</string>
+    <string name="game_menu_store_item">स्टोर से</string>
 </resources>

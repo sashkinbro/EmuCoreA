@@ -2511,4 +2511,15 @@
     <string name="formats_ps1_title">Disky PlayStation (PS1)</string>
     <string name="formats_ps1_body">Hry PS1 běží na emulátoru PS1 vestavěném ve firmwaru PSP. Otevřete soubor CUE, CCD nebo MDS vedle stop BIN, obraz CHD nebo EBOOT PBP.</string>
     <string name="formats_overview_title">Formáty her</string>
+    <string name="store_tab_game_menu">Herní menu</string>
+    <string name="game_menu_motion">Animace menu</string>
+    <string name="game_menu_motion_help">Jak se herní menu objevuje a skrývá. Další animace najdete v Obchodě na kartě Herní menu.</string>
+    <string name="game_menu_motion_slide">Posun</string>
+    <string name="game_menu_motion_fade">Prolnutí</string>
+    <string name="game_menu_motion_zoom">Přiblížení</string>
+    <string name="game_menu_motion_rise">Zdola</string>
+    <string name="game_menu_motion_drop">Shora</string>
+    <string name="game_menu_motion_spring">Pružina</string>
+    <string name="game_menu_motion_instant">Okamžitě</string>
+    <string name="game_menu_store_item">Z Obchodu</string>
 </resources>

@@ -2490,4 +2490,15 @@
     <string name="formats_ps1_title">Dischi PlayStation (PS1)</string>
     <string name="formats_ps1_body">I giochi PS1 funzionano con l\'emulatore PS1 integrato nel firmware PSP. Apri il file CUE, CCD o MDS accanto alle tracce BIN, un CHD o un EBOOT PBP.</string>
     <string name="formats_overview_title">Formati di gioco</string>
+    <string name="store_tab_game_menu">Menu di gioco</string>
+    <string name="game_menu_motion">Animazione del menu</string>
+    <string name="game_menu_motion_help">Come il menu di gioco appare e si nasconde. Altre animazioni sono nello Store, nella scheda Menu di gioco.</string>
+    <string name="game_menu_motion_slide">Scorri</string>
+    <string name="game_menu_motion_fade">Dissolvenza</string>
+    <string name="game_menu_motion_zoom">Zoom</string>
+    <string name="game_menu_motion_rise">Dal basso</string>
+    <string name="game_menu_motion_drop">Dall\'alto</string>
+    <string name="game_menu_motion_spring">Molla</string>
+    <string name="game_menu_motion_instant">Istantaneo</string>
+    <string name="game_menu_store_item">Dallo Store</string>
 </resources>
