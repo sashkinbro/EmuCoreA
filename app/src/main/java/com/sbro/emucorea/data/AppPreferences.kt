@@ -612,6 +612,21 @@ class AppPreferences(private val context: Context) {
         private val LEGACY_COVER_ART_STYLE = intPreferencesKey("cover_art_style")
         private val COVER_ART_STYLE = intPreferencesKey("psp_cover_art_style_v2")
         private val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+
+        /** Preference names a "reset all settings" keeps: setup state, one-time notices and internal counters. */
+        private val SETTINGS_RESET_KEPT_NAMES = setOf(
+            "onboarding_completed", "emulator_data_path", "game_path", "game_paths",
+            "age_signals_install_id", "welcome_dialog_shown", "mediatek_settings_notice_shown",
+            "in_app_review_qualifying_session_count", "in_app_review_total_active_play_time_ms",
+            "in_app_review_last_attempt_at_ms", "in_app_review_requested",
+            "pro_reminder_last_shown_at_ms", "pro_reminder_dismiss_streak",
+            "fps_overlay_driver_metric_migrated", "cover_cache_revision", "custom_covers_revision"
+        )
+
+        internal fun survivesSettingsReset(key: Preferences.Key<*>): Boolean =
+            key.name in SETTINGS_RESET_KEPT_NAMES ||
+                key.name.startsWith("pro_promo_hidden_until_") ||
+                key.name.startsWith("pro_promo_dismiss_streak_")
         private val PRO_UNLOCKED = booleanPreferencesKey("pro_unlocked")
         private val AGE_LOWER = intPreferencesKey("age_signals_lower")
         private val AGE_UPPER = intPreferencesKey("age_signals_upper")
@@ -1514,12 +1529,14 @@ class AppPreferences(private val context: Context) {
 
     suspend fun resetAllSettings() {
         context.dataStore.edit { prefs ->
-            // Acknowledged compatibility notices are not user settings. Preserve them so a
-            // settings reset does not make a one-time notice appear again.
-            val mediatekNoticeWasShown = prefs[MEDIATEK_SETTINGS_NOTICE_SHOWN] == true
+            // Setup (data folder, game folders, finished onboarding) and one-time notices or counters
+            // are not user settings: keep them, so a reset restores defaults without sending the user
+            // back through onboarding or showing acknowledged notices again.
+            val kept = prefs.asMap().filterKeys(::survivesSettingsReset)
             prefs.clear()
-            if (mediatekNoticeWasShown) {
-                prefs[MEDIATEK_SETTINGS_NOTICE_SHOWN] = true
+            kept.forEach { (key, value) ->
+                @Suppress("UNCHECKED_CAST")
+                prefs[key as Preferences.Key<Any>] = value
             }
         }
         localePrefs.edit().remove("language_tag").apply()
