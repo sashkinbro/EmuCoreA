@@ -79,6 +79,8 @@ import com.sbro.emucorea.ui.settings.ControlsLayoutEditorHostScreen
 import com.sbro.emucorea.ui.settings.PerGameSettingsManagerScreen
 import com.sbro.emucorea.ui.settings.SettingsScreen
 import com.sbro.emucorea.ui.profile.ProfileScreen
+import com.sbro.emucorea.ui.playtime.PlayTimeFocus
+import com.sbro.emucorea.ui.playtime.PlayTimeScreen
 import com.sbro.emucorea.ui.settings.SettingsViewModel
 import com.sbro.emucorea.ui.textures.TextureManagerScreen
 import com.sbro.emucorea.ui.theme.ThemeManagerScreen
@@ -171,6 +173,13 @@ object AchievementsRoute
 
 @Serializable
 object ProfileRoute
+
+@Serializable
+data class PlayTimeRoute(
+    val gamePath: String? = null,
+    val gameSerial: String? = null,
+    val gameTitle: String? = null
+)
 
 @Serializable
 object TextureManagerRoute
@@ -358,6 +367,11 @@ fun AppNavigation(
             launchSingleTop = true
         }
     }
+    val navigatePlayTime: () -> Unit = {
+        navController.navigate(PlayTimeRoute()) {
+            launchSingleTop = true
+        }
+    }
     val navigateDiscord: () -> Unit = {
         navController.navigate(DiscordRoute) {
             launchSingleTop = true
@@ -502,6 +516,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onLaunchGame = launchGamePickerAction
                 ) { openDrawer ->
                     var dlcDialogGame by remember { mutableStateOf<com.sbro.emucorea.data.GameItem?>(null) }
@@ -544,6 +559,13 @@ fun AppNavigation(
                         },
                         onCreateShortcutClick = { game ->
                             GameLaunchShortcut.requestPinnedShortcut(context, game)
+                        },
+                        onOpenPlayTimeClick = { game ->
+                            navController.navigate(
+                                PlayTimeRoute(gamePath = game.path, gameSerial = game.serial, gameTitle = game.title)
+                            ) {
+                                launchSingleTop = true
+                            }
                         },
                         onMenuClick = openDrawer,
                         onOpenProSettings = {
@@ -608,6 +630,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -683,6 +706,7 @@ fun AppNavigation(
                         onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                         onNavigateProfile = navigateProfile,
+                        onNavigatePlayTime = navigatePlayTime,
                         onBackClick = { navController.popBackStack() },
                         onLaunchGame = launchGamePickerAction
                     ) {
@@ -799,6 +823,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -839,6 +864,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -885,6 +911,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -1060,6 +1087,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -1109,6 +1137,7 @@ fun AppNavigation(
                     onNavigateCheatManager = navigateCheatManager,
                     onNavigateAchievements = navigateAchievements,
                     onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = navigatePlayTime,
                     onBackClick = { navController.popBackStack() },
                     onLaunchGame = launchGamePickerAction
                 ) {
@@ -1194,6 +1223,7 @@ fun AppNavigation(
                             launchSingleTop = true
                         }
                     },
+                    onNavigatePlayTime = navigatePlayTime,
                     onNavigateDiscord = navigateDiscord,
                     onNavigateFeedback = navigateFeedback,
                     onNavigateProjects = navigateProjects,
@@ -1249,6 +1279,7 @@ fun AppNavigation(
                         }
                     },
                     onNavigateProfile = { },
+                    onNavigatePlayTime = navigatePlayTime,
                     onNavigateDiscord = navigateDiscord,
                     onNavigateFeedback = navigateFeedback,
                     onNavigateProjects = navigateProjects,
@@ -1278,6 +1309,66 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         }
+                    )
+                }
+            }
+
+            composable<PlayTimeRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<PlayTimeRoute>()
+                AdaptiveShell(
+                    selected = PrimaryDestination.PlayTime,
+                    isProUnlocked = settingsUiState.isProUnlocked,
+                    onNavigateHub = navigateHub,
+                    onNavigateHome = {
+                        navController.navigate(HomeRoute) {
+                            launchSingleTop = true
+                            popUpTo(HomeRoute) { inclusive = false }
+                        }
+                    },
+                    onNavigateSearch = {
+                        navController.navigate(CatalogSearchRoute) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateFormats = {
+                        navController.navigate(SupportedFormatsRoute) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateSettings = {
+                        navController.navigate(SettingsRoute()) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateAchievements = {
+                        navController.navigate(AchievementsRoute) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateProfile = navigateProfile,
+                    onNavigatePlayTime = { },
+                    onNavigateDiscord = navigateDiscord,
+                    onNavigateFeedback = navigateFeedback,
+                    onNavigateProjects = navigateProjects,
+                    onNavigateGameSettingsManager = navigateGameSettingsManager,
+                    onNavigateDataTransfer = navigateDataTransfer,
+                    onResetAllSettings = resetAllSettingsAndOpenOnboarding,
+                    onNavigateSaveManager = {
+                        navController.navigate(SaveManagerRoute()) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateMemoryCardManager = navigateMemoryCardManager,
+                    onNavigateTextureManager = navigateTextureManager,
+                    onNavigateCheatManager = navigateCheatManager,
+                    onBackClick = { navController.popBackStack() },
+                    onLaunchGame = launchGamePickerAction
+                ) {
+                    PlayTimeScreen(
+                        focus = route.gamePath?.takeIf { it.isNotBlank() }?.let { path ->
+                            PlayTimeFocus(gamePath = path, serial = route.gameSerial, title = route.gameTitle)
+                        },
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
             }

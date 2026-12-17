@@ -57,6 +57,7 @@ import com.sbro.emucorea.data.PerGameSettings
 import com.sbro.emucorea.data.PerGameSettingsRepository
 import com.sbro.emucorea.data.RemoteCheatPack
 import com.sbro.emucorea.data.RemoteContentCatalogRepository
+import com.sbro.emucorea.data.PlayTimeRepository
 import com.sbro.emucorea.data.PlayTimeSyncCacheRepository
 import com.sbro.emucorea.data.PlayerPlayTimeDelta
 import com.sbro.emucorea.data.PlayerProfileRepository
@@ -366,6 +367,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private val saveStateRepository = SaveStateRepository(application)
     private val playerProfileRepository = PlayerProfileRepository(application)
     private val playTimeSyncCacheRepository = PlayTimeSyncCacheRepository(application)
+    private val playTimeSessionTracker = PlayTimeSessionTracker(PlayTimeRepository(application))
     private val performanceCpuName = MobileSocNameMapper.currentDeviceName()
     private val performanceGpuName = DeviceGpuInfoProvider.get(application).model?.displayName
         ?: GpuHardwareProfiles.gpuDisplayName()
@@ -903,6 +905,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
         val nextPlayTimeMs = state.activePlayTimeMs + 1_000L
         _uiState.value = state.copy(activePlayTimeMs = nextPlayTimeMs)
+        playTimeSessionTracker.onActiveTick(nextPlayTimeMs)
         if (shouldTrackCurrentProfilePlayTime) {
             pendingPlayTimeSyncMs += 1_000L
             if (pendingPlayTimeSyncMs >= PLAY_TIME_LOCAL_CACHE_INTERVAL_MS) {
@@ -1128,6 +1131,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         pendingPlayTimeSyncMs = 0L
         shouldCountCurrentProfileSession = false
         shouldTrackCurrentProfilePlayTime = false
+        playTimeSessionTracker.finish(_uiState.value.activePlayTimeMs)
         _uiState.value = _uiState.value
             .copy(
                 activePlayTimeMs = 0L,
@@ -1296,6 +1300,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     } else null
                     shouldTrackCurrentProfilePlayTime = !bootSmokeProbe
                     shouldCountCurrentProfileSession = shouldTrackCurrentProfilePlayTime
+                    val sessionPath = currentGamePath ?: safePath
+                    if (shouldTrackCurrentProfilePlayTime && sessionPath.isNotBlank()) {
+                        playTimeSessionTracker.begin(
+                            gamePath = sessionPath,
+                            serial = currentGameSerial,
+                            title = currentGameTitle,
+                            coverArtPath = currentGameCoverArtPath
+                        )
+                    }
                     currentGameCrc = metadata.serialWithCrc.extractCrc().orEmpty()
                     currentGameSource = when {
                         safePath.startsWith("content://") -> "content_uri"
@@ -4126,6 +4139,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onHostBackgrounded() {
+        // Process death in the background must not lose the minute since the last heartbeat.
+        playTimeSessionTracker.flush(_uiState.value.activePlayTimeMs)
         viewModelScope.launch(Dispatchers.IO) {
             lifecycleMutex.withLock {
                 val state = _uiState.value
@@ -4177,6 +4192,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val completedRunningSession = analyticsState.isRunning
             isShuttingDown = true
             pausedForBackground = false
+            playTimeSessionTracker.finish(analyticsState.activePlayTimeMs)
             try {
                 try {
                     EmulatorBridge.resetKeyStatus()
@@ -4300,6 +4316,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     override fun onCleared() {
+        playTimeSessionTracker.finish(_uiState.value.activePlayTimeMs)
         DiscordIntegration.clearGame()
         androidGamePerformance.update(AndroidGamePhase.Idle)
         NativeApp.setPerformanceMetricsEnabled(visible = false, detailed = false)
