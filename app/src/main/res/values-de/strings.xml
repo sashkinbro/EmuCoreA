@@ -1431,28 +1431,28 @@
     <string name="psp_memstick_create_failure">Memory Stick konnte nicht erstellt werden.</string>
     <string name="achievements_unsupported_image">RetroAchievements erkennt dieses Spielabbild nicht. Prüfe die unterstützten Hashes des Spiels; möglicherweise ist eine andere Region oder Version erforderlich.</string>
     <string name="achievements_library_error">Die vollständige Liste der Spiele mit Erfolgen konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
-    <string name="settings_help_core_fast_memory">Instabil.</string>
-    <string name="settings_help_core_force_lag_sync">Langsamer, mit weniger Verzögerung.</string>
-    <string name="settings_help_core_memstick_inserted">Einige Spiele erfordern das Auswerfen und erneute Einlegen des Memory Sticks.</string>
-    <string name="settings_help_core_language">Automatisch verwendet die Sprache des Frontends.</string>
+    <string name="settings_help_core_fast_memory">Lässt die emulierte CPU direkt auf den Speicher zugreifen, statt jeden Zugriff zu prüfen, was deutlich schneller ist. Lass es aktiviert; schalte es nur zur Fehlersuche bei einem abstürzenden Spiel aus, da die Emulation dann spürbar langsamer wird.</string>
+    <string name="settings_help_core_force_lag_sync">Gleicht den Emulator in jedem Bild mit der echten Uhr ab, statt ihn vorauslaufen und warten zu lassen. Das senkt die Eingabeverzögerung und glättet das Timing, braucht aber mehr CPU; aktiviere es auf schnellen Geräten, wenn die Steuerung verzögert wirkt.</string>
+    <string name="settings_help_core_memstick_inserted">Steckt den emulierten Memory Stick in den Slot, damit Spiele speichern und laden können. Lass es aktiviert; einige Spiele verlangen, den Stick zu entfernen und wieder einzustecken – schalte es dann aus und wieder ein.</string>
+    <string name="settings_help_core_language">Legt die Systemsprache fest, die die emulierte PSP an Spiele meldet. Autom. folgt der App-Sprache; wähle eine Sprache, um Menüs und Texte in Spielen, die sie enthalten, in dieser Sprache zu sehen.</string>
     <string name="settings_help_core_backend">Automatisch verwendet den Videotreiber des Frontends. Neustart des Kerns erforderlich.</string>
     <string name="settings_help_core_software_rendering">Langsam, genau. Neustart des Kerns erforderlich.</string>
     <string name="settings_help_core_internal_resolution">Mit Vulkan ist ein Neustart des Kerns erforderlich.</string>
-    <string name="settings_help_core_mulitsample_level">Nur Vulkan. Neustart des Kerns erforderlich.</string>
-    <string name="settings_help_core_cropto16x9">Entfernt oben und unten eine Zeile für exakt 16:9. Mit Vulkan ist ein Neustart des Kerns erforderlich.</string>
+    <string name="settings_help_core_mulitsample_level">Glättet die gezackten Kanten von 3D-Modellen mit Multisample-Kantenglättung (MSAA). Höhere Stufen ergeben sauberere Kanten, kosten aber mehr GPU-Zeit. Funktioniert nur mit Vulkan; der Core startet zum Übernehmen neu.</string>
+    <string name="settings_help_core_cropto16x9">Die PSP zeichnet 272 Zeilen, zwei mehr als ein exaktes 16:9-Bild. Aktiviert wird oben und unten je eine Zeile abgeschnitten, sodass das Bild genau 16:9 ist und keine dünne Linie am Rand zeigt. Mit Vulkan startet der Core zum Übernehmen neu.</string>
     <string name="settings_help_core_display_crop">Schneidet instabile Pixel an allen Rändern des Spielbilds ab. Empfohlen sind 4 dp, das verdeckt das meiste Randflimmern; erhöhe den Wert nur, wenn Artefakte bleiben.</string>
-    <string name="settings_help_core_frame_duplication">Kann die Bildrate in Spielen mit niedriger Bildrate glätten.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Benachrichtigt das Frontend.</string>
-    <string name="settings_help_core_inflight_frames">Nur GL/Vulkan; langsamer, weniger Verzögerung, Neustart erforderlich.</string>
-    <string name="settings_help_core_analog_deadzone">Zusätzliche Totzone nach der Eingabe des Frontends.</string>
-    <string name="settings_help_core_analog_sensitivity">Zusätzlicher Empfindlichkeitsfaktor nach der Eingabe des Frontends.</string>
-    <string name="settings_help_core_skip_buffer_effects">Schneller, aber in manchen Spielen wird möglicherweise nichts gezeichnet.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Einige Spiele benötigen GPU-Readbacks; vorsichtig verwenden.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Reduziert Artefakte.</string>
-    <string name="settings_help_core_texture_scaling_level">CPU-intensiv; manche Skalierung kann zur Vermeidung von Ruckeln verzögert werden.</string>
-    <string name="settings_help_core_texture_deposterize">Behebt sichtbare Streifen in hochskalierten Texturen.</string>
-    <string name="settings_help_core_texture_shader">Nur Vulkan; überschreibt den Textur-Skalierungstyp.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">Entfernt einige Artefakte durch unnötige Texturfilterung in 2D-Spielen, indem auf den nächsten Filter gewechselt wird.</string>
+    <string name="settings_help_core_frame_duplication">Zeigt jedes Bild von Spielen unter 60 FPS mehrfach an, damit der Bildschirm einen gleichmäßigen 60-Hz-Takt hält. Bewegungen in 30-FPS-Spielen wirken flüssiger, bei etwas mehr GPU-Last.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Erkennt, wenn ein Spiel seine Bildrate ändert, etwa von 60 auf 30 FPS in einer Zwischensequenz, und meldet es der App, damit die Bilder gleichmäßig angezeigt werden. Aktiviere es, wenn Spiele mit wechselnder Bildrate ruckeln.</string>
+    <string name="settings_help_core_inflight_frames">Legt fest, wie viele Bilder an Grafikbefehlen vor dem Bildschirm warten dürfen. Bis zu 1 ist schneller; Kein Puffer zeigt jedes Bild, sobald es gezeichnet ist, für die geringste Eingabeverzögerung, kostet aber etwas Tempo. Nur OpenGL und Vulkan; der Core startet zum Übernehmen neu.</string>
+    <string name="settings_help_core_analog_deadzone">Ignoriert kleine Analogstick-Bewegungen unter dem gewählten Prozentsatz, zusätzlich zu den Stick-Einstellungen der App. Erhöhe ihn, wenn ein abgenutzter Gamepad-Stick Figuren driften lässt; lass 0 %, wenn der Stick präzise ist.</string>
+    <string name="settings_help_core_analog_sensitivity">Skaliert den Analogstick zusätzlich zu den Einstellungen der App. 1.00 lässt ihn unverändert; höhere Werte erreichen die volle Geschwindigkeit mit weniger Neigung, was Sticks hilft, die den Rand ihres Bereichs nie erreichen.</string>
+    <string name="settings_help_core_skip_buffer_effects">Überspringt das Zeichnen außerhalb des Bildschirms, das Spiele für Effekte wie Leuchten, Unschärfe und Spiegelungen nutzen. Das kann viel Tempo bringen, aber diese Effekte fehlen dann, und manche Spiele zeigen Teile des Bildes oder den ganzen Bildschirm leer. Nur für Spiele nutzen, die sonst zu langsam sind.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">Verhindert das Zurückkopieren gerenderter Bilder von der GPU zur CPU, was Hänger und Ruckler beseitigt. Manche Spiele brauchen diese Kopien für Effekte oder das Gameplay und können Fehler zeigen oder nicht funktionieren; aktiviere es nur für Spiele, bei denen es hilft.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Rendert manche Effekte wie Leuchten und Unschärfe in geringerer Auflösung, während das Spiel seine Renderauflösung behält. Das beseitigt Linien, Nähte und verschobene Leuchteffekte, die diese Effekte beim Hochskalieren zeigen. Sicher ändert die wenigsten Effekte, Aggressiv behebt die meisten, kann sie aber weicher machen.</string>
+    <string name="settings_help_core_texture_scaling_level">Skaliert Spieltexturen auf der CPU mit der gewählten Hochskalierungsart. Höhere Stufen machen Texturen und 2D-Grafik schärfer, brauchen aber viel mehr CPU, und manche Texturen werden erst einen Moment später scharf, um Ruckler zu vermeiden. Auf langsameren Geräten deaktiviert lassen.</string>
+    <string name="settings_help_core_texture_deposterize">Glättet die harten Farbstufen, die in Verläufen beim Hochskalieren von Texturen entstehen können. Aktiviere es zusammen mit der Texturhochskalierung, wenn Himmel und Schattierungen gestreift aussehen.</string>
+    <string name="settings_help_core_texture_shader">Skaliert Texturen per Shader auf der GPU statt auf der CPU hoch: die xBRZ-Shader glätten Konturen, MMPX hält Pixelgrafik scharf. Das kostet weit weniger als die CPU-Hochskalierung. Nur Vulkan; ersetzt die Hochskalierungsart.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">Schaltet auf Nearest-Filterung um, wo 2D-Spiele keine weiche Filterung brauchen. Das beseitigt verwaschene Pixelgrafik und die dünnen Nähte zwischen Kacheln, die manche 2D-Spiele zeigen. 3D-Spiele sind nicht betroffen.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

@@ -1429,28 +1429,28 @@
     <string name="psp_memstick_create_failure">Memory Stick नहीं बन सकी।</string>
     <string name="achievements_unsupported_image">RetroAchievements इस गेम इमेज को नहीं पहचानता। गेम के समर्थित हैश जाँचें; किसी अन्य क्षेत्र या संस्करण की आवश्यकता हो सकती है।</string>
     <string name="achievements_library_error">उपलब्धियों वाले गेम की पूरी सूची लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से प्रयास करें।</string>
-    <string name="settings_help_core_fast_memory">अस्थिर।</string>
-    <string name="settings_help_core_force_lag_sync">धीमा, कम लैग के साथ।</string>
-    <string name="settings_help_core_memstick_inserted">कुछ गेम में मेमोरी स्टिक निकालकर फिर लगानी पड़ती है।</string>
-    <string name="settings_help_core_language">स्वचालित विकल्प फ्रंटएंड की भाषा उपयोग करेगा।</string>
+    <string name="settings_help_core_fast_memory">एमुलेट किए गए CPU को हर एक्सेस की जाँच करने के बजाय सीधे मेमोरी तक पहुँचने देता है, जो काफ़ी तेज़ है। इसे चालू रखें; केवल क्रैश होने वाले गेम की समस्या खोजते समय बंद करें, क्योंकि एमुलेशन साफ़ तौर पर धीमा हो जाता है।</string>
+    <string name="settings_help_core_force_lag_sync">एमुलेटर को आगे निकलकर इंतज़ार करने देने के बजाय हर फ़्रेम में असली घड़ी से मिलाता है। इससे इनपुट लैग घटता है और टाइमिंग एक-सी रहती है, पर CPU ज़्यादा लगता है; कंट्रोल देर से जवाब दें तो तेज़ डिवाइस पर इसे चालू करें।</string>
+    <string name="settings_help_core_memstick_inserted">एमुलेट किया गया Memory Stick स्लॉट में लगाता है ताकि गेम सेव और लोड कर सकें। इसे चालू रखें; कुछ गेम स्टिक निकालकर दोबारा लगाने को कहते हैं, तब इसे बंद करके फिर चालू करें।</string>
+    <string name="settings_help_core_language">एमुलेट किया गया PSP गेम को जो सिस्टम भाषा बताता है, उसे तय करता है। स्वचालित ऐप की भाषा अपनाता है; जिन गेम में वह भाषा है, उनमें मेनू और टेक्स्ट उसी भाषा में देखने के लिए कोई भाषा चुनें।</string>
     <string name="settings_help_core_backend">स्वचालित विकल्प फ्रंटएंड का वीडियो ड्राइवर उपयोग करेगा। कोर रीस्टार्ट आवश्यक है।</string>
     <string name="settings_help_core_software_rendering">धीमा और सटीक। कोर रीस्टार्ट आवश्यक है।</string>
     <string name="settings_help_core_internal_resolution">Vulkan के साथ कोर रीस्टार्ट आवश्यक है।</string>
-    <string name="settings_help_core_mulitsample_level">केवल Vulkan। कोर रीस्टार्ट आवश्यक है।</string>
-    <string name="settings_help_core_cropto16x9">सटीक 16:9 के लिए ऊपर और नीचे से एक पंक्ति हटाता है। Vulkan के साथ कोर रीस्टार्ट आवश्यक है।</string>
+    <string name="settings_help_core_mulitsample_level">मल्टीसैंपल एंटी-एलियासिंग (MSAA) से 3D मॉडल के दाँतेदार किनारों को चिकना करता है। ऊँचे स्तर साफ़ किनारे देते हैं पर GPU का ज़्यादा समय लेते हैं। केवल Vulkan के साथ काम करता है; लागू करने के लिए कोर रीस्टार्ट होता है।</string>
+    <string name="settings_help_core_cropto16x9">PSP 272 लाइनें बनाता है, जो सटीक 16:9 चित्र से दो ज़्यादा हैं। चालू करने पर ऊपर और नीचे से एक-एक लाइन काट दी जाती है, ताकि चित्र किनारों पर पतली लाइन के बिना ठीक 16:9 रहे। Vulkan के साथ लागू करने के लिए कोर रीस्टार्ट होता है।</string>
     <string name="settings_help_core_display_crop">गेम इमेज के हर किनारे से अस्थिर पिक्सेल काटता है। 4 dp की सलाह दी जाती है, यह किनारों की अधिकांश झिलमिलाहट छिपा देता है; इसे तभी बढ़ाएँ जब आर्टिफैक्ट बने रहें।</string>
-    <string name="settings_help_core_frame_duplication">कम फ़्रेमरेट वाले गेम में फ़्रेमरेट को अधिक सहज बना सकता है।</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">फ्रंटएंड को सूचित करता है।</string>
-    <string name="settings_help_core_inflight_frames">केवल GL/Vulkan; धीमा, कम लैग और रीस्टार्ट आवश्यक।</string>
-    <string name="settings_help_core_analog_deadzone">फ्रंटएंड इनपुट के बाद अतिरिक्त डेड ज़ोन।</string>
-    <string name="settings_help_core_analog_sensitivity">फ्रंटएंड इनपुट के बाद अतिरिक्त संवेदनशीलता गुणक।</string>
-    <string name="settings_help_core_skip_buffer_effects">तेज़, लेकिन कुछ गेम में कुछ भी रेंडर नहीं हो सकता।</string>
-    <string name="settings_help_core_skip_gpu_readbacks">कुछ गेम को GPU रीडबैक चाहिए; सावधानी से उपयोग करें।</string>
-    <string name="settings_help_core_lower_resolution_for_effects">आर्टिफैक्ट कम करता है।</string>
-    <string name="settings_help_core_texture_scaling_level">CPU पर भारी; रुकावट रोकने के लिए कुछ स्केलिंग देर से हो सकती है।</string>
-    <string name="settings_help_core_texture_deposterize">अपस्केल की गई टेक्सचर में रंग की पट्टियाँ ठीक करता है।</string>
-    <string name="settings_help_core_texture_shader">केवल Vulkan, टेक्सचर स्केलिंग प्रकार को बदल देता है।</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">निकटतम फ़िल्टर पर बदलकर कुछ 2D गेम में अनावश्यक फ़िल्टरिंग से बने आर्टिफैक्ट हटाता है।</string>
+    <string name="settings_help_core_frame_duplication">60 FPS से कम पर चलने वाले गेम का हर फ़्रेम एक से ज़्यादा बार दिखाता है, ताकि स्क्रीन एक-सी 60 Hz लय बनाए रखे। 30 FPS वाले गेम में गति ज़्यादा स्मूथ दिखती है, GPU पर थोड़ा ही भार पड़ता है।</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">पहचानता है कि गेम ने फ़्रेम रेट कब बदला, जैसे कटसीन में 60 से 30 FPS, और ऐप को बताता है ताकि फ़्रेम एक-सी गति से दिखें। फ़्रेम रेट बदलने वाले गेम झटके से चलें तो इसे चालू करें।</string>
+    <string name="settings_help_core_inflight_frames">तय करता है कि स्क्रीन से पहले ग्राफ़िक्स कमांड के कितने फ़्रेम इंतज़ार कर सकते हैं। 1 तक ज़्यादा तेज़ है; बफ़र नहीं हर फ़्रेम बनते ही दिखाता है ताकि इनपुट लैग सबसे कम हो, पर थोड़ी गति घटती है। केवल OpenGL और Vulkan; लागू करने के लिए कोर रीस्टार्ट होता है।</string>
+    <string name="settings_help_core_analog_deadzone">ऐप की अपनी स्टिक सेटिंग के ऊपर, चुने गए प्रतिशत से छोटी एनालॉग स्टिक हलचल को अनदेखा करता है। घिसी हुई गेमपैड स्टिक से किरदार अपने-आप खिसके तो इसे बढ़ाएँ; स्टिक सटीक हो तो 0% रखें।</string>
+    <string name="settings_help_core_analog_sensitivity">ऐप की सेटिंग के ऊपर एनालॉग स्टिक को स्केल करता है। 1.00 कुछ नहीं बदलता; ऊँचे मान कम झुकाव पर ही पूरी गति तक पहुँचते हैं, जो उन स्टिक के काम आता है जो अपनी सीमा के किनारे तक कभी नहीं पहुँचतीं।</string>
+    <string name="settings_help_core_skip_buffer_effects">ग्लो, ब्लर और रिफ़्लेक्शन जैसे इफ़ेक्ट के लिए गेम जो ऑफ़-स्क्रीन ड्रॉइंग करते हैं, उसे छोड़ देता है। इससे गति काफ़ी बढ़ सकती है, पर ये इफ़ेक्ट गायब हो जाते हैं और कुछ गेम में चित्र का हिस्सा या पूरी स्क्रीन खाली दिखती है। केवल उन्हीं गेम के लिए इस्तेमाल करें जो वरना बहुत धीमे चलते हैं।</string>
+    <string name="settings_help_core_skip_gpu_readbacks">रेंडर की गई इमेज को GPU से वापस CPU में कॉपी करना रोकता है, जिससे रुकावट और अटकना दूर होता है। कुछ गेम को इफ़ेक्ट या गेमप्ले के लिए ये कॉपी चाहिए और उनमें गड़बड़ी हो सकती है; इसे केवल उन्हीं गेम में चालू करें जिनमें यह मदद करे।</string>
+    <string name="settings_help_core_lower_resolution_for_effects">ग्लो और ब्लर जैसे कुछ इफ़ेक्ट को कम रिज़ॉल्यूशन पर रेंडर करता है, जबकि गेम अपना रेंडरिंग रिज़ॉल्यूशन बनाए रखता है। इससे बड़ा करने पर इन इफ़ेक्ट में दिखने वाली लाइनें, जोड़ और खिसकी हुई ग्लो हट जाती हैं। सुरक्षित सबसे कम इफ़ेक्ट बदलता है; आक्रामक सबसे ज़्यादा ठीक करता है पर उन्हें धुंधला कर सकता है।</string>
+    <string name="settings_help_core_texture_scaling_level">चुने गए स्केलिंग प्रकार से गेम टेक्सचर को CPU पर बड़ा करता है। ऊँचे स्तर टेक्सचर और 2D आर्ट को ज़्यादा साफ़ बनाते हैं पर CPU बहुत ज़्यादा लेते हैं, और अटकने से बचने के लिए कुछ टेक्सचर थोड़ी देर बाद साफ़ हो सकते हैं। धीमे डिवाइस पर इसे अक्षम रखें।</string>
+    <string name="settings_help_core_texture_deposterize">टेक्सचर बड़ा करने पर ग्रेडिएंट में दिखने वाली तीखी रंग-पट्टियों को चिकना करता है। आसमान और छाया धारीदार दिखें तो इसे टेक्सचर स्केलिंग के साथ चालू करें।</string>
+    <string name="settings_help_core_texture_shader">CPU के बजाय GPU पर शेडर से टेक्सचर बड़े करता है: xBRZ शेडर किनारों को चिकना करते हैं, MMPX पिक्सेल आर्ट को तीखा रखता है। यह CPU स्केलिंग से बहुत हल्का है। केवल Vulkan; स्केलिंग प्रकार की जगह लेता है।</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">जहाँ 2D गेम को स्मूथ फ़िल्टरिंग की ज़रूरत नहीं, वहाँ नियरेस्ट फ़िल्टरिंग पर बदल देता है। इससे कुछ 2D गेम में दिखने वाला धुंधला पिक्सेल आर्ट और टाइलों के बीच की पतली दरारें हट जाती हैं। 3D गेम पर असर नहीं पड़ता।</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

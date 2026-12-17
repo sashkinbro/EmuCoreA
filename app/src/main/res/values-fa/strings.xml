@@ -1444,28 +1444,28 @@
     <string name="psp_memstick_create_failure">ایجاد Memory Stick ممکن نشد.</string>
     <string name="achievements_unsupported_image">RetroAchievements این تصویر بازی را نمی‌شناسد. هش‌های پشتیبانی‌شدهٔ بازی را بررسی کنید؛ ممکن است به منطقه یا نسخهٔ دیگری نیاز باشد.</string>
     <string name="achievements_library_error">فهرست کامل بازی‌های دارای دستاورد بارگیری نشد. اتصال خود را بررسی و دوباره تلاش کنید.</string>
-    <string name="settings_help_core_fast_memory">ناپایدار.</string>
-    <string name="settings_help_core_force_lag_sync">کندتر، با تأخیر کمتر.</string>
-    <string name="settings_help_core_memstick_inserted">برخی بازی‌ها به خارج کردن و دوباره وارد کردن کارت حافظه نیاز دارند.</string>
-    <string name="settings_help_core_language">حالت خودکار از زبان رابط استفاده می‌کند.</string>
+    <string name="settings_help_core_fast_memory">به CPU شبیه‌سازی‌شده اجازه می‌دهد به‌جای بررسی هر دسترسی، مستقیماً به حافظه دسترسی داشته باشد که بسیار سریع‌تر است. آن را فعال نگه دارید؛ فقط برای عیب‌یابی بازی‌ای که کرش می‌کند خاموشش کنید، چون شبیه‌سازی به‌طور محسوسی کند می‌شود.</string>
+    <string name="settings_help_core_force_lag_sync">شبیه‌ساز را در هر فریم با ساعت واقعی همگام می‌کند، به‌جای اینکه بگذارد جلو برود و بعد منتظر بماند. تأخیر ورودی را کم و زمان‌بندی را یکنواخت می‌کند اما CPU بیشتری می‌خواهد؛ اگر کنترل‌ها با تأخیر پاسخ می‌دهند، روی دستگاه‌های سریع فعالش کنید.</string>
+    <string name="settings_help_core_memstick_inserted">مموری استیک شبیه‌سازی‌شده را در شکاف قرار می‌دهد تا بازی‌ها بتوانند ذخیره و بارگذاری کنند. فعال نگهش دارید؛ برخی بازی‌ها می‌خواهند استیک را بیرون بیاورید و دوباره وارد کنید، در آن صورت خاموش و دوباره روشنش کنید.</string>
+    <string name="settings_help_core_language">زبان سیستمی را که PSP شبیه‌سازی‌شده به بازی‌ها اعلام می‌کند تعیین می‌کند. اتوماتیک از زبان برنامه پیروی می‌کند؛ زبانی را انتخاب کنید تا منوها و متن‌ها در بازی‌هایی که آن زبان را دارند به همان زبان نمایش داده شوند.</string>
     <string name="settings_help_core_backend">حالت خودکار از درایور ویدیوی رابط استفاده می‌کند. راه‌اندازی دوباره هسته لازم است.</string>
     <string name="settings_help_core_software_rendering">کند و دقیق. راه‌اندازی دوباره هسته لازم است.</string>
     <string name="settings_help_core_internal_resolution">با Vulkan به راه‌اندازی دوباره هسته نیاز دارد.</string>
-    <string name="settings_help_core_mulitsample_level">فقط Vulkan. راه‌اندازی دوباره هسته لازم است.</string>
-    <string name="settings_help_core_cropto16x9">برای رسیدن به 16:9 دقیق، یک خط از بالا و پایین حذف می‌کند. با Vulkan راه‌اندازی دوباره لازم است.</string>
+    <string name="settings_help_core_mulitsample_level">لبه‌های دندانه‌دار مدل‌های سه‌بعدی را با ضدپله‌ای چندنمونه‌ای (MSAA) نرم می‌کند. سطوح بالاتر لبه‌های تمیزتری می‌دهند اما زمان GPU بیشتری می‌گیرند. فقط با Vulkan کار می‌کند و برای اعمال، هسته دوباره راه‌اندازی می‌شود.</string>
+    <string name="settings_help_core_cropto16x9">PSP تعداد ۲۷۲ خط رسم می‌کند، یعنی دو خط بیشتر از یک تصویر دقیق 16:9. با فعال‌سازی، یک خط از بالا و یک خط از پایین بریده می‌شود تا تصویر دقیقاً 16:9 و بدون خط باریک در لبه‌ها باشد. با Vulkan برای اعمال، هسته دوباره راه‌اندازی می‌شود.</string>
     <string name="settings_help_core_display_crop">پیکسل‌های ناپایدار را از همه لبه‌های تصویر بازی برش می‌دهد. مقدار 4 dp توصیه می‌شود و بیشتر لرزش لبه‌ها را پنهان می‌کند؛ فقط اگر آرتیفکت‌ها باقی ماندند آن را افزایش دهید.</string>
-    <string name="settings_help_core_frame_duplication">می‌تواند نرخ فریم را در بازی‌های کم‌فریم روان‌تر کند.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">رابط را آگاه می‌کند.</string>
-    <string name="settings_help_core_inflight_frames">فقط GL/Vulkan؛ کندتر با تأخیر کمتر و نیازمند راه‌اندازی دوباره.</string>
-    <string name="settings_help_core_analog_deadzone">ناحیه مرده اضافی پس از ورودی رابط.</string>
-    <string name="settings_help_core_analog_sensitivity">ضریب حساسیت اضافی پس از ورودی رابط.</string>
-    <string name="settings_help_core_skip_buffer_effects">سریع‌تر است، اما ممکن است در برخی بازی‌ها چیزی رسم نشود.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">برخی بازی‌ها به خواندن نتایج GPU نیاز دارند؛ با احتیاط استفاده کنید.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">نقص‌های تصویری را کاهش می‌دهد.</string>
-    <string name="settings_help_core_texture_scaling_level">پردازنده‌بر است؛ برای جلوگیری از لرزش، بخشی از مقیاس‌بندی ممکن است به تأخیر بیفتد.</string>
-    <string name="settings_help_core_texture_deposterize">نوارهای رنگی در بافت‌های بزرگ‌شده را اصلاح می‌کند.</string>
-    <string name="settings_help_core_texture_shader">فقط Vulkan؛ نوع مقیاس‌بندی بافت را نادیده می‌گیرد.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">با تغییر به فیلتر نزدیک‌تر، برخی نقص‌های ناشی از فیلتر غیرضروری در بازی‌های دوبعدی را حذف می‌کند.</string>
+    <string name="settings_help_core_frame_duplication">هر فریم بازی‌هایی را که زیر 60 FPS اجرا می‌شوند بیش از یک بار نمایش می‌دهد تا صفحه ریتم یکنواخت 60 هرتز را حفظ کند. حرکت در بازی‌های 30 FPS نرم‌تر به نظر می‌رسد و هزینه GPU کمی دارد.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">تغییر نرخ فریم بازی را، مثلاً از 60 به 30 FPS در یک میان‌پرده، تشخیص می‌دهد و به برنامه اطلاع می‌دهد تا فریم‌ها با آهنگی یکنواخت نمایش داده شوند. اگر بازی‌هایی که نرخ فریمشان تغییر می‌کند لرزش دارند، فعالش کنید.</string>
+    <string name="settings_help_core_inflight_frames">تعیین می‌کند چند فریم از دستورات گرافیکی می‌توانند پیش از نمایش روی صفحه منتظر بمانند. حداکثر ۱ سریع‌تر است؛ بدون بافر هر فریم را بلافاصله پس از رسم نشان می‌دهد تا کمترین تأخیر ورودی را داشته باشید، به بهای کمی سرعت. فقط OpenGL و Vulkan؛ برای اعمال، هسته دوباره راه‌اندازی می‌شود.</string>
+    <string name="settings_help_core_analog_deadzone">حرکت‌های کوچک استیک آنالوگ زیر درصد انتخاب‌شده را، علاوه بر تنظیمات استیک خود برنامه، نادیده می‌گیرد. اگر استیک فرسوده دسته باعث حرکت خودبه‌خود شخصیت می‌شود آن را بالا ببرید؛ اگر استیک دقیق است روی 0% بگذارید.</string>
+    <string name="settings_help_core_analog_sensitivity">ورودی استیک آنالوگ را علاوه بر تنظیمات برنامه مقیاس‌بندی می‌کند. 1.00 تغییری نمی‌دهد؛ مقادیر بالاتر با شیب کمتر به سرعت کامل می‌رسند و به استیک‌هایی که هرگز به لبه دامنه خود نمی‌رسند کمک می‌کنند.</string>
+    <string name="settings_help_core_skip_buffer_effects">رسم خارج از صفحه را که بازی‌ها برای افکت‌هایی مثل درخشش، تاری و بازتاب استفاده می‌کنند رد می‌کند. ممکن است سرعت را بسیار بالا ببرد، اما این افکت‌ها حذف می‌شوند و برخی بازی‌ها بخشی از تصویر یا کل صفحه را خالی نشان می‌دهند. فقط برای بازی‌هایی استفاده کنید که در غیر این صورت بیش از حد کند هستند.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">از کپی شدن تصاویر رندرشده از GPU به CPU جلوگیری می‌کند و توقف‌ها و لرزش‌ها را از بین می‌برد. برخی بازی‌ها برای افکت‌ها یا روند بازی به این کپی‌ها نیاز دارند و ممکن است دچار خطا شوند؛ فقط برای بازی‌هایی که به آن‌ها کمک می‌کند فعالش کنید.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">برخی افکت‌ها مانند درخشش و تاری را با رزولوشن پایین‌تر رندر می‌کند، در حالی که خود بازی رزولوشن رندر خود را حفظ می‌کند. این کار خطوط، درزها و درخشش‌های جابه‌جاشده‌ای را که این افکت‌ها هنگام بزرگ‌نمایی نشان می‌دهند از بین می‌برد. امن کمترین افکت‌ها را تغییر می‌دهد؛ تهاجمی بیشترین را اصلاح می‌کند اما ممکن است آن‌ها را تار کند.</string>
+    <string name="settings_help_core_texture_scaling_level">بافت‌های بازی را با نوع افزایش سایز انتخاب‌شده روی CPU بزرگ می‌کند. سطوح بالاتر بافت‌ها و گرافیک دوبعدی را واضح‌تر می‌کنند اما CPU بسیار بیشتری مصرف می‌کنند و برخی بافت‌ها ممکن است برای جلوگیری از لرزش کمی دیرتر واضح شوند. روی دستگاه‌های کندتر غیرفعال بگذارید.</string>
+    <string name="settings_help_core_texture_deposterize">نوارهای رنگی تندی را که ممکن است هنگام بزرگ‌کردن بافت‌ها در گرادیان‌ها ظاهر شوند نرم می‌کند. اگر آسمان و سایه‌ها راه‌راه به نظر می‌رسند، آن را همراه با افزایش سایز بافت فعال کنید.</string>
+    <string name="settings_help_core_texture_shader">بافت‌ها را به‌جای CPU با یک شیدر روی GPU بزرگ می‌کند: شیدرهای xBRZ خطوط را نرم می‌کنند و MMPX پیکسل‌آرت را شارپ نگه می‌دارد. هزینه آن بسیار کمتر از افزایش سایز با CPU است. فقط Vulkan؛ جایگزین نوع افزایش سایز می‌شود.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">در جاهایی که بازی‌های دوبعدی به فیلتر نرم نیاز ندارند، به فیلتر نزدیک‌ترین پیکسل تغییر می‌کند. این کار پیکسل‌آرت تار و درزهای باریک بین کاشی‌ها را که در برخی بازی‌های دوبعدی دیده می‌شود از بین می‌برد. بازی‌های سه‌بعدی تحت تأثیر قرار نمی‌گیرند.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

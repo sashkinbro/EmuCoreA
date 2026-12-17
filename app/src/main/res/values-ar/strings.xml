@@ -1437,28 +1437,28 @@
     <string name="psp_memstick_create_failure">تعذر إنشاء بطاقة Memory Stick.</string>
     <string name="achievements_unsupported_image">لا يتعرف RetroAchievements على صورة اللعبة هذه. تحقق من قيم التجزئة المدعومة للعبة؛ قد تحتاج إلى منطقة أو إصدار آخر.</string>
     <string name="achievements_library_error">تعذر تحميل القائمة الكاملة للألعاب التي تتضمن إنجازات. تحقق من اتصالك وأعد المحاولة.</string>
-    <string name="settings_help_core_fast_memory">غير مستقر.</string>
-    <string name="settings_help_core_force_lag_sync">أبطأ مع تأخير أقل.</string>
-    <string name="settings_help_core_memstick_inserted">تتطلب بعض الألعاب إخراج وإدخال بطاقة الذاكرة.</string>
-    <string name="settings_help_core_language">سيستخدم خيار تلقائي لغة الواجهة.</string>
+    <string name="settings_help_core_fast_memory">يتيح لمعالج PSP المحاكى الوصول إلى الذاكرة مباشرة بدلًا من فحص كل وصول، وهذا أسرع بكثير. اتركه مفعّلًا؛ وأوقفه فقط عند تتبّع سبب تعطّل لعبة، لأن المحاكاة تصبح أبطأ بوضوح.</string>
+    <string name="settings_help_core_force_lag_sync">يزامن المحاكي مع الساعة الحقيقية في كل إطار بدلًا من تركه يسبق ثم ينتظر. يقلّل تأخر الإدخال ويجعل التوقيت أكثر انتظامًا لكنه يحتاج إلى معالجة أكبر؛ فعّله على الأجهزة السريعة إذا شعرت بتأخر في التحكم.</string>
+    <string name="settings_help_core_memstick_inserted">يضع بطاقة Memory Stick المحاكاة في منفذها كي تتمكن الألعاب من الحفظ والتحميل. اتركه مفعّلًا؛ تطلب بعض الألعاب إخراج البطاقة وإعادة إدخالها، فأوقفه ثم فعّله من جديد عندها.</string>
+    <string name="settings_help_core_language">يحدد لغة النظام التي يبلّغ بها جهاز PSP المحاكى الألعاب. تلقائي يتبع لغة التطبيق؛ اختر لغة لتظهر القوائم والنصوص بها في الألعاب التي تتضمنها.</string>
     <string name="settings_help_core_backend">سيستخدم خيار تلقائي تعريف الفيديو للواجهة. يتطلب إعادة تشغيل النواة.</string>
     <string name="settings_help_core_software_rendering">بطيء ودقيق. يتطلب إعادة تشغيل النواة.</string>
     <string name="settings_help_core_internal_resolution">يتطلب إعادة تشغيل النواة مع Vulkan.</string>
-    <string name="settings_help_core_mulitsample_level">يعمل مع Vulkan فقط. يتطلب إعادة تشغيل النواة.</string>
-    <string name="settings_help_core_cropto16x9">إزالة سطر من الأعلى والأسفل للحصول على نسبة 16:9 دقيقة. يتطلب إعادة تشغيل النواة مع Vulkan.</string>
+    <string name="settings_help_core_mulitsample_level">ينعّم الحواف المسننة لنماذج ثلاثية الأبعاد بتقنية تنعيم الحواف متعدد العينات (MSAA). المستويات الأعلى تعطي حوافًا أنظف لكنها تستهلك وقتًا أكبر من GPU. يعمل مع Vulkan فقط، ويُعاد تشغيل النواة لتطبيقه.</string>
+    <string name="settings_help_core_cropto16x9">يرسم PSP عدد 272 سطرًا، أي سطرين أكثر من صورة 16:9 دقيقة. عند التفعيل يُقص سطر من الأعلى وآخر من الأسفل لتصبح الصورة 16:9 تمامًا دون خط رفيع عند الحواف. مع Vulkan يُعاد تشغيل النواة لتطبيقه.</string>
     <string name="settings_help_core_display_crop">يقص البكسلات غير المستقرة من جميع حواف صورة اللعبة. يُنصح بقيمة 4 dp فهي تخفي معظم وميض الحواف؛ لا تزدها إلا إذا بقيت التشوهات.</string>
-    <string name="settings_help_core_frame_duplication">قد يجعل معدل الإطارات أكثر سلاسة في الألعاب ذات المعدل المنخفض.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">إبلاغ الواجهة.</string>
-    <string name="settings_help_core_inflight_frames">يعمل مع GL أو Vulkan فقط؛ أبطأ مع تأخير أقل، ثم أعد التشغيل.</string>
-    <string name="settings_help_core_analog_deadzone">منطقة ميتة إضافية بعد إدخال الواجهة.</string>
-    <string name="settings_help_core_analog_sensitivity">عامل حساسية إضافي بعد إدخال الواجهة.</string>
-    <string name="settings_help_core_skip_buffer_effects">أسرع، لكن قد لا تُرسم بعض العناصر في بعض الألعاب.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">تتطلب بعض الألعاب قراءة نتائج GPU؛ استخدمه بحذر.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">يقلل العيوب البصرية.</string>
-    <string name="settings_help_core_texture_scaling_level">يستهلك المعالج؛ قد يتأخر بعض التحجيم لتجنب التقطيع.</string>
-    <string name="settings_help_core_texture_deposterize">إصلاح تدرج الألوان في الخامات المكبرة.</string>
-    <string name="settings_help_core_texture_shader">يعمل مع Vulkan فقط ويتجاوز نوع تحجيم الخامات.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">يزيل بعض العيوب الناتجة عن ترشيح غير ضروري في ألعاب ثنائية الأبعاد عبر التبديل إلى الترشيح الأقرب.</string>
+    <string name="settings_help_core_frame_duplication">يعرض كل إطار من الألعاب التي تعمل بأقل من 60 إطارًا في الثانية أكثر من مرة كي تحافظ الشاشة على إيقاع 60 هرتز منتظم. تبدو الحركة في ألعاب 30 إطارًا أكثر سلاسة، مقابل حمل بسيط على GPU.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">يكتشف تغيّر معدل إطارات اللعبة، مثل انتقالها من 60 إلى 30 إطارًا في مشهد سينمائي، ويُبلغ التطبيق لعرض الإطارات بإيقاع منتظم. فعّله إذا كانت الألعاب التي يتغير معدل إطاراتها تتقطع.</string>
+    <string name="settings_help_core_inflight_frames">يحدد عدد إطارات أوامر الرسومات التي يمكن أن تنتظر قبل الشاشة. حتى 1 أسرع؛ أما بدون تخزين مؤقت فيعرض كل إطار فور رسمه لأقل تأخر في الإدخال، مقابل بعض السرعة. لـ OpenGL وVulkan فقط، ويُعاد تشغيل النواة لتطبيقه.</string>
+    <string name="settings_help_core_analog_deadzone">يتجاهل حركات عصا التحكم التناظرية الصغيرة الأقل من النسبة المختارة، إضافة إلى إعدادات العصا في التطبيق. ارفعها إذا كانت عصا يد تحكم مستهلكة تجعل الشخصيات تنجرف؛ واتركها 0% إذا كانت العصا دقيقة.</string>
+    <string name="settings_help_core_analog_sensitivity">يكبّر استجابة العصا التناظرية إضافة إلى إعدادات التطبيق. القيمة 1.00 لا تغيّر شيئًا؛ والقيم الأعلى تبلغ السرعة القصوى بميل أقل، وهذا يفيد العصي التي لا تصل أبدًا إلى حافة مداها.</string>
+    <string name="settings_help_core_skip_buffer_effects">يتخطى الرسم خارج الشاشة الذي تستخدمه الألعاب لتأثيرات مثل التوهج والتمويه والانعكاسات. قد يرفع السرعة كثيرًا، لكن هذه التأثيرات تختفي وتعرض بعض الألعاب أجزاء من الصورة أو الشاشة كلها فارغة. استخدمه فقط للألعاب البطيئة جدًا بدونه.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">يمنع نسخ الصور المعروضة من GPU عائدة إلى المعالج، فيزيل التوقفات والتقطعات. تحتاج بعض الألعاب هذه النسخ للتأثيرات أو لسير اللعب وقد تظهر فيها أخطاء؛ فعّله فقط للألعاب التي يفيدها.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">يعرض بعض التأثيرات، مثل التوهج والتمويه، بدقة أقل بينما تحتفظ اللعبة بدقة العرض الخاصة بها. يزيل ذلك الخطوط والفواصل والتوهج المزاح الذي تُظهره هذه التأثيرات عند التكبير. آمن يغيّر أقل عدد من التأثيرات؛ وحاد يصلح أكثرها لكنه قد يجعلها ضبابية.</string>
+    <string name="settings_help_core_texture_scaling_level">يكبّر خامات اللعبة على المعالج بنوع التكبير المختار. المستويات الأعلى تجعل الخامات والرسوم ثنائية الأبعاد أوضح لكنها تستهلك المعالج كثيرًا، وقد تتضح بعض الخامات بعد لحظة لتجنب التقطع. اتركه غير مفعل على الأجهزة الأبطأ.</string>
+    <string name="settings_help_core_texture_deposterize">ينعّم أشرطة الألوان الحادة التي قد تظهر في التدرجات عند تكبير الخامات. فعّله مع تكبير الخامات إذا بدت السماء والظلال مخططة.</string>
+    <string name="settings_help_core_texture_shader">يكبّر الخامات على GPU باستخدام مظلِّل بدلًا من المعالج: مظلِّلات xBRZ تنعّم الحواف، وMMPX يحافظ على وضوح فن البكسل. كلفته أقل بكثير من التكبير بالمعالج. لـ Vulkan فقط، ويحل محل نوع التكبير.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">يتحول إلى ترشيح أقرب بكسل حيث لا تحتاج الألعاب ثنائية الأبعاد إلى ترشيح ناعم. يزيل ذلك فن البكسل الضبابي والفواصل الرفيعة بين البلاطات التي تظهر في بعض الألعاب ثنائية الأبعاد. لا تتأثر الألعاب ثلاثية الأبعاد.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

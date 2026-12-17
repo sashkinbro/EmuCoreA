@@ -1,0 +1,11 @@
+package com.sbro.emucorea.ui.common.helppreview
+
+import com.sbro.emucorea.R
+
+private val OFF_ON = R.string.help_preview_off to R.string.help_preview_on
+
+/**
+ * Help previews for: Emulation core: recompilers, rounding and clamping, timing, speed hacks, threads and speed.
+ * The drawers live in the EmulationPreviews*.kt files next to this one (Kit, Cpu, Timeline, Diagrams, Scene).
+ */
+internal val emulationPreviews: List<Pair<Int, CustomPreview>> = listOf()

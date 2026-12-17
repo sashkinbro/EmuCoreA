@@ -1443,28 +1443,28 @@
     <string name="psp_memstick_create_failure">Memory Stick tidak dapat dibuat.</string>
     <string name="achievements_unsupported_image">RetroAchievements tidak mengenali citra gim ini. Periksa hash yang didukung untuk gim Anda; wilayah atau versi lain mungkin diperlukan.</string>
     <string name="achievements_library_error">Tidak dapat memuat daftar lengkap gim dengan pencapaian. Periksa koneksi Anda dan coba lagi.</string>
-    <string name="settings_help_core_fast_memory">Tidak stabil.</string>
-    <string name="settings_help_core_force_lag_sync">Lebih lambat, latensi lebih rendah.</string>
-    <string name="settings_help_core_memstick_inserted">Beberapa game memerlukan Memory Stick dikeluarkan lalu dimasukkan kembali.</string>
-    <string name="settings_help_core_language">Otomatis akan menggunakan bahasa frontend.</string>
+    <string name="settings_help_core_fast_memory">Membuat CPU yang diemulasikan mengakses memori secara langsung alih-alih memeriksa setiap akses, sehingga jauh lebih cepat. Biarkan aktif; matikan hanya untuk mencari penyebab game yang crash, karena emulasi menjadi jelas lebih lambat.</string>
+    <string name="settings_help_core_force_lag_sync">Menyelaraskan emulator dengan jam nyata di setiap frame alih-alih membiarkannya berjalan lebih dulu lalu menunggu. Jeda input berkurang dan tempo lebih rata, tetapi butuh CPU lebih besar; aktifkan di perangkat cepat jika kontrol terasa tertunda.</string>
+    <string name="settings_help_core_memstick_inserted">Memasang Memory Stick emulasi di slotnya agar game bisa menyimpan dan memuat. Biarkan aktif; beberapa game meminta kartu dicabut lalu dipasang lagi, jadi matikan lalu nyalakan kembali saat diminta.</string>
+    <string name="settings_help_core_language">Mengatur bahasa sistem yang dilaporkan PSP emulasi ke game. Otomatis mengikuti bahasa aplikasi; pilih bahasa agar menu dan teks tampil dalam bahasa itu pada game yang menyediakannya.</string>
     <string name="settings_help_core_backend">Otomatis akan menggunakan driver video frontend. Perlu memulai ulang core.</string>
     <string name="settings_help_core_software_rendering">Lambat dan akurat. Perlu memulai ulang core.</string>
     <string name="settings_help_core_internal_resolution">Perlu memulai ulang core dengan Vulkan.</string>
-    <string name="settings_help_core_mulitsample_level">Hanya Vulkan. Perlu memulai ulang core.</string>
-    <string name="settings_help_core_cropto16x9">Menghapus satu baris di atas dan bawah untuk rasio 16:9 tepat. Dengan Vulkan perlu memulai ulang core.</string>
+    <string name="settings_help_core_mulitsample_level">Menghaluskan tepi bergerigi model 3D dengan anti-aliasing multisampel (MSAA). Tingkat lebih tinggi memberi tepi lebih bersih tetapi memakan lebih banyak waktu GPU. Hanya berfungsi dengan Vulkan; core dimulai ulang untuk menerapkannya.</string>
+    <string name="settings_help_core_cropto16x9">PSP menggambar 272 baris, dua lebih banyak dari gambar 16:9 yang pas. Jika aktif, satu baris dipotong di atas dan di bawah sehingga gambar tepat 16:9 tanpa garis tipis di tepinya. Dengan Vulkan, core dimulai ulang untuk menerapkannya.</string>
     <string name="settings_help_core_display_crop">Memangkas piksel tidak stabil dari setiap tepi gambar game. Disarankan 4 dp, yang menyembunyikan sebagian besar kedipan tepi; naikkan hanya jika artefak masih ada.</string>
-    <string name="settings_help_core_frame_duplication">Dapat membuat laju bingkai lebih halus pada game dengan laju lebih rendah.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Memberi tahu frontend.</string>
-    <string name="settings_help_core_inflight_frames">Hanya GL/Vulkan; lebih lambat, latensi lebih rendah, perlu dimulai ulang.</string>
-    <string name="settings_help_core_analog_deadzone">Zona mati tambahan setelah input frontend.</string>
-    <string name="settings_help_core_analog_sensitivity">Faktor sensitivitas tambahan setelah input frontend.</string>
-    <string name="settings_help_core_skip_buffer_effects">Lebih cepat, tetapi beberapa game mungkin tidak menggambar apa pun.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Beberapa game memerlukan pembacaan GPU; gunakan dengan hati-hati.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Mengurangi artefak.</string>
-    <string name="settings_help_core_texture_scaling_level">Berat untuk CPU; sebagian penskalaan dapat ditunda untuk mencegah tersendat.</string>
-    <string name="settings_help_core_texture_deposterize">Memperbaiki garis warna pada tekstur yang diperbesar.</string>
-    <string name="settings_help_core_texture_shader">Hanya Vulkan, menggantikan jenis penskalaan tekstur.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">Menghilangkan artefak akibat pemfilteran tekstur yang tidak perlu di game 2D dengan beralih ke filter terdekat.</string>
+    <string name="settings_help_core_frame_duplication">Menampilkan setiap frame game yang berjalan di bawah 60 FPS lebih dari sekali agar layar menjaga ritme 60 Hz yang rata. Gerakan pada game 30 FPS terlihat lebih mulus, dengan sedikit beban GPU.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Mendeteksi saat game mengubah frame rate, misalnya dari 60 ke 30 FPS dalam cutscene, lalu memberi tahu aplikasi agar frame ditampilkan dengan tempo rata. Aktifkan jika game yang berganti frame rate tersendat.</string>
+    <string name="settings_help_core_inflight_frames">Mengatur berapa frame perintah grafis yang boleh menunggu sebelum layar. Hingga 1 lebih cepat; Tidak ada penyangga menampilkan setiap frame begitu selesai digambar untuk jeda input terendah, dengan sedikit pengorbanan kecepatan. Hanya OpenGL dan Vulkan; core dimulai ulang untuk menerapkannya.</string>
+    <string name="settings_help_core_analog_deadzone">Mengabaikan gerakan kecil stik analog di bawah persentase yang dipilih, di luar pengaturan stik aplikasi. Naikkan jika stik gamepad yang aus membuat karakter bergerak sendiri; biarkan 0% jika stik presisi.</string>
+    <string name="settings_help_core_analog_sensitivity">Menskalakan stik analog di luar pengaturan aplikasi. 1.00 tidak mengubah apa pun; nilai lebih tinggi mencapai kecepatan penuh dengan kemiringan lebih kecil, membantu stik yang tidak pernah mencapai tepi jangkauannya.</string>
+    <string name="settings_help_core_skip_buffer_effects">Melewati penggambaran di luar layar yang dipakai game untuk efek seperti cahaya, blur, dan pantulan. Kecepatan bisa naik banyak, tetapi efek itu hilang dan beberapa game menampilkan sebagian gambar atau seluruh layar kosong. Gunakan hanya untuk game yang terlalu lambat tanpanya.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">Mencegah gambar hasil render disalin dari GPU kembali ke CPU, sehingga jeda dan patah-patah hilang. Beberapa game membutuhkan salinan ini untuk efek atau gameplay dan bisa bermasalah; aktifkan hanya untuk game yang terbantu.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Merender beberapa efek, seperti cahaya dan blur, pada resolusi lebih rendah sementara game tetap memakai resolusi rendernya. Ini menghilangkan garis, sambungan, dan cahaya bergeser yang muncul dari efek tersebut saat diperbesar. Aman mengubah paling sedikit efek; Agresif memperbaiki paling banyak tetapi bisa membuatnya buram.</string>
+    <string name="settings_help_core_texture_scaling_level">Memperbesar tekstur game di CPU dengan jenis skala-atas yang dipilih. Tingkat lebih tinggi membuat tekstur dan seni 2D lebih tajam tetapi memakai CPU jauh lebih banyak, dan beberapa tekstur bisa menajam sesaat kemudian untuk menghindari patah-patah. Biarkan nonaktif di perangkat lebih lambat.</string>
+    <string name="settings_help_core_texture_deposterize">Menghaluskan pita warna kasar yang bisa muncul pada gradasi saat tekstur diperbesar. Aktifkan bersama skala-atas tekstur jika langit dan bayangan terlihat bergaris.</string>
+    <string name="settings_help_core_texture_shader">Memperbesar tekstur di GPU dengan shader alih-alih CPU: shader xBRZ menghaluskan garis tepi, MMPX menjaga pixel art tetap tajam. Bebannya jauh lebih kecil daripada skala-atas CPU. Hanya Vulkan; menggantikan jenis skala-atas.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">Beralih ke filter nearest di bagian yang tidak memerlukan filter halus pada game 2D. Ini menghilangkan pixel art yang buram dan sambungan tipis antar-ubin yang muncul di beberapa game 2D. Game 3D tidak terpengaruh.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

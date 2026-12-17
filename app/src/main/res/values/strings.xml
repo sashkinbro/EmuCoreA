@@ -1458,28 +1458,28 @@
     <string name="psp_memstick_create_failure">Could not create Memory Stick.</string>
     <string name="achievements_unsupported_image">RetroAchievements does not recognize this game image. Check the supported hashes for your game; another region or revision may be required.</string>
     <string name="achievements_library_error">Could not load the complete achievement game list. Check your connection and retry.</string>
-    <string name="settings_help_core_fast_memory">Unstable.</string>
-    <string name="settings_help_core_force_lag_sync">Slower, less lag.</string>
-    <string name="settings_help_core_memstick_inserted">Some games require ejecting/inserting the Memory Stick.</string>
-    <string name="settings_help_core_language">\'Automatic\' will use the frontend language.</string>
+    <string name="settings_help_core_fast_memory">Lets the emulated CPU access memory directly instead of checking every access, which is much faster. Keep it enabled; turn it off only to troubleshoot a game that crashes, as emulation becomes noticeably slower.</string>
+    <string name="settings_help_core_force_lag_sync">Syncs the emulator with the real clock on every frame instead of letting it run ahead and wait. It lowers input lag and evens out timing but needs more CPU, so enable it on fast devices when controls feel delayed.</string>
+    <string name="settings_help_core_memstick_inserted">Puts the emulated Memory Stick in the slot so games can save and load. Keep it enabled; a few games ask you to remove and reinsert the stick, so turn it off and on again when a game asks.</string>
+    <string name="settings_help_core_language">Sets the system language the emulated PSP reports to games. Auto follows the app language; choose a language to get menus and text in it, in games that include that language.</string>
     <string name="settings_help_core_backend">\'Automatic\' will use the frontend video driver. Core restart required.</string>
     <string name="settings_help_core_software_rendering">Slow, accurate. Core restart required.</string>
     <string name="settings_help_core_internal_resolution">Core restart required with Vulkan.</string>
-    <string name="settings_help_core_mulitsample_level">Vulkan only. Core restart required.</string>
-    <string name="settings_help_core_cropto16x9">Remove one line from top and bottom to get exact 16:9. Core restart required with Vulkan.</string>
+    <string name="settings_help_core_mulitsample_level">Smooths the jagged edges of 3D models with multisample anti-aliasing (MSAA). Higher levels give cleaner edges but cost more GPU time. Works only with Vulkan; the core restarts to apply it.</string>
+    <string name="settings_help_core_cropto16x9">The PSP draws 272 lines, two more than an exact 16:9 picture. When enabled, one line is cut from the top and the bottom so the image is exactly 16:9 without a thin line at the edges. With Vulkan the core restarts to apply it.</string>
     <string name="settings_help_core_display_crop">Crops unstable pixels from every edge of the game image. 4 dp is recommended and hides most edge flicker; increase it only if artifacts remain.</string>
-    <string name="settings_help_core_frame_duplication">Can make framerate smoother in games that run at lower framerates.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Notify frontend.</string>
-    <string name="settings_help_core_inflight_frames">GL/Vulkan only, slower, less lag, restart.</string>
-    <string name="settings_help_core_analog_deadzone">Additional deadzone to apply after frontend input.</string>
-    <string name="settings_help_core_analog_sensitivity">Additional sensitivity factor to apply after frontend input.</string>
-    <string name="settings_help_core_skip_buffer_effects">Faster, but nothing may draw in some games.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Some games require GPU readbacks, so be careful.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Reduces artifacts.</string>
-    <string name="settings_help_core_texture_scaling_level">CPU heavy, some scaling may be delayed to avoid stutter.</string>
-    <string name="settings_help_core_texture_deposterize">Fixes visual banding glitches in upscaled textures.</string>
-    <string name="settings_help_core_texture_shader">Vulkan only, overrides \'Texture Scaling Type\'.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">Gets rid of some visual artifacts caused by unnecessary texture filtering in some 2D games, by switching to nearest filtering.</string>
+    <string name="settings_help_core_frame_duplication">Shows each frame of games running below 60 FPS more than once so the screen keeps an even 60 Hz rhythm. Motion in 30 FPS games looks smoother, at a small GPU cost.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Detects when a game changes its frame rate, for example from 60 to 30 FPS in a cutscene, and tells the app so frames are shown at an even pace. Enable it if games that switch frame rates judder.</string>
+    <string name="settings_help_core_inflight_frames">Sets how many frames of graphics commands may wait ahead of the screen. Up to 1 is faster; No buffer shows each frame as soon as it is drawn for the lowest input lag, at some speed cost. OpenGL and Vulkan only; the core restarts to apply it.</string>
+    <string name="settings_help_core_analog_deadzone">Ignores small analog stick movements below the chosen percentage, on top of the app\'s own stick settings. Raise it if a worn gamepad stick makes characters drift; keep 0% when the stick is precise.</string>
+    <string name="settings_help_core_analog_sensitivity">Scales the analog stick on top of the app\'s own settings. 1.00 leaves it unchanged; higher values reach full speed with less tilt, which helps sticks that never reach the edge of their range.</string>
+    <string name="settings_help_core_skip_buffer_effects">Skips the off-screen drawing games use for effects such as glow, blur and reflections. It can raise speed a lot, but those effects disappear and some games show parts of the picture or the whole screen empty. Use it only for games that are too slow otherwise.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">Stops copying rendered images from the GPU back to the CPU, which removes stalls and stutter. Some games need these copies for effects or gameplay and may glitch or break, so enable it only for games where it helps.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Renders some effects, such as glow and blur, at a lower resolution while the game keeps its rendering resolution. This removes the lines, seams and shifted glows these effects show when upscaled. Safe changes the fewest effects; Aggressive fixes the most but may blur them.</string>
+    <string name="settings_help_core_texture_scaling_level">Upscales game textures on the CPU with the chosen upscale type. Higher levels make textures and 2D art sharper but use much more CPU, and some textures may sharpen a moment later to avoid stutter. Leave it disabled on slower devices.</string>
+    <string name="settings_help_core_texture_deposterize">Smooths the hard colour bands that can appear in gradients when textures are upscaled. Enable it together with texture upscaling if skies and shading look striped.</string>
+    <string name="settings_help_core_texture_shader">Upscales textures on the GPU with a shader instead of the CPU: the xBRZ shaders smooth outlines, MMPX keeps pixel art crisp. It costs far less than CPU upscaling. Vulkan only; it overrides the upscale type.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">Switches to nearest filtering where 2D games do not need smooth filtering. This removes blurry pixel art and the thin seams between tiles that some 2D games show. 3D games are not affected.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

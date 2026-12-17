@@ -191,6 +191,7 @@ import com.sbro.emucorea.core.buildUpscaleOptions
 import com.sbro.emucorea.core.upscaleKeyToMultiplier
 import com.sbro.emucorea.core.upscaleMultiplierValue
 import com.sbro.emucorea.data.AppPreferences
+import com.sbro.emucorea.data.CompanionDisplaySettings
 import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
 import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
 import com.sbro.emucorea.data.OverlayControlLayout
@@ -588,11 +589,31 @@ fun EmulationScreen(
     var showGamepadIndicator by remember { mutableStateOf(gamepadConnected) }
 
     val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val shouldShowOverlay = !tvUiEnabled && uiState.controlsVisible && (
+    val secondDisplaySession = remember(gamePath) { SecondaryDisplaySession() }
+    val companionSettings by preferences.companionDisplaySettings.collectAsState(initial = CompanionDisplaySettings())
+    val companionDisplay = rememberSecondaryDisplay()
+    // While the second display shows the touch gamepad, the main overlay steps aside unless kept.
+    val companionGamepadTakesOver = secondDisplaySession.gamepadShown && !companionSettings.keepMainOverlay
+    val shouldShowOverlay = !tvUiEnabled && uiState.controlsVisible && !companionGamepadTakesOver && (
         touchPadIndex != null || !gamepadConnected || !uiState.hideOverlayOnGamepad
     )
-
-    val secondDisplaySession = remember(gamePath) { SecondaryDisplaySession() }
+    val swapScreens: (() -> Unit)? = companionDisplay?.let { display ->
+        {
+            secondDisplaySession.requestedDisplayId =
+                if (secondDisplaySession.requestedDisplayId == display.displayId) null else display.displayId
+        }
+    }
+    // "Start games on the second display": move the game over once, when its surface first exists.
+    var movedToSecondDisplay by remember(gamePath) { mutableStateOf(false) }
+    LaunchedEffect(companionDisplay?.displayId, uiState.isRunning, companionSettings.startOnSecondDisplay, secondDisplaySession.gameplaySurface) {
+        val display = companionDisplay ?: return@LaunchedEffect
+        if (!movedToSecondDisplay && companionSettings.startOnSecondDisplay && uiState.isRunning &&
+            secondDisplaySession.gameplaySurface != null
+        ) {
+            movedToSecondDisplay = true
+            secondDisplaySession.requestedDisplayId = display.displayId
+        }
+    }
     val toggleMenuClick = rememberDebouncedClick(onClick = { viewModel.toggleMenu() })
     val toggleControlsClick = rememberDebouncedClick(onClick = { viewModel.toggleControlsVisibility() })
     val togglePauseClick = rememberDebouncedClick(onClick = { viewModel.togglePause() })
@@ -1064,7 +1085,8 @@ fun EmulationScreen(
                 artwork = uiState.currentGameCoverPath,
                 paused = uiState.isPaused,
                 timePlayed = stringResource(R.string.emulation_play_time_badge, formatPlayTime(uiState.activePlayTimeMs)),
-                fps = uiState.fps.takeIf { it.toFloatOrNull()?.let { value -> value > 0f } == true },
+                // The figure is formatted for the device locale, so "59,9" is as common as "59.9".
+                fps = uiState.fps.takeIf { it.replace(',', '.').toFloatOrNull()?.let { value -> value > 0f } == true },
                 speedPercent = uiState.speedPercent.toInt(),
                 slot = uiState.currentSlot
             ),
@@ -1080,9 +1102,44 @@ fun EmulationScreen(
                 toggleSound = { viewModel.setAudioMuted(!uiState.audioMuted) },
                 audioMuted = uiState.audioMuted,
                 toggleSpeed = viewModel::toggleFrameLimit,
-                speedLimited = uiState.frameLimitEnabled
+                speedLimited = uiState.frameLimitEnabled,
+                swapScreens = swapScreens
             ),
-            onPerformanceRequested = viewModel::setCompanionPerformanceRequested
+            onPerformanceRequested = viewModel::setCompanionPerformanceRequested,
+            input = CompanionInput(
+                rightStick = { x, y ->
+                    updateAnalogStick(
+                        x = x, y = y,
+                        upKey = PadKey.RIGHT_STICK_UP, rightKey = PadKey.RIGHT_STICK_RIGHT,
+                        downKey = PadKey.RIGHT_STICK_DOWN, leftKey = PadKey.RIGHT_STICK_LEFT,
+                        onPadInput = { key, range, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed) }
+                    )
+                },
+                padKey = { key, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, 0, pressed) },
+                loadSlots = viewModel::companionSaveSlots,
+                selectSlot = viewModel::setSlot,
+                save = viewModel::quickSave.takeUnless { uiState.isActionInProgress },
+                load = viewModel::quickLoad.takeUnless { uiState.isActionInProgress },
+                slotsRevision = uiState.currentSlotLastModified
+            ),
+            gamepad = {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                    com.sbro.emucorea.ui.common.LocalControlSkin provides com.sbro.emucorea.ui.common.rememberAppliedControlSkin(),
+                    LocalTouchStickFeel provides touchStickFeel
+                ) {
+                    LocalMultiplayerTouchZone(
+                        modifier = Modifier.fillMaxSize(),
+                        padIndex = currentOverlayPadIndex,
+                        uiState = uiState,
+                        scaleFactor = uiState.overlayScale / 100f,
+                        alpha = 1f,
+                        onToggleLeftInputMode = viewModel::toggleLeftInputMode,
+                        onPadInput = viewModel::onPadInput,
+                        showPlayerLabel = false
+                    )
+                }
+            }
         )
 
         // SurfaceView can retain the previous game's final buffer across a fast restart.
@@ -1582,7 +1639,7 @@ fun EmulationScreen(
         val quickDockActions = com.sbro.emucorea.data.QuickDockConfig.visible(
             quickDockConfig,
             menuReachableOtherwise = gameMenuHandleGestures != AppPreferences.GAME_MENU_HANDLE_GESTURES_DOCK_ONLY
-        ).map { id ->
+        ).filter { it != com.sbro.emucorea.data.QuickDockActionId.SWAP_SCREENS || swapScreens != null }.map { id ->
             val paused = uiState.isPaused
             QuickDockAction(
                 icon = quickDockIcon(id, paused),
@@ -1597,6 +1654,7 @@ fun EmulationScreen(
                     com.sbro.emucorea.data.QuickDockActionId.TURBO -> uiState.transportMode == EmulationTransportMode.FastForward
                     com.sbro.emucorea.data.QuickDockActionId.PAUSE -> paused
                     com.sbro.emucorea.data.QuickDockActionId.CONTROLS -> !uiState.controlsVisible
+                    com.sbro.emucorea.data.QuickDockActionId.SWAP_SCREENS -> secondDisplaySession.requestedDisplayId != null
                     else -> false
                 },
                 onClick = {
@@ -1609,6 +1667,7 @@ fun EmulationScreen(
                         com.sbro.emucorea.data.QuickDockActionId.PAUSE -> togglePauseClick()
                         com.sbro.emucorea.data.QuickDockActionId.CONTROLS -> toggleControlsClick()
                         com.sbro.emucorea.data.QuickDockActionId.MENU -> handleOpen(HandleTarget.MENU)
+                        com.sbro.emucorea.data.QuickDockActionId.SWAP_SCREENS -> { quickDockOpen = false; swapScreens?.invoke() }
                     }
                 }
             )
@@ -2343,7 +2402,8 @@ private fun LocalMultiplayerTouchZone(
     scaleFactor: Float,
     alpha: Float,
     onToggleLeftInputMode: () -> Unit,
-    onPadInput: (Int, Int, Int, Boolean) -> Unit
+    onPadInput: (Int, Int, Int, Boolean) -> Unit,
+    showPlayerLabel: Boolean = true
 ) {
     Box(modifier = modifier) {
         OnScreenControls(
@@ -2386,7 +2446,7 @@ private fun LocalMultiplayerTouchZone(
             onPadInput = { key, range, pressed -> onPadInput(padIndex, key, range, pressed) },
             respectSystemInsets = false
         )
-        Surface(
+        if (showPlayerLabel) Surface(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(8.dp)
@@ -5920,7 +5980,7 @@ private fun SimpleFpsCounter(
                     fontSize = 14.sp * safeScale,
                     lineHeight = 18.sp * safeScale
                 ),
-                color = if (fps.toFloatOrNull()?.let { it >= 55f } == true) {
+                color = if (fps.replace(',', '.').toFloatOrNull()?.let { it >= 55f } == true) {
                     Color(0xFF50D9A0)
                 } else {
                     Color(0xFFFFB85C)

@@ -1428,28 +1428,28 @@
     <string name="psp_memstick_create_failure">Memory Stick을 만들지 못했습니다.</string>
     <string name="achievements_unsupported_image">RetroAchievements가 이 게임 이미지를 인식하지 못합니다. 지원되는 게임 해시를 확인하세요. 다른 지역이나 버전이 필요할 수 있습니다.</string>
     <string name="achievements_library_error">도전 과제가 있는 게임의 전체 목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
-    <string name="settings_help_core_fast_memory">불안정합니다.</string>
-    <string name="settings_help_core_force_lag_sync">느려지지만 지연이 줄어듭니다.</string>
-    <string name="settings_help_core_memstick_inserted">일부 게임은 메모리 스틱을 꺼냈다가 다시 삽입해야 합니다.</string>
-    <string name="settings_help_core_language">자동은 프런트엔드 언어를 사용합니다.</string>
+    <string name="settings_help_core_fast_memory">에뮬레이트된 CPU가 접근할 때마다 확인하지 않고 메모리에 직접 접근하게 하여 훨씬 빨라집니다. 켜 두세요. 에뮬레이션이 눈에 띄게 느려지므로 충돌하는 게임의 원인을 찾을 때만 끕니다.</string>
+    <string name="settings_help_core_force_lag_sync">에뮬레이터가 앞서 나갔다가 기다리게 두지 않고 매 프레임 실제 시계와 맞춥니다. 입력 지연이 줄고 타이밍이 고르게 되지만 CPU를 더 사용하므로, 조작이 늦게 느껴질 때 고성능 기기에서 켜세요.</string>
+    <string name="settings_help_core_memstick_inserted">게임이 저장하고 불러올 수 있도록 에뮬레이트된 메모리 스틱을 슬롯에 꽂습니다. 켜 두세요. 스틱을 뺐다가 다시 꽂으라고 요청하는 게임에서는 그때 껐다가 다시 켭니다.</string>
+    <string name="settings_help_core_language">에뮬레이트된 PSP가 게임에 알려 주는 시스템 언어를 설정합니다. 자동은 앱 언어를 따릅니다. 해당 언어가 들어 있는 게임에서 메뉴와 텍스트를 그 언어로 보려면 언어를 선택하세요.</string>
     <string name="settings_help_core_backend">자동은 프런트엔드 비디오 드라이버를 사용합니다. 코어 재시작이 필요합니다.</string>
     <string name="settings_help_core_software_rendering">느리지만 정확합니다. 코어 재시작이 필요합니다.</string>
     <string name="settings_help_core_internal_resolution">Vulkan에서는 코어 재시작이 필요합니다.</string>
-    <string name="settings_help_core_mulitsample_level">Vulkan 전용입니다. 코어 재시작이 필요합니다.</string>
-    <string name="settings_help_core_cropto16x9">위와 아래에서 한 줄씩 제거해 정확한 16:9를 만듭니다. Vulkan에서는 코어 재시작이 필요합니다.</string>
+    <string name="settings_help_core_mulitsample_level">멀티샘플 안티에일리어싱(MSAA)으로 3D 모델의 계단 모양 가장자리를 부드럽게 합니다. 레벨이 높을수록 가장자리가 깔끔해지지만 GPU 시간이 더 듭니다. Vulkan에서만 작동하며 적용하면 코어가 다시 시작됩니다.</string>
+    <string name="settings_help_core_cropto16x9">PSP는 정확한 16:9 화면보다 두 줄 많은 272줄을 그립니다. 켜면 위아래에서 한 줄씩 잘라 가장자리에 가는 선 없이 정확한 16:9 화면이 됩니다. Vulkan에서는 적용하면 코어가 다시 시작됩니다.</string>
     <string name="settings_help_core_display_crop">게임 화면의 모든 가장자리에서 불안정한 픽셀을 잘라냅니다. 4 dp를 권장하며 가장자리 깜빡임 대부분을 숨깁니다. 아티팩트가 남아 있을 때만 늘리세요.</string>
-    <string name="settings_help_core_frame_duplication">낮은 프레임레이트의 게임을 더 부드럽게 만들 수 있습니다.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">프런트엔드에 알립니다.</string>
-    <string name="settings_help_core_inflight_frames">GL/Vulkan 전용이며 느리지만 지연이 적고 재시작이 필요합니다.</string>
-    <string name="settings_help_core_analog_deadzone">프런트엔드 입력 뒤에 적용할 추가 데드존입니다.</string>
-    <string name="settings_help_core_analog_sensitivity">프런트엔드 입력 뒤에 적용할 추가 감도 계수입니다.</string>
-    <string name="settings_help_core_skip_buffer_effects">빠르지만 일부 게임에서 아무것도 그려지지 않을 수 있습니다.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">일부 게임은 GPU 리드백이 필요하므로 주의하세요.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">아티팩트를 줄입니다.</string>
-    <string name="settings_help_core_texture_scaling_level">CPU 부하가 높으며 끊김을 피하기 위해 일부 스케일링이 지연될 수 있습니다.</string>
-    <string name="settings_help_core_texture_deposterize">확대된 텍스처의 색 밴딩 문제를 수정합니다.</string>
-    <string name="settings_help_core_texture_shader">Vulkan 전용이며 텍스처 업스케일 유형을 덮어씁니다.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">가장 가까운 필터로 전환해 일부 2D 게임의 불필요한 텍스처 필터링으로 생기는 아티팩트를 제거합니다.</string>
+    <string name="settings_help_core_frame_duplication">60 FPS 미만으로 실행되는 게임의 각 프레임을 여러 번 표시해 화면이 고른 60Hz 리듬을 유지하게 합니다. 30 FPS 게임의 움직임이 더 부드러워 보이며 GPU 부담은 작습니다.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">컷신에서 60에서 30 FPS로 바뀌는 것처럼 게임의 프레임 속도 변화를 감지해 앱에 알려 프레임이 고른 간격으로 표시되게 합니다. 프레임 속도가 바뀌는 게임이 끊겨 보이면 켜세요.</string>
+    <string name="settings_help_core_inflight_frames">화면에 표시되기 전에 대기할 수 있는 그래픽 명령의 프레임 수를 정합니다. 최대 1까지가 더 빠르고, 버퍼 없음은 그려지는 즉시 각 프레임을 보여 입력 지연이 가장 적지만 속도가 약간 떨어집니다. OpenGL과 Vulkan 전용이며 적용하면 코어가 다시 시작됩니다.</string>
+    <string name="settings_help_core_analog_deadzone">앱의 스틱 설정에 더해, 선택한 비율보다 작은 아날로그 스틱 움직임을 무시합니다. 닳은 게임패드 스틱 때문에 캐릭터가 저절로 움직이면 높이고, 스틱이 정확하면 0%로 두세요.</string>
+    <string name="settings_help_core_analog_sensitivity">앱 설정에 더해 아날로그 스틱 입력을 확대합니다. 1.00은 그대로이고, 값이 높을수록 적게 기울여도 최대 속도에 도달해 가동 범위 끝까지 닿지 않는 스틱에 도움이 됩니다.</string>
+    <string name="settings_help_core_skip_buffer_effects">게임이 빛 번짐, 흐림, 반사 같은 효과에 쓰는 화면 밖 그리기를 건너뜁니다. 속도가 크게 오를 수 있지만 그런 효과가 사라지고, 일부 게임에서는 화면 일부나 전체가 비어 보입니다. 그렇지 않으면 너무 느린 게임에서만 사용하세요.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">렌더링된 이미지를 GPU에서 CPU로 다시 복사하는 것을 막아 멈춤과 끊김을 없앱니다. 일부 게임은 효과나 게임 진행에 이 복사가 필요해 오류가 생길 수 있으니, 도움이 되는 게임에서만 켜세요.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">빛 번짐과 흐림 같은 일부 효과를 낮은 해상도로 렌더링하고, 게임 자체는 원래 렌더링 해상도를 유지합니다. 이런 효과를 확대할 때 생기는 선, 이음매, 어긋난 빛 번짐이 사라집니다. 안전은 가장 적은 효과를 바꾸고, 공격적은 가장 많이 고치지만 흐려질 수 있습니다.</string>
+    <string name="settings_help_core_texture_scaling_level">선택한 업스케일 유형으로 게임 텍스처를 CPU에서 확대합니다. 레벨이 높을수록 텍스처와 2D 그림이 선명해지지만 CPU를 훨씬 많이 쓰고, 끊김을 피하려고 일부 텍스처는 잠시 뒤에 선명해질 수 있습니다. 느린 기기에서는 비활성화해 두세요.</string>
+    <string name="settings_help_core_texture_deposterize">텍스처를 확대할 때 그라데이션에 생길 수 있는 뚜렷한 색 띠를 부드럽게 합니다. 하늘과 음영이 줄무늬처럼 보이면 텍스처 업스케일과 함께 켜세요.</string>
+    <string name="settings_help_core_texture_shader">CPU 대신 GPU 셰이더로 텍스처를 확대합니다. xBRZ 셰이더는 윤곽을 매끄럽게 하고 MMPX는 픽셀 아트를 선명하게 유지합니다. CPU 확대보다 훨씬 가볍습니다. Vulkan 전용이며 업스케일 유형보다 우선합니다.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">2D 게임에서 부드러운 필터링이 필요 없는 곳을 최근접(nearest) 필터링으로 바꿉니다. 일부 2D 게임에서 보이는 흐릿한 픽셀 아트와 타일 사이의 가는 이음매가 사라집니다. 3D 게임에는 영향이 없습니다.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

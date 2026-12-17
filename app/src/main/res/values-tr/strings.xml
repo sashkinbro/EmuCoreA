@@ -1429,28 +1429,28 @@
     <string name="psp_memstick_create_failure">Memory Stick oluşturulamadı.</string>
     <string name="achievements_unsupported_image">RetroAchievements bu oyun imajını tanımıyor. Oyunun desteklenen karmalarını kontrol edin; farklı bir bölge veya sürüm gerekebilir.</string>
     <string name="achievements_library_error">Başarım içeren oyunların tam listesi yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
-    <string name="settings_help_core_fast_memory">Kararsız.</string>
-    <string name="settings_help_core_force_lag_sync">Daha yavaş, daha az gecikme.</string>
-    <string name="settings_help_core_memstick_inserted">Bazı oyunlarda Memory Stick\'i çıkarıp yeniden takmak gerekir.</string>
-    <string name="settings_help_core_language">Otomatik, frontend dilini kullanır.</string>
+    <string name="settings_help_core_fast_memory">Emüle edilen işlemcinin her erişimi denetlemek yerine belleğe doğrudan erişmesini sağlar; bu çok daha hızlıdır. Açık bırakın; yalnızca çöken bir oyunun sorununu ararken kapatın, çünkü emülasyon belirgin şekilde yavaşlar.</string>
+    <string name="settings_help_core_force_lag_sync">Emülatörün öne geçip beklemesine izin vermek yerine onu her karede gerçek saatle eşitler. Giriş gecikmesini azaltır ve zamanlamayı dengeler ama daha fazla işlemci gücü ister; kontroller gecikmeli geliyorsa hızlı cihazlarda açın.</string>
+    <string name="settings_help_core_memstick_inserted">Oyunların kayıt yapıp yükleyebilmesi için emüle edilen Memory Stick\'i yuvaya takar. Açık bırakın; bazı oyunlar kartı çıkarıp yeniden takmanızı ister, o zaman bu ayarı kapatıp yeniden açın.</string>
+    <string name="settings_help_core_language">Emüle edilen PSP\'nin oyunlara bildirdiği sistem dilini belirler. Otomatik uygulama dilini izler; o dili içeren oyunlarda menü ve metinleri o dilde görmek için bir dil seçin.</string>
     <string name="settings_help_core_backend">Otomatik, frontend video sürücüsünü kullanır. Çekirdek yeniden başlatılmalıdır.</string>
     <string name="settings_help_core_software_rendering">Yavaş ve doğru. Çekirdek yeniden başlatılmalıdır.</string>
     <string name="settings_help_core_internal_resolution">Vulkan ile çekirdek yeniden başlatılmalıdır.</string>
-    <string name="settings_help_core_mulitsample_level">Yalnızca Vulkan. Çekirdek yeniden başlatılmalıdır.</string>
-    <string name="settings_help_core_cropto16x9">Tam 16:9 için üstten ve alttan birer satır kaldırır. Vulkan ile yeniden başlatma gerekir.</string>
+    <string name="settings_help_core_mulitsample_level">3D modellerin tırtıklı kenarlarını çoklu örnekleme kenar yumuşatmasıyla (MSAA) düzeltir. Yüksek seviyeler daha temiz kenarlar verir ama daha fazla GPU zamanı harcar. Yalnızca Vulkan ile çalışır; uygulamak için çekirdek yeniden başlar.</string>
+    <string name="settings_help_core_cropto16x9">PSP, tam bir 16:9 görüntüden iki fazla olan 272 satır çizer. Açıkken üstten ve alttan birer satır kesilir; görüntü kenarlarda ince bir çizgi olmadan tam 16:9 olur. Vulkan ile uygulamak için çekirdek yeniden başlar.</string>
     <string name="settings_help_core_display_crop">Oyun görüntüsünün tüm kenarlarındaki kararsız pikselleri kırpar. 4 dp önerilir ve kenar titremesinin çoğunu gizler; yalnızca bozulmalar sürerse artırın.</string>
-    <string name="settings_help_core_frame_duplication">Düşük kare hızlı oyunlarda kare hızını daha akıcı yapabilir.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Frontend\'i bilgilendirir.</string>
-    <string name="settings_help_core_inflight_frames">Yalnızca GL/Vulkan; daha yavaş, daha az gecikme, yeniden başlatma gerekir.</string>
-    <string name="settings_help_core_analog_deadzone">Frontend girişinden sonra uygulanacak ek ölü bölge.</string>
-    <string name="settings_help_core_analog_sensitivity">Frontend girişinden sonra uygulanacak ek hassasiyet katsayısı.</string>
-    <string name="settings_help_core_skip_buffer_effects">Daha hızlıdır, ancak bazı oyunlarda hiçbir şey çizilmeyebilir.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Bazı oyunlar GPU geri okuması gerektirir; dikkatli kullanın.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Görüntü bozulmalarını azaltır.</string>
-    <string name="settings_help_core_texture_scaling_level">CPU yoğundur; takılmayı önlemek için bazı ölçeklemeler gecikebilir.</string>
-    <string name="settings_help_core_texture_deposterize">Büyütülmüş dokulardaki renk bantlarını düzeltir.</string>
-    <string name="settings_help_core_texture_shader">Yalnızca Vulkan; doku ölçekleme türünü geçersiz kılar.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">En yakın filtreye geçerek bazı 2D oyunlardaki gereksiz doku filtrelemesinden kaynaklanan bozulmaları kaldırır.</string>
+    <string name="settings_help_core_frame_duplication">60 FPS altında çalışan oyunların her karesini birden çok kez gösterir, böylece ekran düzenli bir 60 Hz ritmi korur. 30 FPS oyunlarda hareket daha akıcı görünür; GPU maliyeti küçüktür.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Bir oyunun kare hızını değiştirdiğini, örneğin bir ara sahnede 60\'tan 30 FPS\'ye düştüğünü algılar ve karelerin düzenli aralıkla gösterilmesi için uygulamaya bildirir. Kare hızı değişen oyunlar takılıyorsa açın.</string>
+    <string name="settings_help_core_inflight_frames">Ekrandan önce kaç karelik grafik komutunun bekleyebileceğini belirler. 1\'e kadar daha hızlıdır; Arabellek yok her kareyi çizilir çizilmez göstererek en düşük giriş gecikmesini sağlar, ama biraz hız kaybettirir. Yalnızca OpenGL ve Vulkan; uygulamak için çekirdek yeniden başlar.</string>
+    <string name="settings_help_core_analog_deadzone">Uygulamanın kendi çubuk ayarlarına ek olarak, seçilen yüzdenin altındaki küçük analog çubuk hareketlerini yok sayar. Yıpranmış bir oyun kolu çubuğu karakterleri kaydırıyorsa artırın; çubuk hassassa %0\'da bırakın.</string>
+    <string name="settings_help_core_analog_sensitivity">Analog çubuğu uygulamanın kendi ayarlarına ek olarak ölçekler. 1.00 değiştirmez; daha yüksek değerler daha az eğimle tam hıza ulaşır, bu da aralığının sonuna hiç ulaşmayan çubuklara yardımcı olur.</string>
+    <string name="settings_help_core_skip_buffer_effects">Oyunların parlama, bulanıklık ve yansıma gibi efektler için kullandığı ekran dışı çizimi atlar. Hızı çok artırabilir, ama bu efektler kaybolur ve bazı oyunlarda görüntünün bir kısmı ya da tüm ekran boş kalır. Yalnızca başka türlü fazla yavaş çalışan oyunlarda kullanın.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">İşlenmiş görüntülerin GPU\'dan işlemciye geri kopyalanmasını engeller; bu da duraksamaları ve takılmaları giderir. Bazı oyunlar bu kopyalara efektler ya da oynanış için ihtiyaç duyar ve hatalı çalışabilir; yalnızca işe yaradığı oyunlarda açın.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Parlama ve bulanıklık gibi bazı efektleri daha düşük çözünürlükte işler, oyun ise kendi işleme çözünürlüğünü korur. Böylece bu efektlerin büyütülünce gösterdiği çizgiler, dikişler ve kaymış parlamalar kaybolur. Güvenli en az efekti değiştirir; Agresif en çoğunu düzeltir ama onları bulanıklaştırabilir.</string>
+    <string name="settings_help_core_texture_scaling_level">Oyun dokularını seçilen ölçeklendirme türüyle işlemcide büyütür. Yüksek seviyeler dokuları ve 2D çizimleri keskinleştirir ama çok daha fazla işlemci kullanır; bazı dokular takılmayı önlemek için biraz sonra keskinleşebilir. Yavaş cihazlarda devre dışı bırakın.</string>
+    <string name="settings_help_core_texture_deposterize">Dokular büyütüldüğünde geçişlerde oluşabilen sert renk bantlarını yumuşatır. Gökyüzü ve gölgelendirme çizgili görünüyorsa doku ölçeklendirmesiyle birlikte açın.</string>
+    <string name="settings_help_core_texture_shader">Dokuları işlemci yerine GPU\'da bir gölgelendiriciyle büyütür: xBRZ gölgelendiricileri hatları yumuşatır, MMPX piksel sanatını keskin tutar. İşlemciyle ölçeklendirmeden çok daha az maliyetlidir. Yalnızca Vulkan; ölçeklendirme türünün yerine geçer.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">2D oyunların yumuşak filtrelemeye ihtiyaç duymadığı yerlerde en yakın komşu filtrelemeye geçer. Bu, bazı 2D oyunlarda görülen bulanık piksel sanatını ve karolar arasındaki ince dikişleri giderir. 3D oyunlar etkilenmez.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

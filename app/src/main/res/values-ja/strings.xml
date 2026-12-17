@@ -1428,28 +1428,28 @@
     <string name="psp_memstick_create_failure">Memory Stick を作成できませんでした。</string>
     <string name="achievements_unsupported_image">RetroAchievementsはこのゲームイメージを認識できません。対応するハッシュを確認してください。別の地域やバージョンのイメージが必要な場合があります。</string>
     <string name="achievements_library_error">実績のあるゲームの一覧をすべて読み込めませんでした。接続を確認して再試行してください。</string>
-    <string name="settings_help_core_fast_memory">不安定です。</string>
-    <string name="settings_help_core_force_lag_sync">遅くなりますが、遅延は少なくなります。</string>
-    <string name="settings_help_core_memstick_inserted">一部のゲームではメモリースティックの取り出しと再挿入が必要です。</string>
-    <string name="settings_help_core_language">自動はフロントエンドの言語を使用します。</string>
+    <string name="settings_help_core_fast_memory">エミュレートされた CPU がアクセスごとのチェックをせずにメモリへ直接アクセスするようにし、大幅に高速化します。有効のままにしてください。エミュレーションが目に見えて遅くなるため、クラッシュするゲームの原因を調べるときだけ無効にします。</string>
+    <string name="settings_help_core_force_lag_sync">エミュレーターが先行して待つのではなく、毎フレーム実際の時計と同期させます。入力遅延が減りタイミングが安定しますが、CPU 負荷が増えます。操作の遅れが気になるときに高性能な端末で有効にしてください。</string>
+    <string name="settings_help_core_memstick_inserted">ゲームがセーブとロードを行えるよう、エミュレートされたメモリースティックをスロットに挿入します。有効のままにしてください。抜き差しを求めるゲームでは、そのときに一度無効にしてから再び有効にします。</string>
+    <string name="settings_help_core_language">エミュレートされた PSP がゲームに伝えるシステム言語を設定します。自動はアプリの言語に従います。その言語を収録しているゲームで、メニューやテキストを選んだ言語で表示したいときに指定してください。</string>
     <string name="settings_help_core_backend">自動はフロントエンドのビデオドライバーを使用します。コアの再起動が必要です。</string>
     <string name="settings_help_core_software_rendering">低速ですが正確です。コアの再起動が必要です。</string>
     <string name="settings_help_core_internal_resolution">Vulkan 使用時はコアの再起動が必要です。</string>
-    <string name="settings_help_core_mulitsample_level">Vulkan 専用です。コアの再起動が必要です。</string>
-    <string name="settings_help_core_cropto16x9">上下から1行ずつ削除して正確な16:9にします。Vulkan 使用時はコアの再起動が必要です。</string>
+    <string name="settings_help_core_mulitsample_level">マルチサンプル アンチエイリアス (MSAA) で 3D モデルのギザギザした輪郭を滑らかにします。レベルを上げるほど輪郭はきれいになりますが、GPU の負荷が増えます。Vulkan のみで動作し、適用するとコアが再起動します。</string>
+    <string name="settings_help_core_cropto16x9">PSP は 272 ラインを描画し、正確な 16:9 より 2 ライン多くなります。有効にすると上下を 1 ラインずつ切り取り、端に細い線のない正確な 16:9 の映像になります。Vulkan では適用時にコアが再起動します。</string>
     <string name="settings_help_core_display_crop">ゲーム画面の各辺から不安定なピクセルを切り取ります。4 dp を推奨し、端のちらつきのほとんどを隠せます。アーティファクトが残る場合のみ増やしてください。</string>
-    <string name="settings_help_core_frame_duplication">フレームレートの低いゲームを滑らかにできます。</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">フロントエンドに通知します。</string>
-    <string name="settings_help_core_inflight_frames">GL/Vulkan 専用。遅くなりますが遅延が少なく、再起動が必要です。</string>
-    <string name="settings_help_core_analog_deadzone">フロントエンド入力後に追加するデッドゾーンです。</string>
-    <string name="settings_help_core_analog_sensitivity">フロントエンド入力後に追加する感度係数です。</string>
-    <string name="settings_help_core_skip_buffer_effects">高速ですが、一部のゲームで何も描画されない場合があります。</string>
-    <string name="settings_help_core_skip_gpu_readbacks">GPU リードバックが必要なゲームがあります。注意して使用してください。</string>
-    <string name="settings_help_core_lower_resolution_for_effects">アーティファクトを減らします。</string>
-    <string name="settings_help_core_texture_scaling_level">CPU 負荷が高く、カクつきを避けるため一部の拡大処理が遅延する場合があります。</string>
-    <string name="settings_help_core_texture_deposterize">拡大したテクスチャの色の縞を修正します。</string>
-    <string name="settings_help_core_texture_shader">Vulkan 専用で、テクスチャ拡大方式を上書きします。</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">最近傍フィルタリングに切り替え、2D ゲームの不要なテクスチャフィルタリングによるアーティファクトを除去します。</string>
+    <string name="settings_help_core_frame_duplication">60 FPS 未満で動くゲームの各フレームを複数回表示し、画面を一定の 60 Hz のリズムに保ちます。30 FPS のゲームの動きがより滑らかに見え、GPU の負荷はわずかです。</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">ムービー中に 60 から 30 FPS へ変わるなど、ゲームのフレームレート変化を検出してアプリに伝え、フレームを一定の間隔で表示します。フレームレートが切り替わるゲームでカクつく場合に有効にしてください。</string>
+    <string name="settings_help_core_inflight_frames">画面への表示前に待機できるグラフィックスコマンドのフレーム数を設定します。最大1 の方が高速です。バッファなしは描画後すぐに各フレームを表示して入力遅延を最小にしますが、速度が多少落ちます。OpenGL と Vulkan のみで、適用するとコアが再起動します。</string>
+    <string name="settings_help_core_analog_deadzone">アプリ側のスティック設定に加えて、選んだ割合より小さいアナログスティックの動きを無視します。摩耗したゲームパッドのスティックでキャラクターが勝手に動くときは上げ、精度の高いスティックなら 0% のままにします。</string>
+    <string name="settings_help_core_analog_sensitivity">アプリ側の設定に加えてアナログスティックの入力を拡大します。1.00 は変化なしで、値を上げると少ない傾きで最大速度に達します。可動域の端まで届かないスティックに役立ちます。</string>
+    <string name="settings_help_core_skip_buffer_effects">ゲームが光彩、ぼかし、反射などのエフェクトに使う画面外の描画を省略します。大幅に高速化することがありますが、それらのエフェクトは消え、一部のゲームでは画面の一部または全体が何も表示されなくなります。そのままでは遅すぎるゲームにだけ使ってください。</string>
+    <string name="settings_help_core_skip_gpu_readbacks">描画した画像を GPU から CPU へ読み戻すコピーを止め、停止やカクつきをなくします。エフェクトやゲーム進行にこのコピーが必要なゲームでは不具合が出ることがあるため、効果のあるゲームでだけ有効にしてください。</string>
+    <string name="settings_help_core_lower_resolution_for_effects">光彩やぼかしなど一部のエフェクトを低い解像度で描画し、ゲーム本体は元のレンダリング解像度を保ちます。これらのエフェクトを高解像度化したときに出る線、継ぎ目、ずれた光彩がなくなります。セーフは変更するエフェクトが最も少なく、アグレッシブは最も多く直しますが、ぼやけることがあります。</string>
+    <string name="settings_help_core_texture_scaling_level">選んだアップスケールのタイプでゲームのテクスチャを CPU で拡大します。レベルを上げるほどテクスチャや 2D の絵が鮮明になりますが、CPU 負荷が大きく増え、カクつきを避けるため一部のテクスチャは少し遅れて鮮明になることがあります。低性能な端末では無効のままにしてください。</string>
+    <string name="settings_help_core_texture_deposterize">テクスチャを拡大したときにグラデーションに現れる、くっきりした色の段差を滑らかにします。空や陰影が縞模様に見える場合は、テクスチャのアップスケールと一緒に有効にしてください。</string>
+    <string name="settings_help_core_texture_shader">CPU ではなく GPU のシェーダーでテクスチャを拡大します。xBRZ シェーダーは輪郭を滑らかにし、MMPX はドット絵をくっきり保ちます。CPU での拡大よりはるかに軽量です。Vulkan のみで、アップスケールのタイプより優先されます。</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">2D ゲームで滑らかなフィルタリングが不要な箇所を Nearest フィルタリングに切り替えます。一部の 2D ゲームで見られるぼやけたドット絵や、タイル間の細い継ぎ目がなくなります。3D ゲームには影響しません。</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

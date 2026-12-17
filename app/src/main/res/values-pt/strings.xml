@@ -1431,28 +1431,28 @@
     <string name="psp_memstick_create_failure">Não foi possível criar o Memory Stick.</string>
     <string name="achievements_unsupported_image">O RetroAchievements não reconhece esta imagem do jogo. Verifique os hashes compatíveis; pode ser necessária outra região ou versão.</string>
     <string name="achievements_library_error">Não foi possível carregar a lista completa de jogos com conquistas. Verifique a conexão e tente novamente.</string>
-    <string name="settings_help_core_fast_memory">Instável.</string>
-    <string name="settings_help_core_force_lag_sync">Mais lento, com menos latência.</string>
-    <string name="settings_help_core_memstick_inserted">Alguns jogos exigem ejetar e inserir novamente o Memory Stick.</string>
-    <string name="settings_help_core_language">Automático usará o idioma do frontend.</string>
+    <string name="settings_help_core_fast_memory">Permite que a CPU emulada acesse a memória diretamente em vez de verificar cada acesso, o que é muito mais rápido. Mantenha ativado; desative só para diagnosticar um jogo que trava, pois a emulação fica bem mais lenta.</string>
+    <string name="settings_help_core_force_lag_sync">Sincroniza o emulador com o relógio real a cada quadro em vez de deixá-lo adiantar e depois esperar. Reduz o atraso dos controles e deixa o ritmo mais regular, mas exige mais CPU; ative em aparelhos rápidos quando os controles parecerem atrasados.</string>
+    <string name="settings_help_core_memstick_inserted">Coloca o Memory Stick emulado no slot para que os jogos possam salvar e carregar. Mantenha ativado; alguns jogos pedem para remover e reinserir o cartão — nesse caso desative e ative de novo.</string>
+    <string name="settings_help_core_language">Define o idioma do sistema que o PSP emulado informa aos jogos. Automático segue o idioma do app; escolha um idioma para ver menus e textos nele, nos jogos que o incluem.</string>
     <string name="settings_help_core_backend">Automático usará o driver de vídeo do frontend. É necessário reiniciar o núcleo.</string>
     <string name="settings_help_core_software_rendering">Lento e preciso. É necessário reiniciar o núcleo.</string>
     <string name="settings_help_core_internal_resolution">É necessário reiniciar o núcleo com Vulkan.</string>
-    <string name="settings_help_core_mulitsample_level">Somente Vulkan. É necessário reiniciar o núcleo.</string>
-    <string name="settings_help_core_cropto16x9">Remove uma linha do topo e da base para obter 16:9 exato. Com Vulkan, é necessário reiniciar o núcleo.</string>
+    <string name="settings_help_core_mulitsample_level">Suaviza as bordas serrilhadas dos modelos 3D com antisserrilhamento multiamostra (MSAA). Níveis mais altos dão bordas mais limpas, mas custam mais tempo de GPU. Funciona só com Vulkan; o núcleo reinicia para aplicar.</string>
+    <string name="settings_help_core_cropto16x9">O PSP desenha 272 linhas, duas a mais que uma imagem 16:9 exata. Ativado, uma linha é cortada em cima e outra embaixo para que a imagem fique exatamente em 16:9, sem uma linha fina nas bordas. Com Vulkan o núcleo reinicia para aplicar.</string>
     <string name="settings_help_core_display_crop">Corta pixels instáveis de todas as bordas da imagem do jogo. 4 dp é o recomendado e esconde a maior parte da cintilação nas bordas; aumente apenas se os artefatos persistirem.</string>
-    <string name="settings_help_core_frame_duplication">Pode suavizar a taxa de quadros em jogos com taxas menores.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Notifica o frontend.</string>
-    <string name="settings_help_core_inflight_frames">Somente GL/Vulkan; mais lento, menos latência e requer reinicialização.</string>
-    <string name="settings_help_core_analog_deadzone">Zona morta adicional após a entrada do frontend.</string>
-    <string name="settings_help_core_analog_sensitivity">Fator de sensibilidade adicional após a entrada do frontend.</string>
-    <string name="settings_help_core_skip_buffer_effects">Mais rápido, mas nada pode ser desenhado em alguns jogos.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Alguns jogos exigem leituras da GPU; use com cuidado.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Reduz artefatos.</string>
-    <string name="settings_help_core_texture_scaling_level">Exige bastante CPU; parte do escalonamento pode atrasar para evitar travamentos.</string>
-    <string name="settings_help_core_texture_deposterize">Corrige faixas de cor em texturas ampliadas.</string>
-    <string name="settings_help_core_texture_shader">Somente Vulkan; substitui o tipo de aumento de textura.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">Remove artefatos do filtro de textura desnecessário em alguns jogos 2D, usando o filtro mais próximo.</string>
+    <string name="settings_help_core_frame_duplication">Mostra cada quadro dos jogos abaixo de 60 FPS mais de uma vez para que a tela mantenha um ritmo uniforme de 60 Hz. O movimento em jogos a 30 FPS fica mais suave, com um pequeno custo de GPU.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Detecta quando um jogo muda a taxa de quadros, por exemplo de 60 para 30 FPS numa cena, e avisa o app para que os quadros sejam exibidos num ritmo uniforme. Ative se jogos que mudam a taxa de quadros engasgam.</string>
+    <string name="settings_help_core_inflight_frames">Define quantos quadros de comandos gráficos podem esperar antes da tela. Até 1 é mais rápido; Sem buffer mostra cada quadro assim que é desenhado, para o menor atraso dos controles, com algum custo de velocidade. Só OpenGL e Vulkan; o núcleo reinicia para aplicar.</string>
+    <string name="settings_help_core_analog_deadzone">Ignora pequenos movimentos do analógico abaixo da porcentagem escolhida, além das configurações de analógico do app. Aumente se um analógico gasto faz os personagens andarem sozinhos; mantenha 0% se o analógico é preciso.</string>
+    <string name="settings_help_core_analog_sensitivity">Ajusta a escala do analógico além das configurações do app. 1.00 deixa como está; valores maiores chegam à velocidade máxima com menos inclinação, o que ajuda analógicos que nunca chegam ao limite do curso.</string>
+    <string name="settings_help_core_skip_buffer_effects">Pula o desenho fora da tela que os jogos usam para efeitos como brilho, desfoque e reflexos. Pode aumentar muito a velocidade, mas esses efeitos somem e alguns jogos mostram partes da imagem ou a tela inteira vazias. Use só em jogos que ficam lentos demais sem isso.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">Impede a cópia das imagens renderizadas da GPU de volta para a CPU, o que elimina travadas e engasgos. Alguns jogos precisam dessas cópias para efeitos ou para a jogabilidade e podem apresentar falhas; ative só nos jogos em que ajudar.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Renderiza alguns efeitos, como brilho e desfoque, em resolução menor enquanto o jogo mantém sua resolução de renderização. Isso remove as linhas, emendas e brilhos deslocados que esses efeitos mostram quando ampliados. Seguro altera menos efeitos; Agressivo corrige a maioria, mas pode desfocá-los.</string>
+    <string name="settings_help_core_texture_scaling_level">Amplia as texturas do jogo na CPU com o tipo de ampliação escolhido. Níveis mais altos deixam texturas e arte 2D mais nítidas, mas usam muito mais CPU, e algumas texturas podem ficar nítidas um instante depois para evitar engasgos. Deixe desativado em aparelhos mais lentos.</string>
+    <string name="settings_help_core_texture_deposterize">Suaviza as faixas de cor marcadas que podem aparecer em degradês quando as texturas são ampliadas. Ative junto com a ampliação de texturas se o céu e as sombras parecerem listrados.</string>
+    <string name="settings_help_core_texture_shader">Amplia as texturas na GPU com um shader em vez da CPU: os shaders xBRZ suavizam contornos e o MMPX mantém a pixel art nítida. Custa bem menos que a ampliação pela CPU. Só Vulkan; substitui o tipo de ampliação.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">Muda para o filtro de vizinho mais próximo onde os jogos 2D não precisam de filtragem suave. Isso remove a pixel art borrada e as emendas finas entre blocos que alguns jogos 2D mostram. Jogos 3D não são afetados.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

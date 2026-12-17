@@ -1450,28 +1450,28 @@
     <string name="psp_memstick_create_failure">Kartu Memory Stick se nepodařilo vytvořit.</string>
     <string name="achievements_unsupported_image">RetroAchievements tento obraz hry nerozpoznává. Zkontrolujte podporované hashe hry; může být potřeba jiný region nebo verze.</string>
     <string name="achievements_library_error">Nepodařilo se načíst úplný seznam her s úspěchy. Zkontrolujte připojení a zkuste to znovu.</string>
-    <string name="settings_help_core_fast_memory">Nestabilní.</string>
-    <string name="settings_help_core_force_lag_sync">Pomalejší, s menším zpožděním.</string>
-    <string name="settings_help_core_memstick_inserted">Některé hry vyžadují vysunutí a opětovné vložení paměťové karty.</string>
-    <string name="settings_help_core_language">Volba Automaticky použije jazyk frontendu.</string>
+    <string name="settings_help_core_fast_memory">Umožní emulovanému procesoru přistupovat k paměti přímo místo kontroly každého přístupu, což je mnohem rychlejší. Nechte zapnuté; vypněte jen při hledání chyby u hry, která padá, protože emulace se znatelně zpomalí.</string>
+    <string name="settings_help_core_force_lag_sync">Synchronizuje emulátor se skutečnými hodinami v každém snímku, místo aby ho nechal předbíhat a pak čekat. Snižuje zpoždění ovládání a vyrovnává tempo, ale potřebuje víc výkonu procesoru; zapněte na rychlých zařízeních, když ovládání působí opožděně.</string>
+    <string name="settings_help_core_memstick_inserted">Vloží emulovanou kartu Memory Stick do slotu, aby hry mohly ukládat a načítat. Nechte zapnuté; některé hry žádají kartu vyjmout a znovu vložit – pak volbu vypněte a znovu zapněte.</string>
+    <string name="settings_help_core_language">Nastaví systémový jazyk, který emulované PSP hlásí hrám. Automaticky se řídí jazykem aplikace; vyberte jazyk, abyste měli nabídky a texty v něm u her, které ho obsahují.</string>
     <string name="settings_help_core_backend">Volba Automaticky použije ovladač videa frontendu. Vyžaduje restart jádra.</string>
     <string name="settings_help_core_software_rendering">Pomalé, přesné. Vyžaduje restart jádra.</string>
     <string name="settings_help_core_internal_resolution">S Vulkanem vyžaduje restart jádra.</string>
-    <string name="settings_help_core_mulitsample_level">Pouze Vulkan. Vyžaduje restart jádra.</string>
-    <string name="settings_help_core_cropto16x9">Odstraní řádek nahoře a dole pro přesný poměr 16:9. S Vulkanem vyžaduje restart jádra.</string>
+    <string name="settings_help_core_mulitsample_level">Vyhlazuje zubaté hrany 3D modelů pomocí vícevzorkového vyhlazování (MSAA). Vyšší úrovně dávají čistší hrany, ale stojí víc času GPU. Funguje jen s Vulkanem; jádro se pro použití restartuje.</string>
+    <string name="settings_help_core_cropto16x9">PSP vykresluje 272 řádků, o dva víc než přesný obraz 16:9. Po zapnutí se nahoře i dole odřízne jeden řádek, takže obraz má přesně 16:9 bez tenké čáry u okrajů. S Vulkanem se jádro pro použití restartuje.</string>
     <string name="settings_help_core_display_crop">Ořízne nestabilní pixely ze všech okrajů obrazu hry. Doporučeno je 4 dp, což skryje většinu blikání okrajů; zvyšujte jen tehdy, pokud artefakty přetrvávají.</string>
-    <string name="settings_help_core_frame_duplication">Může vyhladit snímkovou frekvenci ve hrách s nižší frekvencí.</string>
-    <string name="settings_help_core_detect_vsync_swap_interval">Upozorní frontend.</string>
-    <string name="settings_help_core_inflight_frames">Pouze GL/Vulkan; pomalejší, menší zpoždění, vyžaduje restart.</string>
-    <string name="settings_help_core_analog_deadzone">Dodatečná mrtvá zóna po vstupu z frontendu.</string>
-    <string name="settings_help_core_analog_sensitivity">Dodatečný faktor citlivosti po vstupu z frontendu.</string>
-    <string name="settings_help_core_skip_buffer_effects">Rychlejší, ale v některých hrách se nemusí nic vykreslit.</string>
-    <string name="settings_help_core_skip_gpu_readbacks">Některé hry vyžadují čtení GPU, proto postupujte opatrně.</string>
-    <string name="settings_help_core_lower_resolution_for_effects">Omezuje obrazové artefakty.</string>
-    <string name="settings_help_core_texture_scaling_level">Náročné na CPU; některé škálování může být odloženo kvůli trhání.</string>
-    <string name="settings_help_core_texture_deposterize">Opravuje pruhování barev ve zvětšených texturách.</string>
-    <string name="settings_help_core_texture_shader">Pouze Vulkan, přepisuje typ škálování textur.</string>
-    <string name="settings_help_core_smart_2d_texture_filtering">Odstraní některé artefakty způsobené zbytečným filtrováním ve 2D hrách přepnutím na nejbližší filtr.</string>
+    <string name="settings_help_core_frame_duplication">Zobrazuje každý snímek her běžících pod 60 FPS víckrát, aby obrazovka držela rovnoměrný rytmus 60 Hz. Pohyb ve hrách s 30 FPS působí plynuleji, za cenu mírné zátěže GPU.</string>
+    <string name="settings_help_core_detect_vsync_swap_interval">Rozpozná, když hra změní snímkovou frekvenci, například z 60 na 30 FPS ve scéně, a oznámí to aplikaci, aby se snímky zobrazovaly rovnoměrně. Zapněte, pokud hry se střídavou snímkovou frekvencí trhají.</string>
+    <string name="settings_help_core_inflight_frames">Určuje, kolik snímků grafických příkazů může čekat před obrazovkou. Až 1 je rychlejší; Bez vyrovnávací paměti zobrazí každý snímek hned po vykreslení pro nejnižší zpoždění ovládání, za cenu části výkonu. Jen OpenGL a Vulkan; jádro se pro použití restartuje.</string>
+    <string name="settings_help_core_analog_deadzone">Ignoruje drobné pohyby analogové páčky pod zvoleným procentem, navíc k nastavení páček v aplikaci. Zvyšte, pokud opotřebovaná páčka gamepadu způsobuje drift postav; nechte 0 %, když je páčka přesná.</string>
+    <string name="settings_help_core_analog_sensitivity">Škáluje analogovou páčku navíc k nastavení aplikace. 1.00 ji nemění; vyšší hodnoty dosáhnou plné rychlosti při menším vychýlení, což pomáhá páčkám, které nikdy nedosáhnou okraje rozsahu.</string>
+    <string name="settings_help_core_skip_buffer_effects">Přeskočí kreslení mimo obrazovku, které hry používají pro efekty jako záře, rozmazání a odrazy. Může to výrazně zrychlit hru, ale tyto efekty zmizí a některé hry ukážou části obrazu nebo celou obrazovku prázdné. Používejte jen u her, které jsou jinak příliš pomalé.</string>
+    <string name="settings_help_core_skip_gpu_readbacks">Zabrání kopírování vykreslených obrázků z GPU zpět do procesoru, což odstraní zastavení a trhání. Některé hry tyto kopie potřebují pro efekty nebo hratelnost a mohou se chovat chybně; zapněte jen u her, kterým to pomáhá.</string>
+    <string name="settings_help_core_lower_resolution_for_effects">Vykresluje některé efekty, jako záři a rozmazání, v nižším rozlišení, zatímco hra si ponechá své rozlišení vykreslování. Tím zmizí čáry, švy a posunuté záře, které tyto efekty po zvětšení ukazují. Bezpečné mění nejméně efektů; Agresivní opraví nejvíc, ale může je rozmazat.</string>
+    <string name="settings_help_core_texture_scaling_level">Zvětšuje textury hry na procesoru zvoleným typem zvětšení. Vyšší úrovně zostří textury a 2D grafiku, ale výrazně zatěžují procesor a některé textury se mohou zostřit o chvíli později, aby se předešlo trhání. Na pomalejších zařízeních nechte zakázáno.</string>
+    <string name="settings_help_core_texture_deposterize">Vyhlazuje ostré barevné pruhy, které se mohou objevit v přechodech po zvětšení textur. Zapněte spolu se zvětšováním textur, pokud obloha a stínování vypadají pruhovaně.</string>
+    <string name="settings_help_core_texture_shader">Zvětšuje textury na GPU pomocí shaderu místo procesoru: shadery xBRZ vyhlazují obrysy, MMPX zachová ostrý pixel art. Stojí mnohem méně než zvětšování procesorem. Jen Vulkan; nahrazuje typ zvětšení.</string>
+    <string name="settings_help_core_smart_2d_texture_filtering">Přepne na filtrování nejbližším sousedem tam, kde 2D hry nepotřebují vyhlazení. Tím zmizí rozmazaný pixel art a tenké švy mezi dlaždicemi, které ukazují některé 2D hry. 3D hry to neovlivní.</string>
 
 
     <!-- Ported from EmuCoreA: Pro, profile, achievements and cloud backup -->

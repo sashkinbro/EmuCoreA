@@ -1490,6 +1490,7 @@ private fun PerGameInterfaceSettingsRows(
                 title = stringResource(R.string.emulation_show_controls),
                 checked = current.overlayShow,
                 onCheckedChange = { update(current.copy(overlayShow = it)) },
+                helpText = stringResource(R.string.help_app_show_controls),
                 onResetToDefault = { update(current.copy(overlayShow = base.overlayShow)) }
             )
             ToggleRow(
@@ -1583,6 +1584,7 @@ private fun PerGameInterfaceSettingsRows(
                 ),
                 selectedValue = current.fpsOverlayCorner,
                 onSelected = { update(current.copy(fpsOverlayCorner = it)) },
+                helpText = stringResource(R.string.settings_help_fps_overlay_position),
                 onResetToDefault = { update(current.copy(fpsOverlayCorner = base.fpsOverlayCorner)) }
             )
             SliderRow(
