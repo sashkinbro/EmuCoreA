@@ -649,7 +649,7 @@ private fun KeyboardMouseBindingRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current),
         shape = neonChipShape(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
         onClick = onBindClick
@@ -722,7 +722,7 @@ private fun KeyboardMouseSliderItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -746,7 +746,7 @@ private fun KeyboardMouseSliderItem(
             onValueChangeFinished = { onValueChange(sliderValue.toInt()) },
             valueRange = range,
             steps = 0,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current),
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary

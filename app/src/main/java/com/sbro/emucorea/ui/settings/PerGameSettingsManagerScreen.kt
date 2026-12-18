@@ -2249,7 +2249,7 @@ private fun ManagerGamepadBindingRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current),
         shape = neonShape(16.dp),
         color = if (highlight) {
             MaterialTheme.colorScheme.primaryContainer
