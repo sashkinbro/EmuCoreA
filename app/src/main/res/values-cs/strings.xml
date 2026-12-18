@@ -510,9 +510,6 @@
     <string name="onboarding_page_2_subtitle">Zažijte své oblíbené hry pro PSP s pokročilými možnostmi grafiky, přizpůsobitelným ovládáním a optimalizací výkonu.</string>
     <string name="onboarding_page_3_title">Vaše Herní Knihovna</string>
     <string name="onboarding_page_3_subtitle">Sestavte si svou osobní herní knihovnu s krásnými přebaly, podrobnými informacemi a rychlým přístupem k oblíbeným titulům.</string>
-    <string name="onboarding_page_1_short">Vaše knihovna a spouštěč PSP – připravené na každé obrazovce.</string>
-    <string name="onboarding_page_2_short">Ostrá HD grafika, vlastní ovládání, plynulé hraní.</string>
-    <string name="onboarding_page_3_short">Obaly, podrobnosti a oblíbené – vše na jednom místě.</string>
     <string name="onboarding_page_4_title">Připraveno ke Hraní (Ready to Play)</string>
     <string name="onboarding_page_4_subtitle">Vyberte jednu či více herních složek a umístění dat emulátoru a můžete začít.</string>
     <string name="onboarding_chipset_dialog_title">Rozpoznán/Zdetekován procesor</string>

@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -212,10 +211,6 @@ fun OnboardingScreen(
     var showEmulatorDataLocationDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // The landscape column keeps a bottom reserve for the buttons; a picture without a title under it gets the
-    // same space on top, so it sits in the middle of the screen.
-    val landscapeHeroLift = (106.dp + bottomInset - WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-        .coerceAtLeast(0.dp)
     val horizontalSystemBarPadding = navigationBarsHorizontalPaddingValues()
     val tvSafeHorizontal = if (tvUiEnabled) {
         TvUiMetrics.safeHorizontalDp(configuration.screenWidthDp).dp
@@ -449,9 +444,32 @@ fun OnboardingScreen(
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
+                        val landscapeScene = when (page) {
+                            0 -> OnboardingScene.Welcome
+                            1 -> OnboardingScene.Emulation
+                            2 -> OnboardingScene.Library
+                            3 -> OnboardingScene.Pro
+                            else -> null
+                        }
+                        if (landscapeScene != null) {
+                            // Every animated page shows its picture at the same size and spot: centred on the screen.
+                            // Pages whose right column holds cards put their title in the band under the picture.
+                            OnboardingLandscapePicture(
+                                scene = landscapeScene,
+                                title = when (page) {
+                                    3 -> stringResource(R.string.onboarding_pro_title)
+                                    else -> null
+                                },
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .fillMaxSize()
+                                    .displayCutoutPadding()
+                                    .padding(start = 24.dp)
+                            )
+                        } else {
                         Box(
                             modifier = Modifier
-                                .weight(if (page < 3) 1.25f else 1f)
+                                .weight(1f)
                                 .fillMaxSize()
                                 .statusBarsPadding()
                                 .displayCutoutPadding()
@@ -459,22 +477,11 @@ fun OnboardingScreen(
                                 .padding(start = 24.dp, bottom = 106.dp + bottomInset),
                             contentAlignment = Alignment.Center
                         ) {
-                            when {
-                                page < 3 -> OnboardingHero(
-                                    page = page,
-                                    showSubtitle = false,
-                                    showTitle = false,
-                                    modifier = Modifier.padding(top = landscapeHeroLift)
-                                )
-                                page == 3 -> OnboardingHeroPro(
-                                    showSubtitle = false,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
-                                else -> OnboardingHeroSetup(
-                                    showSubtitle = false,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
-                            }
+                            OnboardingHeroSetup(
+                                showSubtitle = false,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
                         }
 
                         Box(
@@ -486,9 +493,10 @@ fun OnboardingScreen(
                         ) {
                             if (page < 3) {
                                 val subtitleRes = when (page) {
-                                    0 -> R.string.onboarding_page_1_short
-                                    1 -> R.string.onboarding_page_2_short
-                                    else -> R.string.onboarding_page_3_short
+                                    0 -> R.string.onboarding_page_1_subtitle
+                                    1 -> R.string.onboarding_page_2_subtitle
+                                    2 -> R.string.onboarding_page_3_subtitle
+                                    else -> R.string.onboarding_page_4_subtitle
                                 }
                                 Column(
                                     modifier = Modifier
@@ -761,9 +769,9 @@ private fun OnboardingHero(
     showTitle: Boolean = true
 ) {
     val (titleRes, subtitleRes, scene) = when (page) {
-        0 -> Triple(R.string.onboarding_page_1_title, R.string.onboarding_page_1_short, OnboardingScene.Welcome)
-        1 -> Triple(R.string.onboarding_page_2_title, R.string.onboarding_page_2_short, OnboardingScene.Emulation)
-        else -> Triple(R.string.onboarding_page_3_title, R.string.onboarding_page_3_short, OnboardingScene.Library)
+        0 -> Triple(R.string.onboarding_page_1_title, R.string.onboarding_page_1_subtitle, OnboardingScene.Welcome)
+        1 -> Triple(R.string.onboarding_page_2_title, R.string.onboarding_page_2_subtitle, OnboardingScene.Emulation)
+        else -> Triple(R.string.onboarding_page_3_title, R.string.onboarding_page_3_subtitle, OnboardingScene.Library)
     }
 
     Column(
@@ -792,6 +800,38 @@ private fun OnboardingHero(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
+        }
+    }
+}
+
+/**
+ * The left column of a landscape onboarding page: the animated picture centred on the screen, as large as the
+ * height allows while leaving a band above and below it, with an optional title centred in the lower band. The
+ * band is kept on every page, so the picture has the same size and spot whether or not a title is shown.
+ */
+@Composable
+private fun OnboardingLandscapePicture(scene: OnboardingScene, title: String?, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val band = 88.dp
+        val pictureHeight = minOf(maxWidth / 1.6f, maxHeight - band * 2).coerceAtLeast(120.dp)
+        OnboardingSceneCard(scene = scene, exactWidth = pictureHeight * 1.6f)
+        if (title != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height((maxHeight - pictureHeight) / 2),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
         }
     }
 }
@@ -866,7 +906,7 @@ private fun OnboardingHeroPro(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.widthIn(max = 480.dp)
     ) {
-        OnboardingSceneCard(scene = OnboardingScene.Pro, compact = true, modifier = Modifier.fillMaxWidth())
+        OnboardingSceneCard(scene = OnboardingScene.Pro, modifier = Modifier.fillMaxWidth())
         Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = stringResource(R.string.onboarding_pro_title),
