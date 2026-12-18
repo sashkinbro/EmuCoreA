@@ -2549,4 +2549,5 @@
     <string name="play_time_source_fallback">Profil není dostupný, zobrazují se data tohoto zařízení</string>
     <string name="play_time_device_sessions_note">Relace v tomto zařízení</string>
     <string name="play_time_no_device_sessions">V tomto zařízení zatím nejsou žádné relace. Součty výše pocházejí z vašeho profilu.</string>
+    <string name="settings_action_test">Vyzkoušet</string>
 </resources>

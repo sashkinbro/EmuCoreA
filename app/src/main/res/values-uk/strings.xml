@@ -2533,4 +2533,5 @@
     <string name="play_time_source_fallback">Профіль недоступний, показано дані цього пристрою</string>
     <string name="play_time_device_sessions_note">Сеанси на цьому пристрої</string>
     <string name="play_time_no_device_sessions">На цьому пристрої ще немає сеансів. Підсумки вище взято з вашого профілю.</string>
+    <string name="settings_action_test">Перевірити</string>
 </resources>

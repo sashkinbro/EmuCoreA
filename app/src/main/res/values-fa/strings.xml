@@ -2543,4 +2543,5 @@
     <string name="play_time_source_fallback">پروفایل در دسترس نیست؛ داده‌های این دستگاه نمایش داده می‌شود</string>
     <string name="play_time_device_sessions_note">نشست‌ها در این دستگاه</string>
     <string name="play_time_no_device_sessions">هنوز نشستی در این دستگاه ثبت نشده است. مجموع‌های بالا از پروفایل شما گرفته شده‌اند.</string>
+    <string name="settings_action_test">آزمایش</string>
 </resources>

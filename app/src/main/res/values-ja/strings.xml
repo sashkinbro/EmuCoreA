@@ -2527,4 +2527,5 @@
     <string name="play_time_source_fallback">プロフィールを読み込めないため、この端末のデータを表示しています</string>
     <string name="play_time_device_sessions_note">この端末のセッション</string>
     <string name="play_time_no_device_sessions">この端末にはまだセッションがありません。上の合計はプロフィールのデータです。</string>
+    <string name="settings_action_test">テスト</string>
 </resources>

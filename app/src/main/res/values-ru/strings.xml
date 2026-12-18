@@ -2532,4 +2532,5 @@
     <string name="play_time_source_fallback">Профиль недоступен, показаны данные этого устройства</string>
     <string name="play_time_device_sessions_note">Сессии на этом устройстве</string>
     <string name="play_time_no_device_sessions">На этом устройстве ещё нет сессий. Итоги выше взяты из вашего профиля.</string>
+    <string name="settings_action_test">Проверить</string>
 </resources>

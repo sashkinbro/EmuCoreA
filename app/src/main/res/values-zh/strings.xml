@@ -2529,4 +2529,5 @@
     <string name="play_time_source_fallback">无法读取个人资料，正在显示此设备的数据</string>
     <string name="play_time_device_sessions_note">此设备上的会话</string>
     <string name="play_time_no_device_sessions">此设备上还没有会话。上方的总计来自你的个人资料。</string>
+    <string name="settings_action_test">测试</string>
 </resources>
