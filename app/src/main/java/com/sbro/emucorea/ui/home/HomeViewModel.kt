@@ -964,9 +964,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (value.isNullOrBlank()) return ""
         val normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
         return normalized
-            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .replace(COMBINING_MARKS, "")
             .lowercase(Locale.ROOT)
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .replace(NON_WORD, " ")
             .trim()
     }
 
@@ -974,7 +974,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (value.isNullOrBlank()) return ""
         val normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
         return normalized
-            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .replace(COMBINING_MARKS, "")
             .lowercase(Locale.ROOT)
             .trim()
     }
@@ -995,6 +995,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         proPurchaseManager.clearMessage()
     }
 }
+
+// Compiled once: search normalizes three fields of every game on each keystroke.
+private val COMBINING_MARKS = Regex("\\p{InCombiningDiacriticalMarks}+")
+private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
 private fun HomeLibraryViewMode.toPreferenceValue(): Int = when (this) {
     HomeLibraryViewMode.GRID -> 0
