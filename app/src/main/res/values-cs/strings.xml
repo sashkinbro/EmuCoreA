@@ -2219,6 +2219,7 @@
     <string name="hub_theme_action_install">Nainstalovat</string>
     <string name="hub_theme_action_install_apply">Nainstalovat a použít</string>
     <string name="hub_theme_action_update">Aktualizovat</string>
+    <string name="store_update_all">Aktualizovat vše (%1$d)</string>
     <string name="hub_theme_action_apply">Použít</string>
     <string name="store_try_on">Vyzkoušet</string>
     <string name="store_try_on_stop">Ukončit zkoušení</string>

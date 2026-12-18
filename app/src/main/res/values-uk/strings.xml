@@ -2203,6 +2203,7 @@
     <string name="hub_theme_action_install">Установити</string>
     <string name="hub_theme_action_install_apply">Установити й застосувати</string>
     <string name="hub_theme_action_update">Оновити</string>
+    <string name="store_update_all">Оновити все (%1$d)</string>
     <string name="hub_theme_action_apply">Застосувати</string>
     <string name="store_try_on">Приміряти</string>
     <string name="store_try_on_stop">Завершити примірку</string>

@@ -2197,6 +2197,7 @@
     <string name="hub_theme_action_install">インストール</string>
     <string name="hub_theme_action_install_apply">インストールして適用</string>
     <string name="hub_theme_action_update">アップデート</string>
+    <string name="store_update_all">すべて更新 (%1$d)</string>
     <string name="hub_theme_action_apply">適用</string>
     <string name="store_try_on">試す</string>
     <string name="store_try_on_stop">試用をやめる</string>

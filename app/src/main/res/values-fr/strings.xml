@@ -2200,6 +2200,7 @@
     <string name="hub_theme_action_install">Installer</string>
     <string name="hub_theme_action_install_apply">Installer et appliquer</string>
     <string name="hub_theme_action_update">Mettre à jour</string>
+    <string name="store_update_all">Tout mettre à jour (%1$d)</string>
     <string name="hub_theme_action_apply">Appliquer</string>
     <string name="store_try_on">Essayer</string>
     <string name="store_try_on_stop">Arrêter l’essai</string>

@@ -2206,6 +2206,7 @@
     <string name="hub_theme_action_install">تثبيت</string>
     <string name="hub_theme_action_install_apply">تثبيت وتطبيق</string>
     <string name="hub_theme_action_update">تحديث</string>
+    <string name="store_update_all">تحديث الكل (%1$d)</string>
     <string name="hub_theme_action_apply">تطبيق</string>
     <string name="store_try_on">جرّب</string>
     <string name="store_try_on_stop">إيقاف التجربة</string>
