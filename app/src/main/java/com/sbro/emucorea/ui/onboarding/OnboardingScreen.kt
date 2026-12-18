@@ -401,11 +401,10 @@ fun OnboardingScreen(
                     )
                 )
             )
-            .padding(top = appScreenTopPadding())
     ) {
         Box(
             modifier = Modifier
-                .padding(start = 28.dp)
+                .padding(start = 28.dp, top = appScreenTopPadding())
                 .size(180.dp)
                 .graphicsLayer {
                     translationX = orbOneOffsetX
@@ -417,7 +416,7 @@ fun OnboardingScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 96.dp, end = 20.dp)
+                .padding(top = 96.dp + appScreenTopPadding(), end = 20.dp)
                 .size(140.dp)
                 .graphicsLayer {
                     translationX = orbTwoOffsetX
