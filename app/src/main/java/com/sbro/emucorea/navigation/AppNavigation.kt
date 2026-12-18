@@ -1161,7 +1161,8 @@ fun AppNavigation(
                 val route = backStackEntry.toRoute<StoreItemRoute>()
                 StoreItemScreen(
                     itemId = route.id,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onOpenItem = { id -> navController.navigate(StoreItemRoute(id)) }
                 )
             }
 

@@ -1,6 +1,8 @@
 package com.sbro.emucorea.ui.customization
 
+import android.content.res.Resources
 import android.graphics.drawable.Animatable
+import android.graphics.drawable.Drawable
 import android.media.MediaPlayer
 import android.os.PowerManager
 import android.view.ViewGroup
@@ -10,7 +12,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +35,8 @@ import com.sbro.emucorea.data.HomeBackgroundPreset
 import com.sbro.emucorea.data.HomeBackgroundType
 import com.sbro.emucorea.data.decodeHomeBackgroundImage
 import java.io.File
-import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeBackgroundMedia(
@@ -97,11 +104,19 @@ private fun ImageBackground(file: File, modifier: Modifier, stretch: Boolean = f
     val context = androidx.compose.ui.platform.LocalContext.current
     val powerManager = remember(context) { context.getSystemService(PowerManager::class.java) }
     val allowAnimation = powerManager?.isPowerSaveMode != true
-    val drawable = remember(file.absolutePath, file.lastModified()) {
-        runCatching {
-            decodeHomeBackgroundImage(context.resources, file, 2048)
-        }.getOrNull()
-    } ?: return
+    // Decoding a large picture on the main thread stalled the first frame of the home screen. It is decoded
+    // off the main thread once; coming back to the home screen reuses it, so the background never blinks.
+    val cacheKey = "${file.absolutePath}:${file.lastModified()}:${file.length()}"
+    val cached = remember(cacheKey) { BackgroundDrawableCache.get(cacheKey) }
+    val loaded by produceState(initialValue = cached, cacheKey) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) { decodeBackground(context.resources, file) }?.also { BackgroundDrawableCache.put(cacheKey, it) }
+        }
+    }
+    val drawable = loaded ?: return
+    // Only a freshly decoded picture fades in; a cached one is simply there.
+    val reveal = remember(cacheKey) { androidx.compose.animation.core.Animatable(if (cached != null) 1f else 0f) }
+    LaunchedEffect(cacheKey) { reveal.animateTo(1f, tween(220)) }
     var imageView by remember(file.absolutePath) { mutableStateOf<ImageView?>(null) }
 
     DisposableEffect(lifecycleOwner, drawable, allowAnimation) {
@@ -124,7 +139,7 @@ private fun ImageBackground(file: File, modifier: Modifier, stretch: Boolean = f
     }
 
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer { alpha = reveal.value },
         factory = { context ->
             ImageView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -146,6 +161,24 @@ private fun ImageBackground(file: File, modifier: Modifier, stretch: Boolean = f
             it.setImageDrawable(null)
         }
     )
+}
+
+private fun decodeBackground(resources: Resources, file: File): Drawable? =
+    runCatching { decodeHomeBackgroundImage(resources, file, 2048) }.getOrNull()
+
+/** The last decoded background: one picture, the one the home screen shows. */
+private object BackgroundDrawableCache {
+    private var key: String? = null
+    private var drawable: Drawable? = null
+
+    @Synchronized
+    fun get(key: String): Drawable? = drawable.takeIf { this.key == key }
+
+    @Synchronized
+    fun put(key: String, value: Drawable) {
+        this.key = key
+        drawable = value
+    }
 }
 
 @Composable

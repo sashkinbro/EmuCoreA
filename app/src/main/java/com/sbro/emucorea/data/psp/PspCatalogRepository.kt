@@ -247,6 +247,39 @@ class PspCatalogRepository(private val context: Context) {
         return items
     }
 
+    /**
+     * How many of the given games belong to each catalog genre. A game is found by serial or by its exact
+     * title (never the fuzzy scan); when a title names a few catalog entries (re-releases), their genres
+     * are taken together, once for that game. An unknown game simply counts for nothing.
+     */
+    fun libraryGenreCounts(games: List<com.sbro.emucorea.data.GameItem>): Map<String, Int> {
+        if (games.isEmpty() || !ensureDatabaseReady()) return emptyMap()
+        val db = getDatabase() ?: return emptyMap()
+        val genresById = HashMap<Long, List<String>>()
+        val counts = HashMap<String, Int>()
+        games.forEach { game ->
+            val genres = HashSet<String>()
+            genreCandidateIds(db, game).forEach { id ->
+                genres += genresById.getOrPut(id) {
+                    db.rawQuery("SELECT genre_name FROM game_genres WHERE igdb_id = ?", arrayOf(id.toString())).use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                    }
+                }
+            }
+            genres.forEach { counts.merge(it, 1, Int::plus) }
+        }
+        return counts
+    }
+
+    private fun genreCandidateIds(db: SQLiteDatabase, game: com.sbro.emucorea.data.GameItem): List<Long> {
+        val serials = listOfNotNull(game.serial).map { it.normalizeSerialForMatch() }.filter { it.isNotBlank() }
+        findIdByDatabaseSerial(db, serials)?.let { return listOf(it) }
+        val title = normalizeIdentityTitle(game.title).takeIf { it.isNotBlank() } ?: return emptyList()
+        return db.rawQuery("SELECT DISTINCT igdb_id FROM games WHERE normalized_name = ? LIMIT 4", arrayOf(title)).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+        }
+    }
+
     fun getAvailableGenres(limit: Int = 18): List<String> {
         if (!ensureDatabaseReady()) return emptyList()
         val db = getDatabase() ?: return emptyList()
