@@ -43,7 +43,7 @@ class EmuCoreAApp : Application() {
         // play-time writer ahead of any new session; sessions of this process are never touched.
         val processStartedAtMs = System.currentTimeMillis()
         PlayTimeWrites.scope.launch {
-            runCatching { PlayTimeRepository(this@EmuCoreAApp).recoverOpenSessions(processStartedAtMs) }
+            val _ = runCatching { PlayTimeRepository(this@EmuCoreAApp).recoverOpenSessions(processStartedAtMs) }
         }
         if (DriveBackupArchive.hasPendingRecovery(this)) applicationScope.launch {
             try { BackupSessionGate.whileStopped { DriveBackupArchive(this@EmuCoreAApp).recoverPending() } }

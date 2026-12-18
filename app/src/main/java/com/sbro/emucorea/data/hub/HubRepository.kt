@@ -88,7 +88,7 @@ class HubRepository private constructor(context: Context) {
             (themeRevision == null || themeRevision == channel.catalogRevision) &&
             (storeCatalogRevision == null || storeCatalogRevision == channel.catalogRevision)
         if (upToDate) {
-            dao.upsertCatalogState(previousState!!.copy(lastCheckedAtMillis = now))
+            dao.upsertCatalogState(previousState.copy(lastCheckedAtMillis = now))
             return@withContext HubSyncResult(changed = false, usedLocale = previousState.locale)
         }
 

@@ -1245,7 +1245,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 Log.i(TAG, "Prepared launch path=$launchPath originalPath=$path")
                 // Button remaps follow the game: its own profile, or the global one.
-                runCatching {
+                val _ = runCatching {
                     InputRemapRepository(getApplication())
                         .activateGame(if (autotestMode) null else activePerGameKey())
                 }
