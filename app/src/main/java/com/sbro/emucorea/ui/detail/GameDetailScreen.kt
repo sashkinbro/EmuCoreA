@@ -132,6 +132,7 @@ import android.text.format.DateFormat
 import com.sbro.emucorea.data.GameComment
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
 import java.util.Date
+import com.sbro.emucorea.ui.common.fadingVerticalScroll
 
 @OptIn(ExperimentalLayoutApi::class)
 @SuppressLint("SetJavaScriptEnabled", "ConfigurationScreenWidthHeight")
@@ -185,7 +186,7 @@ fun GameDetailScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontalSystemBarPadding)
-            .verticalScroll(rememberScrollState())
+            .fadingVerticalScroll(rememberScrollState())
     ) {
         Spacer(modifier = Modifier.height(topInset))
         // The same top bar as every other screen, carrying the game's name once it has loaded.

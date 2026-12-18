@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -106,6 +107,7 @@ import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.neon.neonChipShape
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
+import com.sbro.emucorea.ui.common.FadingLazyColumn
 
 /** Keeps the emulation surface alive while presenting the manager edge to edge. */
 @Composable
@@ -240,7 +242,7 @@ fun GpuDriverScreen(
         }
     }
 
-    LazyColumn(
+    FadingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)

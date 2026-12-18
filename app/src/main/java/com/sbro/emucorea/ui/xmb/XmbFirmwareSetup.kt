@@ -50,6 +50,7 @@ import com.sbro.emucorea.xmb.XmbResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sbro.emucorea.ui.common.fadingVerticalScroll
 
 private sealed interface SetupState {
     data object WaitingForLibrary : SetupState
@@ -152,7 +153,7 @@ fun XmbFirmwareSetup(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .fadingVerticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),

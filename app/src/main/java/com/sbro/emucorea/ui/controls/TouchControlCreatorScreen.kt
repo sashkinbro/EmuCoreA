@@ -80,6 +80,7 @@ import com.sbro.emucorea.ui.theme.neon.neonShape
 import java.util.UUID
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.sbro.emucorea.ui.common.FadingLazyColumn
 
 @Composable
 private fun creatorCardShape() = neonShape(28.dp)
@@ -284,7 +285,7 @@ fun TouchControlCreatorScreen(
 
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val selectedLayerIndex = library.controls.indexOfFirst { it.id == draft.id }
-    LazyColumn(
+    FadingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
