@@ -136,7 +136,7 @@ import com.sbro.emucorea.ui.common.ManagerGameSelector
 import com.sbro.emucorea.ui.common.gameCoverContentScale
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
-import com.sbro.emucorea.ui.common.SettingHelpButton
+import com.sbro.emucorea.ui.common.TitleWithHelp
 import com.sbro.emucorea.ui.common.SettingsStyledDialog
 import com.sbro.emucorea.ui.common.StickyTabHeader
 import com.sbro.emucorea.ui.common.gamepadActionLabel
@@ -1766,15 +1766,13 @@ private fun SelectionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         FadingLazyRow(
             modifier = Modifier
@@ -1833,15 +1831,13 @@ private fun BitmaskSelectionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         FadingLazyRow(
             modifier = Modifier
@@ -1910,15 +1906,13 @@ private fun ToggleRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         Switch(
             checked = checked,
@@ -1970,15 +1964,13 @@ private fun SliderRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
+                TitleWithHelp(
                     text = title,
+                    helpText = helpText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                helpText?.let {
-                    SettingHelpButton(title = title, description = it)
-                }
             }
             Text(
                 text = valueLabelForValue?.invoke(sliderValue) ?: valueLabel,

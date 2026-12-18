@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sbro.emucorea.R
 import com.sbro.emucorea.core.LocalTvUiEnvironment
-import com.sbro.emucorea.ui.common.SettingHelpButton
+import com.sbro.emucorea.ui.common.TitleWithHelp
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
@@ -110,8 +110,11 @@ internal fun StickyButtonsSelector(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
+                TitleWithHelp(
                     text = stringResource(R.string.settings_sticky_buttons),
+                    helpText = helpText,
+                    focusRequester = helpFocusRequester,
+                    returnFocusRequester = titleFocusRequester,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -119,14 +122,6 @@ internal fun StickyButtonsSelector(
                     text = stringResource(R.string.settings_sticky_buttons_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            helpText?.let {
-                SettingHelpButton(
-                    title = stringResource(R.string.settings_sticky_buttons),
-                    description = it,
-                    focusRequester = helpFocusRequester,
-                    returnFocusRequester = titleFocusRequester
                 )
             }
         }

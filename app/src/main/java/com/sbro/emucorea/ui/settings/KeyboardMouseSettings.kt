@@ -53,7 +53,7 @@ import com.sbro.emucorea.core.KeyboardMouseManager
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.KeyboardMouseSettings
 import com.sbro.emucorea.ui.common.AppAlertDialog
-import com.sbro.emucorea.ui.common.SettingHelpButton
+import com.sbro.emucorea.ui.common.TitleWithHelp
 import com.sbro.emucorea.ui.common.SettingsStyledDialog
 import com.sbro.emucorea.ui.common.gamepadActionLabel
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
@@ -726,14 +726,13 @@ private fun KeyboardMouseSliderItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.weight(1f)
             )
-            if (helpText != null) SettingHelpButton(title = title, description = helpText)
-            Spacer(Modifier.weight(1f))
             Text(
                 text = "${sliderValue.toInt()}$valueSuffix",
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
