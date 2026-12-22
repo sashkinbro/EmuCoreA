@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
 import android.os.Build
@@ -2154,6 +2155,7 @@ private fun PerGameGamepadMappingDialog(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         pendingActionId?.let { actionId ->
+            GamepadAxisBindingCapture()
             Text(
                 text = stringResource(
                     R.string.settings_gamepad_mapping_listening_player_desc,
@@ -2169,14 +2171,10 @@ private fun PerGameGamepadMappingDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             gamepadActions.forEach { action ->
-                val assignedKeyCode = GamepadManager.resolveBindingForAction(
-                    actionId = action.id,
-                    customBindings = selectedBindings
-                )
                 val isOverride = overrides.containsKey(action.id)
                 ManagerGamepadBindingRow(
                     title = gamepadActionLabel(action.id),
-                    value = assignedKeyCode?.let(GamepadManager::keyCodeLabel)
+                    value = GamepadManager.bindingLabel(selectedPadIndex, action.id, selectedBindings)
                         ?: stringResource(R.string.settings_not_set),
                     autoLabel = if (isOverride || action.defaultKeyCodes.isEmpty()) {
                         null

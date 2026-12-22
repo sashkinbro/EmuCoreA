@@ -10,7 +10,9 @@ import org.junit.BeforeClass
 import android.view.KeyEvent
 import com.sbro.emucorea.data.GamepadBindingRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GamepadManagerTest {
@@ -163,5 +165,41 @@ class GamepadManagerTest {
             "right_stick_right",
             GamepadManager.resolveMappedActionIdForKeyCode(KeyEvent.KEYCODE_BUTTON_X, bindings)
         )
+    }
+
+    @Test
+    fun paddlesAndScanCodeOnlyKeysHaveBindingCodesOfTheirOwn() {
+        assertEquals(KeyEvent.KEYCODE_BUTTON_A, GamepadManager.physicalKeyCode(KeyEvent.KEYCODE_BUTTON_A, 304))
+        val paddle = GamepadManager.physicalKeyCode(KeyEvent.KEYCODE_UNKNOWN, 0x2c4)
+        assertTrue(GamepadManager.isScanButtonCode(paddle))
+        assertEquals("cross", GamepadManager.resolveMappedActionIdForKeyCode(paddle, mapOf("cross" to paddle)))
+        assertNull(GamepadManager.resolveMappedActionIdForKeyCode(paddle, emptyMap()))
+        assertTrue(GamepadManager.isAxisButtonCode(GamepadManager.axisButtonCode(32)))
+    }
+
+    @Test
+    fun anAxisCountsAsAButtonOnlyWhenItIsPushedFromRest() {
+        assertTrue(GamepadManager.axisButtonPressed(baseline = 0f, value = 0.8f))
+        assertFalse("rests at its end", GamepadManager.axisButtonPressed(baseline = 1f, value = 1f))
+        assertFalse(GamepadManager.axisButtonPressed(baseline = 0f, value = 0.5f))
+    }
+
+    @Test
+    fun systemKeysAreNeverBound() {
+        for (key in listOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_VOLUME_UP)) {
+            assertTrue(GamepadManager.isReservedSystemKey(key))
+        }
+        assertFalse(GamepadManager.isReservedSystemKey(KeyEvent.KEYCODE_BUTTON_A))
+    }
+
+    private companion object {
+        // GamepadManager builds its scope on Dispatchers.Main when the class loads. On the plain
+        // JVM, kotlinx-coroutines-test (pulled in by the Compose UI test library) only provides
+        // Main once one is set, so set one for this class.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @JvmStatic @BeforeClass fun setMainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @JvmStatic @AfterClass fun resetMainDispatcher() = Dispatchers.resetMain()
     }
 }

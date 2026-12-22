@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.dialogCutoutPadding
 import com.sbro.emucorea.ui.emulation.SecondaryDisplaySettingsRows
@@ -714,6 +715,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_gamepad_mapping_listening_title))
             },
             text = {
+                GamepadAxisBindingCapture()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,
@@ -1940,14 +1942,10 @@ private fun SettingsContent(
                             )
                         )
                         for (action in gamepadActions) {
-                            val assignedKeyCode = GamepadManager.resolveBindingForAction(
-                                actionId = action.id,
-                                customBindings = selectedBindings
-                            )
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             GamepadBindingRow(
                                 title = gamepadActionLabel(action.id),
-                                value = assignedKeyCode?.let(GamepadManager::keyCodeLabel)
+                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) null else {
                                     stringResource(R.string.settings_gamepad_mapping_auto_format)

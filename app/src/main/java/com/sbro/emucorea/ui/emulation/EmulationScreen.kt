@@ -1,6 +1,7 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
@@ -2200,10 +2201,6 @@ fun EmulationScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 gamepadActions.forEach { action ->
-                    val assignedKeyCode = GamepadManager.resolveBindingForAction(
-                        actionId = action.id,
-                        customBindings = selectedBindings
-                    )
                     val isMappedBinding = selectedBindings.containsKey(action.id)
                     val isCustomBinding = if (uiState.gameSettingsProfileActive) {
                         uiState.gamepadBindingsByPad[selectedGamepadPadIndex]
@@ -2211,7 +2208,7 @@ fun EmulationScreen(
                     } else isMappedBinding
                     EmulationGamepadBindingRow(
                         title = gamepadActionLabel(action.id),
-                        value = assignedKeyCode?.let(GamepadManager::keyCodeLabel)
+                        value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                             ?: stringResource(R.string.settings_not_set),
                         autoLabel = if (isMappedBinding || action.defaultKeyCodes.isEmpty()) {
                             null
@@ -2312,6 +2309,7 @@ fun EmulationScreen(
                 },
             title = { Text(stringResource(R.string.settings_gamepad_mapping_listening_title)) },
             text = {
+                GamepadAxisBindingCapture()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,
