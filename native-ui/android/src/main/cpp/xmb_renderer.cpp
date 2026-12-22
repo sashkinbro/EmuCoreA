@@ -2,14 +2,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "xmb_renderer.h"
+#include "xmb_upscale.h"
+#include "xmb_wave.h"
 
 #include <android/log.h>
 
 #include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <vector>
 
 #include "png_image.h"
@@ -21,11 +27,13 @@ constexpr const char *kTag = "EmuCoreXmb";
 constexpr float kScreenWidth = 480.0f;
 constexpr float kScreenHeight = 272.0f;
 
-// Measured from the 6.60 shell. The category anchors are absolute x positions
-// with Game selected; the row moves by the difference between anchors.
-constexpr float kCategoryY = 71.0f;
+// Measured from the 6.60 shell.
+constexpr float kCategoryY = 70.0f;
+constexpr float kCategorySideY = 73.0f;
 constexpr float kCategoryAnchorX = 109.5f;
-constexpr float kCategoryX[8] = {-318.0f, -232.5f, -147.0f, -61.5f, 24.0f, 109.5f, 195.5f, 274.0f};
+// Distance from the selected category to its neighbour, and between the ones further away.
+constexpr float kCategoryStep = 85.5f;
+constexpr float kCategoryFarStep = 80.0f;
 const char *kCategoryKeys[8] = {
 	"msgshare_settings", "msgtop_extras", "msgtop_photo", "msgtop_music",
 	"msgtop_video", "msgshare_game", "msgtop_network", "msg_psn",
@@ -35,7 +43,17 @@ const char *kCategoryFallbacks[8] = {
 };
 constexpr float kItemIconX = 110.0f;
 constexpr float kSelectedItemY = 136.0f;
-constexpr float kItemSpacing = 66.0f;
+constexpr float kItemSpacing = 65.0f;
+// The item before the selected one sits above the category row, one step further away.
+constexpr float kItemAboveSpacing = 130.0f;
+constexpr float kSettingsAboveSpacing = 125.0f;
+// The focus light around the selected icon rises and falls linearly.
+constexpr float kFocusPulseSeconds = 1.2f;
+// Alpha of the category icons beside the selected one.
+constexpr float kCategorySideAlpha = 0.68f;
+// Transparent border around each letter, room for its blurred shadow.
+constexpr int kGlyphPadding = 4;
+constexpr int kIconUpscale = 3;
 constexpr float kCategoryTau = 0.045f;
 constexpr float kItemTau = 0.060f;
 
@@ -100,6 +118,51 @@ void main() {
 	fragColor = vec4(tex * uColor.rgb, 0.0);
 }
 )";
+
+// The Original theme's wave (xmb_wave.h). The crests come per column from the CPU, the shading
+// below them is evaluated per pixel, so it stays smooth on any screen.
+const char *kFillWaveVertexShader = R"(#version 300 es
+layout(location = 0) in vec4 aColumn;
+uniform vec2 uScreen;
+out highp vec2 vCrest;
+out highp float vY;
+void main() {
+	vCrest = aColumn.zw;
+	vY = aColumn.y;
+	gl_Position = vec4(aColumn.x / uScreen.x * 2.0 - 1.0, 1.0 - aColumn.y / uScreen.y * 2.0, 0.0, 1.0);
+}
+)";
+
+const char *kFillWaveFragmentShader = R"(#version 300 es
+precision highp float;
+in highp vec2 vCrest;
+in highp float vY;
+uniform vec4 uColor;
+uniform float uCrestOnly;
+uniform float uPixel;
+out vec4 fragColor;
+void main() {
+	vec2 inside = clamp((vec2(vY) - vCrest) / uPixel + 0.5, 0.0, 1.0);
+	float lower = max(vCrest.x, vCrest.y);
+	float below = max(0.0, vY - lower);
+	float level;
+	if (uCrestOnly > 0.5) {
+		float both = min(inside.x, inside.y);
+		level = mix(max(inside.x, inside.y) * 0.75, exp(-below / 13.5), both);
+	} else {
+		float depth = 34.0 + 0.1 * (lower - 110.0);
+		level = inside.x * 0.234 + inside.y * 0.36;
+		level = mix(level, 1.0, smoothstep(0.2, 1.8, below / depth));
+		vec2 rim = inside * exp(-max(vec2(vY) - vCrest, vec2(0.0)) * 0.8);
+		level += 0.05 * (rim.x + rim.y);
+	}
+	// Half a step of noise hides the 8-bit bands of such a slow gradient on a large screen.
+	float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+	fragColor = vec4(max(uColor.rgb * level + noise * step(0.004, level) / 255.0, 0.0), 0.0);
+}
+)";
+
+constexpr int kFillWaveColumns = 96;
 
 constexpr float kWaveYOffsetPixels = 0.0f;
 constexpr float kWaveBrightness = 0.45f;
@@ -284,6 +347,34 @@ void BuildWaveMvp(float out[16], float screen_width) {
 	out[13] -= 2.0f * kWaveYOffsetPixels / kScreenHeight;
 }
 
+// Camera of the Classic theme's lines, fitted to frames of the 6.60 shell. The mesh spans the same
+// share of the screen at any width, and its ends stay outside of it.
+void BuildClassicWaveMvp(float out[16]) {
+	constexpr float kFovY = 60.0f;
+	constexpr float kTilt = -0.05f;
+	constexpr float kRoll = -0.04f;
+	constexpr float kScaleX = 1.50f;
+	constexpr float kScaleY = 0.90f;
+	constexpr float kShiftX = -70.0f;
+	constexpr float kShiftY = 10.0f;
+	constexpr float kHalfWidth = kScreenWidth * 0.5f;
+	constexpr float kHalfHeight = kScreenHeight * 0.5f;
+	const float distance = kHalfHeight / std::tan(kFovY * 0.5f * 3.14159265358979323846f / 180.0f);
+	const float c = std::cos(kTilt);
+	const float s = std::sin(kTilt);
+	const float x_scale = kScaleX * distance / kHalfWidth;
+	const float y_scale = kScaleY * distance / kHalfHeight;
+	const float x_shift = kShiftX / kHalfWidth;
+	const float y_shift = kShiftY / kHalfHeight;
+	const float columns[16] = {
+		x_scale, kScaleX * kRoll * distance / kHalfHeight, 0.0f, 0.0f,
+		-x_shift * s, y_scale * c - y_shift * s, 0.0f, -s,
+		-x_shift * c, -y_scale * s - y_shift * c, 0.0f, -c,
+		x_shift * distance, y_shift * distance, 0.0f, distance,
+	};
+	std::copy(columns, columns + 16, out);
+}
+
 GLuint CompileShader(GLenum type, const char *source) {
 	GLuint shader = glCreateShader(type);
 	glShaderSource(shader, 1, &source, nullptr);
@@ -329,7 +420,6 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 	textures_.clear();
 	image_textures_.clear();
 	glyph_textures_.clear();
-	shadow_glyph_textures_.clear();
 	fallback_glyphs_.clear();
 	text_width_cache_.clear();
 	pic1_texture_ = 0;
@@ -350,6 +440,9 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 	wave_vao_ = 0;
 	wave_vbo_ = 0;
 	wave_ebo_ = 0;
+	fill_wave_program_ = 0;
+	fill_wave_vao_ = 0;
+	fill_wave_vbo_ = 0;
 	program_ = 0;
 	vertex_array_ = 0;
 	vertex_buffer_ = 0;
@@ -362,6 +455,8 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 	const bool first_init = !initialized_once_;
 
 	root_ = resource_root;
+	icon_positions_known_ = IconPositionsKnown();
+	picture_icons_loaded_ = false;
 	LoadTextCatalog();
 	LoadThemeSwatches(root_);
 	if (!BuildProgram()) {
@@ -429,8 +524,8 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 		{"item_comics", "images/topmenu_icon/DV.png"},
 		{"item_1seg", "images/topmenu_icon/DS.png"},
 		{"item_camera", "images/topmenu_icon/DJ.png"},
-		{"item_sensme", "images/topmenu_icon/DN.png"},
-		{"item_playlists", "images/topmenu_icon/DM.png"},
+		{"item_sensme", "images/topmenu_icon/DM.png"},
+		{"item_playlists", "images/topmenu_icon/DN.png"},
 		{"item_game_sharing", "images/topmenu_icon/EI.png"},
 		{"item_savedata", "images/topmenu_icon/EJ.png"},
 		{"item_memstick", "images/topmenu_icon/BI.png"},
@@ -442,7 +537,7 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 		{"item_internet_search", "images/topmenu_icon/FB.png"},
 		{"item_internet_radio", "images/topmenu_icon/FA.png"},
 		{"item_skype", "images/topmenu_icon/EZ.png"},
-		{"item_psn_signup", "images/topmenu_icon/FW.png"},
+		{"item_psn_signup", icon_positions_known_ ? "images/topmenu_icon/FU.png" : "images/topmenu_icon/FW.png"},
 		{"item_psn_store", "images/topmenu_icon/FV.png"},
 		{"item_info_board", "images/topmenu_icon/FX.png"},
 		{"battery", "images/system_plugin_fg/tex_battery.png"},
@@ -486,9 +581,12 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 		{"cookies_cat_6", "images/themes/cookies_cat_6.png"},
 		{"cookies_cat_7", "images/themes/cookies_cat_7.png"},
 	};
-	for (const auto &asset : assets) {
-		LoadTexture(asset.name, asset.path);
-	}
+	std::vector<TextureFile> files;
+	for (const auto &asset : assets) files.push_back({asset.name, asset.path});
+	LoadTextures(files);
+
+	LoadIconEffects();
+	CreateSoftShadow();
 
 	RebuildCategories();
 
@@ -524,15 +622,217 @@ bool XmbRenderer::Initialize(const std::string &resource_root) {
 		__android_log_print(ANDROID_LOG_WARN, kTag, "fonts/ltn0.pgf could not be loaded");
 	}
 	wave_loaded_ = LoadWave();
+	BuildFillWave();
 	UpdateThemeColor();
 	theme_dirty_ = false;
 	__android_log_print(ANDROID_LOG_INFO, kTag, "scene initialized with %zu textures", textures_.size());
 	return true;
 }
 
+bool XmbRenderer::IconPositionsKnown() const {
+	std::vector<uint8_t> marker;
+	if (!ReadFile(root_ + "/.complete", &marker)) {
+		return true;  // resources unpacked by the PC tools, always from 6.60
+	}
+	const std::string text(marker.begin(), marker.end());
+	return text.find("\n6.60\n") != std::string::npos || text.find("\n6.61\n") != std::string::npos ||
+	       text.find("\nicon-effects\n") != std::string::npos;
+}
+
+// Every menu icon has its own soft shadow and focus light in the firmware. The topmenu_icon labels
+// are positional, so these pictures are used only when they are known to belong to the icon: from
+// a 6.60/6.61 update, or placed by digest at install time (the "icon-effects" line).
+void XmbRenderer::LoadIconEffects() {
+	const struct {
+		const char *icon;
+		const char *shadow;
+		const char *focus;
+	} effects[] = {
+		{"settings", "AR", nullptr},
+		{"extras", "AS", nullptr},
+		{"photo", "AT", nullptr},
+		{"music", "AU", nullptr},
+		{"video", "AV", nullptr},
+		{"game", "AW", nullptr},
+		{"network", "AX", nullptr},
+		{"psn", "AY", nullptr},
+		{"item_update", "CH", "CV"},
+		{"item_usb", "CI", "CW"},
+		{"item_video_settings", "CJ", "CX"},
+		{"item_photo_settings", "CK", "CY"},
+		{"item_system_settings", "CL", "CZ"},
+		{"item_theme_settings", "CM", "DA"},
+		{"item_date_settings", "CN", "DB"},
+		{"item_power_settings", "CO", "DC"},
+		{"item_sound_settings", "CP", "DD"},
+		{"item_security_settings", "CQ", "DE"},
+		{"item_network_settings", "CR", "DF"},
+		{"item_rss_settings", "CS", "DG"},
+		{"item_display_settings", "CT", "DH"},
+		{"item_bluetooth_settings", "CU", "DI"},
+		{"item_comics", "EA", "EF"},
+		{"item_1seg", "DX", "EC"},
+		{"item_camera", "DK", "DL"},
+		{"item_sensme", "DO", "DQ"},
+		{"item_playlists", "DP", "DR"},
+		{"item_game_sharing", "EM", "EQ"},
+		{"item_savedata", "EN", "ER"},
+		{"item_memstick", "BM", "BQ"},
+		{"item_manuals", "FG", "FP"},
+		{"item_locationfree", "FC", "FL"},
+		{"item_remoteplay", "FF", "FO"},
+		{"item_rss", "FE", "FN"},
+		{"item_internet_browser", "FD", "FM"},
+		{"item_internet_search", "FK", "FT"},
+		{"item_internet_radio", "FJ", "FS"},
+		{"item_skype", "FI", "FR"},
+		{"item_psn_signup", "FY", "GC"},
+		{"item_psn_store", "FZ", "GD"},
+		{"item_info_board", "GB", "GF"},
+	};
+	std::vector<TextureFile> files;
+	if (icon_positions_known_) {
+		char path[64];
+		for (const auto &effect : effects) {
+			auto icon = textures_.find(effect.icon);
+			if (icon == textures_.end()) {
+				continue;
+			}
+			const std::string name = effect.icon;
+			std::snprintf(path, sizeof(path), "images/topmenu_icon/%s.png", effect.shadow);
+			files.push_back({name + "_shadow", path});
+			if (effect.focus != nullptr) {
+				std::snprintf(path, sizeof(path), "images/topmenu_icon/%s.png", effect.focus);
+				files.push_back({name + "_focus", path});
+			}
+		}
+	}
+	files.push_back({"setting_icon", "images/sysconf_plugin/tex_sysconf_icon.png"});
+	files.push_back({"setting_icon_shadow", "images/sysconf_plugin/tex_sysconf_shadow_icon.png"});
+	files.push_back({"setting_icon_focus", "images/sysconf_plugin/tex_sysconf_focus.png"});
+	files.push_back({"panel_base", "images/system_plugin/tex_optionmenu_base.png"});
+	files.push_back({"panel_focus", "images/system_plugin/tex_default_text_focus.png"});
+	LoadTextures(files);
+	// Pointers into the map stay valid while it grows, so link the sets once everything is loaded.
+	for (auto &entry : textures_) {
+		auto shadow = textures_.find(entry.first + "_shadow");
+		auto focus = textures_.find(entry.first + "_focus");
+		entry.second.shadow = shadow != textures_.end() ? &shadow->second : nullptr;
+		entry.second.focus = focus != textures_.end() ? &focus->second : nullptr;
+		// The menu icons' shadows are stored at half size, the others at full size.
+		if (entry.second.shadow != nullptr) {
+			entry.second.shadow_scale = entry.second.shadow->width >= entry.second.width ? 1.0f : 2.0f;
+		}
+	}
+}
+
+// The picture theme has its own artwork for most entries. Loaded when the theme is first shown.
+void XmbRenderer::LoadPictureThemeIcons() {
+	picture_icons_loaded_ = true;
+	static const struct {
+		int index;
+		const char *entry;
+	} kIcons[] = {
+		{1, "item_memstick"},        {3, "item_camera"},          {4, "item_game_sharing"},
+		{5, "item_savedata"},        {7, "item_update"},          {8, "item_usb"},
+		{9, "item_video_settings"},  {10, "item_photo_settings"}, {11, "item_system_settings"},
+		{12, "item_theme_settings"}, {13, "item_date_settings"},  {14, "item_power_settings"},
+		{15, "item_display_settings"}, {16, "item_sound_settings"}, {17, "item_security_settings"},
+		{18, "item_rss_settings"},   {19, "item_network_settings"}, {20, "item_manuals"},
+		{21, "item_remoteplay"},     {22, "item_internet_radio"}, {23, "item_rss"},
+		{24, "item_internet_browser"}, {25, "item_internet_search"},
+	};
+	struct Artwork {
+		std::string entry;
+		std::string icon;
+		std::string light;
+	};
+	std::vector<Artwork> artwork;
+	char icon[64];
+	char light[64];
+	for (const auto &item : kIcons) {
+		std::snprintf(icon, sizeof(icon), "images/themes/cookies_item_%02d.png", item.index);
+		std::snprintf(light, sizeof(light), "images/themes/cookies_focus_%02d.png", item.index);
+		artwork.push_back({item.entry, icon, light});
+	}
+	artwork.push_back({"setting_icon", "images/themes/cookies_setting.png", "images/themes/cookies_setting_focus.png"});
+
+	std::vector<TextureFile> files;
+	for (const Artwork &item : artwork) {
+		std::error_code error;
+		if (textures_.find(item.entry) == textures_.end() ||
+		    !std::filesystem::is_regular_file(root_ + "/" + item.icon, error)) {
+			continue;  // a tree installed before this artwork was unpacked
+		}
+		files.push_back({item.entry + "_picture", item.icon});
+		files.push_back({item.entry + "_picture_focus", item.light});
+	}
+	LoadTextures(files);
+	// Pointers into the map stay valid while it grows, so link the sets once everything is loaded.
+	for (const Artwork &item : artwork) {
+		auto picture = textures_.find(item.entry + "_picture");
+		if (picture == textures_.end() || picture->second.id == 0) continue;
+		auto focus = textures_.find(item.entry + "_picture_focus");
+		picture->second.focus = focus != textures_.end() ? &focus->second : nullptr;
+		textures_.find(item.entry)->second.picture = &picture->second;
+	}
+}
+
+float XmbRenderer::FocusPulse() const {
+	const float phase = std::fmod(time_elapsed_, kFocusPulseSeconds) / kFocusPulseSeconds;
+	return std::fabs(phase * 2.0f - 1.0f);
+}
+
+// The host sends "dd/MM/yyyy HH:mm"; show it the way the date settings say.
+std::string XmbRenderer::FormatDate(const std::string &text) const {
+	int day = 0, month = 0, year = 0, hour = 0, minute = 0;
+	if (std::sscanf(text.c_str(), "%2d/%2d/%4d %2d:%2d", &day, &month, &year, &hour, &minute) != 5) {
+		return text;
+	}
+	char out[48];
+	if (settings_.date_format == 1) {
+		std::snprintf(out, sizeof(out), "%02d/%02d/%04d", month, day, year);
+	} else if (settings_.date_format == 2) {
+		std::snprintf(out, sizeof(out), "%04d/%02d/%02d", year, month, day);
+	} else {
+		std::snprintf(out, sizeof(out), "%02d/%02d/%04d", day, month, year);
+	}
+	std::string result = out;
+	if (settings_.time_24h) {
+		std::snprintf(out, sizeof(out), " %02d:%02d", hour, minute);
+	} else {
+		std::snprintf(out, sizeof(out), " %d:%02d %s", (hour + 11) % 12 + 1, minute, hour < 12 ? "AM" : "PM");
+	}
+	return result + out;
+}
+
+void XmbRenderer::DrawIcon(const Texture &plain, float x, float y, float scale, float alpha, float focus) {
+	const Texture &icon = settings_.theme_style == 2 && plain.picture != nullptr ? *plain.picture : plain;
+	if (icon.shadow != nullptr) {
+		const float shade[4] = {1.0f, 1.0f, 1.0f, alpha};
+		DrawTexture(*icon.shadow, x + 2.0f, y + 2.5f, scale * icon.shadow_scale, shade);
+	}
+	const float color[4] = {1.0f, 1.0f, 1.0f, alpha};
+	DrawTexture(icon, x, y, scale, color);
+	if (focus > 0.0f) {
+		const Texture *light = icon.focus;
+		float light_scale = scale;
+		if (light == nullptr) {
+			auto generic = textures_.find("focus_glow");
+			if (generic == textures_.end()) {
+				return;
+			}
+			light = &generic->second;
+			light_scale = 0.65f * scale;
+		}
+		const float glow[4] = {1.0f, 1.0f, 1.0f, alpha * focus * FocusPulse()};
+		DrawTexture(*light, x, y, light_scale, glow);
+	}
+}
+
 void XmbRenderer::RebuildCategories() {
 	const std::string ms = TextOr("msgshare_ms", "Memory Card");
-	const std::string free_sub = TextOr("msgshare_info_space", "Free Space") + " " + free_space_text_;
+	const std::string free_sub = TextOr("msgshare_info_space", "Free Space") + "  " + free_space_text_;
 
 	// 0: Settings (item order measured from 6.60)
 	categories_[0] = {
@@ -544,11 +844,11 @@ void XmbRenderer::RebuildCategories() {
 		{ TextOr("msgtop_sysconf_theme", "Theme Settings"), "", "item_theme_settings" },
 		{ TextOr("msgtop_sysconf_date", "Date & Time Settings"), "", "item_date_settings" },
 		{ TextOr("msgtop_sysconf_powersave", "Power Save Settings"), "", "item_power_settings" },
+		{ TextOr("msg_display_setting", "Connected Display Settings"), "", "item_display_settings" },
 		{ TextOr("msgtop_sysconf_sound", "Sound Settings"), "", "item_sound_settings" },
 		{ TextOr("msgtop_sysconf_security", "Security Settings"), "", "item_security_settings" },
 		{ TextOr("msgtop_sysconf_network", "Network Settings"), "", "item_network_settings" },
 		{ TextOr("msgtop_sysconf_rss", "RSS Channel Settings"), "", "item_rss_settings" },
-		{ TextOr("msg_display_setting", "Connected Display Settings"), "", "item_display_settings" },
 		{ TextOr("xmb_setting_bt_devices", "Bluetooth\u00ae Device Settings"), "", "item_bluetooth_settings" },
 	};
 	// 1: Extras
@@ -651,34 +951,60 @@ bool XmbRenderer::BuildProgram() {
 	return true;
 }
 
-bool XmbRenderer::BuildWaveProgram() {
-	GLuint vertex = CompileShader(GL_VERTEX_SHADER, kWaveVertexShader);
-	GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, kWaveFragmentShader);
+GLuint XmbRenderer::LinkProgram(const char *vertex_source, const char *fragment_source) {
+	GLuint vertex = CompileShader(GL_VERTEX_SHADER, vertex_source);
+	GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, fragment_source);
 	if (!vertex || !fragment) {
-		return false;
+		return 0;
 	}
-	wave_program_ = glCreateProgram();
-	glAttachShader(wave_program_, vertex);
-	glAttachShader(wave_program_, fragment);
-	glLinkProgram(wave_program_);
+	GLuint program = glCreateProgram();
+	glAttachShader(program, vertex);
+	glAttachShader(program, fragment);
+	glLinkProgram(program);
 	glDeleteShader(vertex);
 	glDeleteShader(fragment);
 	GLint linked = 0;
-	glGetProgramiv(wave_program_, GL_LINK_STATUS, &linked);
+	glGetProgramiv(program, GL_LINK_STATUS, &linked);
 	if (!linked) {
 		GLint length = 0;
-		glGetProgramiv(wave_program_, GL_INFO_LOG_LENGTH, &length);
+		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
 		std::string log((size_t)length + 1, '\0');
-		glGetProgramInfoLog(wave_program_, length, nullptr, log.data());
+		glGetProgramInfoLog(program, length, nullptr, log.data());
 		__android_log_print(ANDROID_LOG_ERROR, kTag, "wave link: %s", log.c_str());
-		glDeleteProgram(wave_program_);
-		wave_program_ = 0;
+		glDeleteProgram(program);
+		return 0;
+	}
+	return program;
+}
+
+bool XmbRenderer::BuildWaveProgram() {
+	wave_program_ = LinkProgram(kWaveVertexShader, kWaveFragmentShader);
+	if (wave_program_ == 0) {
 		return false;
 	}
 	wave_mvp_ = glGetUniformLocation(wave_program_, "uMvp");
 	wave_color_ = glGetUniformLocation(wave_program_, "uColor");
 	wave_sampler_ = glGetUniformLocation(wave_program_, "uTexture");
 	return true;
+}
+
+void XmbRenderer::BuildFillWave() {
+	fill_wave_ready_ = false;
+	fill_wave_program_ = LinkProgram(kFillWaveVertexShader, kFillWaveFragmentShader);
+	if (fill_wave_program_ == 0) {
+		return;
+	}
+	fill_wave_screen_ = glGetUniformLocation(fill_wave_program_, "uScreen");
+	fill_wave_color_ = glGetUniformLocation(fill_wave_program_, "uColor");
+	fill_wave_crest_only_ = glGetUniformLocation(fill_wave_program_, "uCrestOnly");
+	fill_wave_pixel_ = glGetUniformLocation(fill_wave_program_, "uPixel");
+	glGenVertexArrays(1, &fill_wave_vao_);
+	glGenBuffers(1, &fill_wave_vbo_);
+	glBindVertexArray(fill_wave_vao_);
+	glBindBuffer(GL_ARRAY_BUFFER, fill_wave_vbo_);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (const void *)0);
+	glBindVertexArray(0);
 }
 
 bool XmbRenderer::LoadTextCatalog() {
@@ -876,7 +1202,7 @@ void XmbRenderer::TouchTap(float norm_x, float norm_y) {
 			} else if (!system_info_dialog_ && !info_notice_active_ && !info_dialog_active_) {
 				// Tapping the left '<' back arrow on sub-pages returns to main XMB
 				if ((memory_stick_page_ || saved_data_page_ || settings_sub_active_ || empty_media_kind_ != EmptyMediaKind::None) &&
-				    vx <= 54.0f && vy >= 100.0f && vy <= 172.0f) {
+				    vx <= (settings_sub_active_ ? 112.0f : 54.0f) && vy >= 100.0f && vy <= 172.0f) {
 					action = Key::Back;
 				} else {
 					// Tapping the bottom-right touch hint bar triggers Options (Triangle) or Back (Circle)
@@ -1176,16 +1502,67 @@ void XmbRenderer::DrawStatusBar() {
 }
 
 void XmbRenderer::DrawWave(float dt) {
-	if (!wave_loaded_ || wave_program_ == 0 || settings_.wave_mode == 3) {
+	if (settings_.wave_mode == 3 || wave_style_ == WaveStyle::None) {
 		return;
 	}
-	float speed = 1.0f;
-	if (settings_.wave_mode == 1) speed = 0.35f;
-	else if (settings_.wave_mode == 2) speed = 0.0f;
+	if (wave_style_ == WaveStyle::Lines || fill_wave_program_ == 0) {
+		DrawLineWave(dt, true);
+	} else {
+		DrawFillWave(dt);
+	}
+}
 
+float XmbRenderer::WaveSpeed() const {
+	if (settings_.wave_mode == 1) return 0.35f;
+	return settings_.wave_mode == 2 ? 0.0f : 1.0f;
+}
+
+void XmbRenderer::DrawFillWave(float dt) {
+	const float speed = WaveSpeed();
+	bool moved = !fill_wave_ready_ || fill_wave_width_ != screen_width_;
+	if (speed > 0.0f && dt > 0.0f) {
+		fill_wave_time_ = std::fmod(fill_wave_time_ + dt * speed, kFillWaveLoopSeconds);
+		moved = true;
+	}
+	glUseProgram(fill_wave_program_);
+	glBindVertexArray(fill_wave_vao_);
+	if (moved) {
+		std::array<float, (kFillWaveColumns + 1) * 8> columns;
+		for (int i = 0; i <= kFillWaveColumns; ++i) {
+			const float x = screen_width_ * (float)i / (float)kFillWaveColumns;
+			float first = 0.0f;
+			float second = 0.0f;
+			FillWaveCrests(x, fill_wave_time_, &first, &second);
+			// Nothing is drawn above the higher crest, so the sky costs no pixels.
+			const float vertices[8] = {x, std::min(first, second) - 2.0f, first, second,
+			                           x, kScreenHeight, first, second};
+			std::copy(vertices, vertices + 8, columns.begin() + i * 8);
+		}
+		glBindBuffer(GL_ARRAY_BUFFER, fill_wave_vbo_);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(columns), columns.data(), GL_STREAM_DRAW);
+		fill_wave_width_ = screen_width_;
+		fill_wave_ready_ = true;
+	}
+	const float fade = (0.2f + 0.8f * boot_t_) / 255.0f;
+	glUniform2f(fill_wave_screen_, screen_width_, kScreenHeight);
+	glUniform4f(fill_wave_color_, wave_light_[0] * fade, wave_light_[1] * fade, wave_light_[2] * fade, 1.0f);
+	glUniform1f(fill_wave_crest_only_, wave_crest_only_ ? 1.0f : 0.0f);
+	glUniform1f(fill_wave_pixel_, std::max(0.05f, kScreenHeight / (float)std::max(1, view_height_)));
+	glEnable(GL_BLEND);
+	glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, (kFillWaveColumns + 1) * 2);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glBindVertexArray(0);
+}
+
+void XmbRenderer::DrawLineWave(float dt, bool classic) {
+	if (!wave_loaded_ || wave_program_ == 0) {
+		return;
+	}
 	const float loop = wave_.loopFrames();
-	if (loop > 0.0f && speed > 0.0f) {
-		wave_frame_ = std::fmod(wave_frame_ + dt * wave_.frameRate * speed, loop);
+	if (loop > 0.0f && WaveSpeed() > 0.0f) {
+		const float rate = wave_.frameRate * (classic ? 0.55f : 1.0f);  // measured on the shell
+		wave_frame_ = std::fmod(wave_frame_ + dt * rate * WaveSpeed(), loop);
 	}
 	const float target_frame = wave_.frameStart + wave_frame_;
 	const bool needs_upload = (wave_evaluated_frame_ != target_frame) || wave_vertices_.empty();
@@ -1206,7 +1583,11 @@ void XmbRenderer::DrawWave(float dt) {
 		glBufferSubData(GL_ARRAY_BUFFER, 0, bytes, wave_vertices_.data());
 	}
 	float mvp[16];
-	BuildWaveMvp(mvp, screen_width_);
+	if (classic) {
+		BuildClassicWaveMvp(mvp);
+	} else {
+		BuildWaveMvp(mvp, screen_width_);
+	}
 	glUniformMatrix4fv(wave_mvp_, 1, GL_FALSE, mvp);
 	const float alpha = wave_.alpha * wave_.tint[3] * kWaveBrightness * (0.2f + 0.8f * boot_t_);
 	const float wr = std::max(0.24f, wave_tint_[0]);
@@ -1215,6 +1596,11 @@ void XmbRenderer::DrawWave(float dt) {
 	glUniform4f(wave_color_, wave_.diffuse[0] * wave_.tint[0] * alpha * wr * 1.45f,
 	            wave_.diffuse[1] * wave_.tint[1] * alpha * wg * 1.45f,
 	            wave_.diffuse[2] * wave_.tint[2] * alpha * wb * 1.45f, 1.0f);
+	if (classic) {
+		// The firmware's lines are plain white light, whatever the colour of the theme.
+		const float light = 0.75f * (0.2f + 0.8f * boot_t_);
+		glUniform4f(wave_color_, light, light, light, 1.0f);
+	}
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, wave_texture_);
 	bound_texture_ = wave_texture_;
@@ -1228,7 +1614,10 @@ void XmbRenderer::DrawWave(float dt) {
 	glBindVertexArray(0);
 }
 
-bool XmbRenderer::LoadTexture(const std::string &name, const std::string &relative_path) {
+// Reads one picture and prepares its pixels. Touches no GL state, so it can run on any thread.
+bool XmbRenderer::DecodeTexture(const TextureFile &source, DecodedTexture *decoded) const {
+	const std::string &name = source.name;
+	const std::string &relative_path = source.path;
 	std::vector<uint8_t> file;
 	if (!ReadFile(root_ + "/" + relative_path, &file)) {
 		__android_log_print(ANDROID_LOG_WARN, kTag, "missing texture %s", relative_path.c_str());
@@ -1247,26 +1636,96 @@ bool XmbRenderer::LoadTexture(const std::string &name, const std::string &relati
 	const std::string shadow_suffix = "_shadow";
 	if (name.size() > shadow_suffix.size() &&
 	    name.compare(name.size() - shadow_suffix.size(), shadow_suffix.size(), shadow_suffix) == 0 &&
-	    relative_path.find("system_plugin_fg/") != std::string::npos) {
+	    (relative_path.find("system_plugin_fg/") != std::string::npos ||
+	     relative_path.find("game_plugin/") != std::string::npos ||
+	     relative_path.find("topmenu_icon/") != std::string::npos ||
+	     relative_path.find("sysconf_plugin/") != std::string::npos)) {
 		for (size_t i = 0; i + 3 < rgba.size(); i += 4) {
 			const int lum = std::max({(int)rgba[i], (int)rgba[i + 1], (int)rgba[i + 2]});
 			rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
 			rgba[i + 3] = (uint8_t)std::min(255, (lum * rgba[i + 3] * 2) / 255);
 		}
 	}
+	decoded->width = width;
+	decoded->height = height;
+	// Icons are drawn for the PSP's 272 lines. Enlarge them once here, with clean edges, instead of
+	// leaving it to the GPU's blurry filter. The soft shadows and lights look the same either way.
+	const bool icon = relative_path.find("topmenu_icon/") != std::string::npos ||
+	                  relative_path.find("sysconf_plugin/tex_sysconf_icon") != std::string::npos ||
+	                  relative_path.find("game_plugin/tex_arrow") != std::string::npos ||
+	                  relative_path.find("system_plugin_fg/") != std::string::npos ||  // status and buttons
+	                  relative_path.find("themes/cookies_") != std::string::npos;
+	const bool soft = name.find("_shadow") != std::string::npos || name.find("_focus") != std::string::npos;
+	if (icon && !soft && width <= 80 && height <= 80) {
+		rgba = UpscaleSharpRgba(rgba, width, height, kIconUpscale, 1.6f);
+		width *= kIconUpscale;
+		height *= kIconUpscale;
+	}
+	decoded->pixel_width = width;
+	decoded->pixel_height = height;
+	decoded->rgba = std::move(rgba);
+	return true;
+}
+
+void XmbRenderer::UploadTexture(const std::string &name, const DecodedTexture &decoded) {
 	Texture texture;
-	texture.width = width;
-	texture.height = height;
+	texture.width = decoded.width;
+	texture.height = decoded.height;
 	glGenTextures(1, &texture.id);
 	glBindTexture(GL_TEXTURE_2D, texture.id);
 	bound_texture_ = texture.id;
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, decoded.pixel_width, decoded.pixel_height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+	             decoded.rgba.data());
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	textures_[name] = texture;
+}
+
+bool XmbRenderer::LoadTexture(const std::string &name, const std::string &relative_path) {
+	DecodedTexture decoded;
+	if (!DecodeTexture({name, relative_path}, &decoded)) return false;
+	UploadTexture(name, decoded);
 	return true;
+}
+
+// Loads many pictures: other cores read and decode them while this thread, which owns the GL
+// context, uploads each one as soon as it is ready.
+void XmbRenderer::LoadTextures(const std::vector<TextureFile> &files) {
+	if (files.empty()) return;
+	struct Slot {
+		DecodedTexture decoded;
+		bool ready = false;
+		bool valid = false;
+	};
+	std::vector<Slot> slots(files.size());
+	std::atomic<size_t> next{0};
+	std::mutex mutex;
+	std::condition_variable changed;
+	auto work = [&] {
+		for (size_t i = next.fetch_add(1); i < files.size(); i = next.fetch_add(1)) {
+			const bool valid = DecodeTexture(files[i], &slots[i].decoded);
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				slots[i].valid = valid;
+				slots[i].ready = true;
+			}
+			changed.notify_one();
+		}
+	};
+	const unsigned count = std::clamp(std::thread::hardware_concurrency(), 2u, 5u) - 1u;
+	std::vector<std::thread> workers;
+	for (unsigned i = 0; i < count; ++i) workers.emplace_back(work);
+	for (size_t i = 0; i < files.size(); ++i) {
+		{
+			std::unique_lock<std::mutex> lock(mutex);
+			changed.wait(lock, [&] { return slots[i].ready; });
+		}
+		if (slots[i].valid) UploadTexture(files[i].name, slots[i].decoded);
+		slots[i].decoded = {};
+	}
+	for (std::thread &worker : workers) worker.join();
 }
 
 void XmbRenderer::BindTexture(GLuint id) {
@@ -1377,6 +1836,77 @@ const XmbRenderer::Texture *XmbRenderer::TextureForPath(const std::string &path)
 	return inserted.first->second.id != 0 ? &inserted.first->second : nullptr;
 }
 
+// A letter and its soft shadow share one texture (letter on the left, shadow on the right), so a
+// shadowed line of text binds no more textures than a plain one.
+XmbRenderer::Texture XmbRenderer::UploadGlyph(int width, int height, const uint8_t *alpha, int alpha_scale) {
+	const int cell_w = width + kGlyphPadding * 2;
+	const int cell_h = height + kGlyphPadding * 2;
+	std::vector<float> letter((size_t)cell_w * cell_h, 0.0f);
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			letter[(size_t)(y + kGlyphPadding) * cell_w + x + kGlyphPadding] =
+				(float)std::min(255, alpha[y * width + x] * alpha_scale);
+		}
+	}
+	std::vector<float> shade = letter;
+	static constexpr float kKernel[5] = {0.10f, 0.22f, 0.36f, 0.22f, 0.10f};
+	std::vector<float> pass(shade.size());
+	for (int round = 0; round < 2; ++round) {
+		for (int direction = 0; direction < 2; ++direction) {
+			for (int y = 0; y < cell_h; ++y) {
+				for (int x = 0; x < cell_w; ++x) {
+					float sum = 0.0f;
+					for (int k = -2; k <= 2; ++k) {
+						const int sx = direction == 0 ? x + k : x;
+						const int sy = direction == 0 ? y : y + k;
+						if (sx >= 0 && sy >= 0 && sx < cell_w && sy < cell_h) {
+							sum += shade[(size_t)sy * cell_w + sx] * kKernel[k + 2];
+						}
+					}
+					pass[(size_t)y * cell_w + x] = sum;
+				}
+			}
+			shade.swap(pass);
+		}
+	}
+	// The font's letters are about 20 pixels high; make them as sharp as the screen allows.
+	const int factor = surface_height_ > 0 ? std::clamp((int)(surface_height_ / kScreenHeight * 0.8f + 0.5f), 1, 4) : 4;
+	std::vector<Float4> cell(letter.size());
+	for (size_t i = 0; i < cell.size(); ++i) cell[i] = Float4{letter[i], shade[i], 0.0f, 0.0f};
+	const std::vector<Float4> large =
+		UpscaleSharp(cell, cell_w, cell_h, factor, Float4{factor > 1 ? 2.2f : 1.0f, 1.0f, 1.0f, 1.0f});
+	const int half_w = cell_w * factor;
+	const int out_h = cell_h * factor;
+	std::vector<uint8_t> pixels((size_t)half_w * 2 * out_h);
+	for (int y = 0; y < out_h; ++y) {
+		for (int x = 0; x < half_w; ++x) {
+			const size_t from = (size_t)y * half_w + x;
+			const size_t to = (size_t)y * half_w * 2 + x;
+			pixels[to] = (uint8_t)std::clamp(large[from][0] + 0.5f, 0.0f, 255.0f);
+			pixels[to + half_w] = (uint8_t)std::clamp(large[from][1] * 1.5f, 0.0f, 255.0f);
+		}
+	}
+	Texture texture;
+	texture.width = width;
+	texture.height = height;
+	glGenTextures(1, &texture.id);
+	glBindTexture(GL_TEXTURE_2D, texture.id);
+	bound_texture_ = texture.id;
+	// One byte per pixel, read by the shader as white with that alpha.
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, half_w * 2, out_h, 0, GL_RED, GL_UNSIGNED_BYTE, pixels.data());
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_ONE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_ONE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_ONE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	return texture;
+}
+
 const XmbRenderer::Texture *XmbRenderer::GlyphTexture(uint32_t codepoint) {
 	auto found = glyph_textures_.find(codepoint);
 	if (found != glyph_textures_.end()) {
@@ -1386,56 +1916,8 @@ const XmbRenderer::Texture *XmbRenderer::GlyphTexture(uint32_t codepoint) {
 	if (!glyph || glyph->width <= 0 || glyph->height <= 0 || glyph->pixels.empty()) {
 		return nullptr;
 	}
-	std::vector<uint8_t> rgba((size_t)glyph->width * glyph->height * 4);
-	for (size_t i = 0; i < glyph->pixels.size(); ++i) {
-		rgba[i * 4 + 0] = 255;
-		rgba[i * 4 + 1] = 255;
-		rgba[i * 4 + 2] = 255;
-		rgba[i * 4 + 3] = (uint8_t)(glyph->pixels[i] * 17);
-	}
-	Texture texture;
-	texture.width = glyph->width;
-	texture.height = glyph->height;
-	glGenTextures(1, &texture.id);
-	glBindTexture(GL_TEXTURE_2D, texture.id);
-	bound_texture_ = texture.id;
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture.width, texture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	const Texture texture = UploadGlyph(glyph->width, glyph->height, glyph->pixels.data(), 17);
 	const auto inserted = glyph_textures_.emplace(codepoint, texture);
-	return &inserted.first->second;
-}
-
-const XmbRenderer::Texture *XmbRenderer::ShadowGlyphTexture(uint32_t codepoint) {
-	auto found = shadow_glyph_textures_.find(codepoint);
-	if (found != shadow_glyph_textures_.end()) {
-		return &found->second;
-	}
-	const FontGlyph *glyph = font_.Glyph(codepoint, true);
-	if (!glyph || glyph->width <= 0 || glyph->height <= 0 || glyph->pixels.empty()) {
-		return nullptr;
-	}
-	std::vector<uint8_t> rgba((size_t)glyph->width * glyph->height * 4);
-	for (size_t i = 0; i < glyph->pixels.size(); ++i) {
-		rgba[i * 4 + 0] = 255;
-		rgba[i * 4 + 1] = 255;
-		rgba[i * 4 + 2] = 255;
-		rgba[i * 4 + 3] = (uint8_t)(glyph->pixels[i] * 17);
-	}
-	Texture texture;
-	texture.width = glyph->width;
-	texture.height = glyph->height;
-	glGenTextures(1, &texture.id);
-	glBindTexture(GL_TEXTURE_2D, texture.id);
-	bound_texture_ = texture.id;
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture.width, texture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	const auto inserted = shadow_glyph_textures_.emplace(codepoint, texture);
 	return &inserted.first->second;
 }
 
@@ -1458,24 +1940,7 @@ bool XmbRenderer::EnsureFallbackGlyph(uint32_t codepoint, FallbackGlyph *out_met
 	*out_tex = nullptr;
 
 	if (metrics.width > 0 && metrics.height > 0 && alpha.size() == (size_t)metrics.width * metrics.height) {
-		std::vector<uint8_t> rgba(alpha.size() * 4);
-		for (size_t i = 0; i < alpha.size(); ++i) {
-			rgba[i * 4 + 0] = 255;
-			rgba[i * 4 + 1] = 255;
-			rgba[i * 4 + 2] = 255;
-			rgba[i * 4 + 3] = alpha[i];
-		}
-		Texture texture;
-		texture.width = metrics.width;
-		texture.height = metrics.height;
-		glGenTextures(1, &texture.id);
-		glBindTexture(GL_TEXTURE_2D, texture.id);
-		bound_texture_ = texture.id;
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture.width, texture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		const Texture texture = UploadGlyph(metrics.width, metrics.height, alpha.data(), 1);
 		const auto inserted = glyph_textures_.emplace(codepoint, texture);
 		*out_tex = &inserted.first->second;
 	}
@@ -1521,7 +1986,7 @@ float XmbRenderer::DrawText(const std::string &text, float x, float baseline, fl
 	}
 	const float start = x;
 	size_t position = 0;
-	const float shadow_color[4] = {0.0f, 0.0f, 0.0f, color[3] * 0.62f};
+	const float shadow_color[4] = {0.0f, 0.0f, 0.0f, color[3] * 0.80f};
 	while (true) {
 		const uint32_t codepoint = NextCodepoint(text, position);
 		if (codepoint == 0) {
@@ -1550,15 +2015,15 @@ float XmbRenderer::DrawText(const std::string &text, float x, float baseline, fl
 			g_adv = fb.advance_h;
 		}
 		if (texture && g_w > 0 && g_h > 0) {
-			const float glyph_x = x + g_left * scale;
-			const float glyph_y = baseline - g_top * scale;
-			const float width = g_w * scale;
-			const float height = g_h * scale;
+			const float glyph_x = x + (g_left - kGlyphPadding) * scale;
+			const float glyph_y = baseline - (g_top + kGlyphPadding) * scale;
+			const float width = (g_w + kGlyphPadding * 2) * scale;
+			const float height = (g_h + kGlyphPadding * 2) * scale;
 			BindTexture(texture->id);
 			if (shadow) {
-				DrawQuad(glyph_x + 1.0f, glyph_y + 1.0f, width, height, shadow_color);
+				DrawQuadUv(glyph_x + 1.7f, glyph_y + 2.0f, width, height, shadow_color, 0.5f, 0.0f, 1.0f, 1.0f);
 			}
-			DrawQuad(glyph_x, glyph_y, width, height, color);
+			DrawQuadUv(glyph_x, glyph_y, width, height, color, 0.0f, 0.0f, 0.5f, 1.0f);
 		}
 		x += g_adv / 64.0f * scale;
 	}
@@ -1629,6 +2094,8 @@ void XmbRenderer::UpdateThemeColor() {
 	}
 	if (settings_.theme_style == 2 && settings_.color_index == 0 && settings_.bg_mode == 0) {
 		wave_tint_ = {0.76f, 0.62f, 0.46f};
+		panel_color_ = {0.42f, 0.27f, 0.16f};
+		wave_style_ = WaveStyle::None;  // the firmware's picture theme has no wave
 		return;
 	}
 
@@ -1640,11 +2107,29 @@ void XmbRenderer::UpdateThemeColor() {
 	} else if (settings_.color_index >= 13 && settings_.color_index <= 34) {
 		std::snprintf(rel_path, sizeof(rel_path), "images/themes/ext_%02d.png", settings_.color_index - 13);
 	} else {
-		const bool use_classic_bg = (settings_.bg_mode == 1);
-		const int month_index = EffectiveColorIndex();
-		std::snprintf(rel_path, sizeof(rel_path), "images/themes/%s_%02d.png",
-		              use_classic_bg ? "classic" : "orig", month_index);
+		// Original and Classic share the month's gradient; they differ only in the wave.
+		std::snprintf(rel_path, sizeof(rel_path), "images/themes/orig_%02d.png", EffectiveColorIndex());
 	}
+
+	const bool classic_preset = settings_.theme_style == 1 && settings_.color_index == 0 && settings_.bg_mode == 0;
+	wave_style_ = (settings_.bg_mode == 1 || classic_preset) ? WaveStyle::Lines : WaveStyle::Fill;
+	FillWaveLight light = kFillWaveMonths[EffectiveColorIndex()];
+	int image_index = 0;
+	if (std::sscanf(rel_path, "images/themes/ext_%d", &image_index) == 1) {
+		light = kFillWaveColors[std::clamp(image_index, 0, 21)];
+	} else if (std::sscanf(rel_path, "images/themes/orig_%d", &image_index) == 1 ||
+	           std::sscanf(rel_path, "images/themes/classic_%d", &image_index) == 1) {
+		light = kFillWaveMonths[std::clamp(image_index, 0, 11)];
+	}
+	wave_light_ = {(float)light.r, (float)light.g, (float)light.b};
+	wave_crest_only_ = light.crest_only;
+	const unsigned char *panel = kPanelMonths[EffectiveColorIndex()];
+	if (std::strstr(rel_path, "/ext_") != nullptr) {
+		panel = kPanelColors[std::clamp(image_index, 0, 21)];
+	} else {
+		panel = kPanelMonths[std::clamp(image_index, 0, 11)];
+	}
+	panel_color_ = {panel[0] / 255.0f, panel[1] / 255.0f, panel[2] / 255.0f};
 
 	std::vector<uint8_t> png_file;
 	std::vector<uint8_t> rgba;
@@ -1857,9 +2342,7 @@ void XmbRenderer::DrawSavedDataPage() {
 	const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	auto arrow = textures_.find("arrow_l");
 	if (arrow != textures_.end()) {
-		const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.48f};
-		DrawTexture(arrow->second, 10.0f, 137.0f, 1.0f, shadow_color);
-		DrawTexture(arrow->second, 9.0f, 136.0f, 1.0f, white);
+		DrawIcon(arrow->second, 8.0f, 136.0f, 1.0f, 1.0f, 0.0f);
 	}
 	auto cat_icon = textures_.find("item_savedata");
 
@@ -1885,14 +2368,14 @@ void XmbRenderer::DrawSavedDataPage() {
 	if (font_loaded_) {
 		DrawText(selected_save.game_title, 174.0f, 70.0f, 0.80f, white, true);
 		DrawText(selected_save.slot_name, 174.0f, 96.0f, 0.68f, dim_white, true);
-		DrawText(selected_save.date_time, 174.0f, 118.0f, 0.62f, dim_white, true);
+		DrawText(FormatDate(selected_save.date_time), 174.0f, 118.0f, 0.62f, dim_white, true);
 		DrawText(selected_save.size_str, 174.0f, 138.0f, 0.62f, dim_white, true);
 	}
 
 	if (!selected_save.preview_path.empty()) {
 		if (const Texture *t = TextureForPath(selected_save.preview_path)) {
 			if (t->width > 0 && t->height > 0) {
-				const float box_cx = 320.0f;
+				const float box_cx = std::min(320.0f, screen_width_ - 84.0f);
 				const float box_cy = 190.0f;
 				const float thumb_w = 144.0f;
 				const float thumb_h = 81.0f;
@@ -1931,8 +2414,6 @@ void XmbRenderer::DrawSavedDataPage() {
 				DrawTexture(*icon, 92.0f, y, scale, white);
 			}
 		} else {
-			const float alpha = std::max(0.18f, 0.68f - (dist - 1.0f) * 0.22f);
-			const float icon_color[4] = {1.0f, 1.0f, 1.0f, alpha};
 			const Texture *icon = nullptr;
 			if (!saves_[i].preview_path.empty()) {
 				icon = TextureForPath(saves_[i].preview_path);
@@ -1942,7 +2423,7 @@ void XmbRenderer::DrawSavedDataPage() {
 			}
 			if (icon && icon->width > 0 && icon->height > 0) {
 				const float scale = std::min(81.0f / (float)icon->width, 45.0f / (float)icon->height);
-				DrawTexture(*icon, 92.5f, y, scale, icon_color);
+				DrawTexture(*icon, 92.5f, y, scale, white);
 			}
 		}
 	}
@@ -1953,9 +2434,7 @@ void XmbRenderer::DrawEmptyMediaPage() {
 	const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	auto arrow = textures_.find("arrow_l");
 	if (arrow != textures_.end()) {
-		const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.48f};
-		DrawTexture(arrow->second, 11.0f, 137.0f, 1.0f, shadow_color);
-		DrawTexture(arrow->second, 10.0f, 136.0f, 1.0f, white);
+		DrawIcon(arrow->second, 8.0f, 136.0f, 1.0f, 1.0f, 0.0f);
 	}
 	const char *cat_tex = "item_memstick";
 	const char *msg_key = "msg_no_images";
@@ -2055,14 +2534,14 @@ int XmbRenderer::SettingsCurrentValue() const {
 		if (settings_sub_index_ == 1) return settings_.bgm_enabled ? 0 : 1;
 		return settings_.avls_enabled ? 0 : 1;
 	case SettingsKind::Video:
-		return settings_sub_index_ == 0 ? settings_.aspect_mode : (seq_play_enabled_ ? 0 : 1);
+		return settings_sub_index_ == 0 ? settings_.aspect_mode : (settings_.sequential_playback ? 0 : 1);
 	case SettingsKind::Photo:
 		return settings_sub_index_ == 0 ? settings_.slideshow_speed : settings_.slideshow_effect;
 	case SettingsKind::DateTime:
 		if (settings_sub_index_ == 0) return settings_.date_format;
 		return settings_.time_24h ? 0 : 1;
 	case SettingsKind::PowerSave:
-		return settings_sub_index_ == 0 ? settings_.keep_screen_mode : (wlan_power_save_ ? 0 : 1);
+		return settings_sub_index_ == 0 ? settings_.keep_screen_mode : (settings_.wlan_power_save ? 0 : 1);
 	case SettingsKind::Security:
 		return settings_.parental_level;
 	case SettingsKind::Network:
@@ -2100,7 +2579,7 @@ void XmbRenderer::ApplySettingsPickerChoice(int v) {
 		break;
 	case SettingsKind::Video:
 		if (settings_sub_index_ == 0) settings_.aspect_mode = v;
-		else seq_play_enabled_ = (v == 0);
+		else settings_.sequential_playback = (v == 0);
 		break;
 	case SettingsKind::Photo:
 		if (settings_sub_index_ == 0) settings_.slideshow_speed = v;
@@ -2112,7 +2591,7 @@ void XmbRenderer::ApplySettingsPickerChoice(int v) {
 		break;
 	case SettingsKind::PowerSave:
 		if (settings_sub_index_ == 0) settings_.keep_screen_mode = v;
-		else wlan_power_save_ = (v == 0);
+		else settings_.wlan_power_save = (v == 0);
 		break;
 	case SettingsKind::Security:
 		settings_.parental_level = v;
@@ -2134,31 +2613,10 @@ void XmbRenderer::ApplySettingsPickerChoice(int v) {
 
 void XmbRenderer::DrawSettingsSubPage() {
 	if (!settings_sub_active_) return;
-	const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+	const float page_alpha = SubPageProgress();
 	auto arrow = textures_.find("arrow_l");
 	if (arrow != textures_.end()) {
-		const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.48f};
-		DrawTexture(arrow->second, 11.0f, 137.0f, 1.0f, shadow_color);
-		DrawTexture(arrow->second, 10.0f, 136.0f, 1.0f, white);
-	}
-
-	const char *cat_tex_name = "item_theme_settings";
-	if (settings_kind_ == SettingsKind::Video) cat_tex_name = "item_video_settings";
-	else if (settings_kind_ == SettingsKind::Photo) cat_tex_name = "item_photo_settings";
-	else if (settings_kind_ == SettingsKind::System) cat_tex_name = "item_system_settings";
-	else if (settings_kind_ == SettingsKind::DateTime) cat_tex_name = "item_date_settings";
-	else if (settings_kind_ == SettingsKind::PowerSave) cat_tex_name = "item_power_settings";
-	else if (settings_kind_ == SettingsKind::Sound) cat_tex_name = "item_sound_settings";
-	else if (settings_kind_ == SettingsKind::Security) cat_tex_name = "item_security_settings";
-	else if (settings_kind_ == SettingsKind::Network) cat_tex_name = "item_network_settings";
-	else if (settings_kind_ == SettingsKind::Rss) cat_tex_name = "item_rss_settings";
-	else if (settings_kind_ == SettingsKind::Display) cat_tex_name = "item_display_settings";
-	else if (settings_kind_ == SettingsKind::Bluetooth) cat_tex_name = "item_bluetooth_settings";
-	auto cat_tex = textures_.find(cat_tex_name);
-	if (cat_tex != textures_.end() && cat_tex->second.width > 0 && cat_tex->second.height > 0) {
-		const float cat_color[4] = {1.0f, 1.0f, 1.0f, 0.48f};
-		const float scale = std::min(1.0f, std::min(28.0f / (float)cat_tex->second.width, 28.0f / (float)cat_tex->second.height));
-		DrawTexture(cat_tex->second, 38.0f, 136.0f, scale, cat_color);
+		DrawIcon(arrow->second, 97.0f, 136.0f, 1.0f, page_alpha, 0.0f);
 	}
 
 	struct SettingRow {
@@ -2242,7 +2700,7 @@ void XmbRenderer::DrawSettingsSubPage() {
 	} else if (settings_kind_ == SettingsKind::Video) {
 		rows = {
 			{ TextOr("xmb_setting_aspect", "Aspect Ratio"), aspect_label(settings_.aspect_mode) },
-			{ TextOr("xmb_setting_seq_play", "Sequential Playback"), seq_play_enabled_ ? opt_on : opt_off },
+			{ TextOr("xmb_setting_seq_play", "Sequential Playback"), settings_.sequential_playback ? opt_on : opt_off },
 		};
 	} else if (settings_kind_ == SettingsKind::Photo) {
 		std::string spd = TextOr("xmb_opt_normal", "Normal");
@@ -2268,7 +2726,7 @@ void XmbRenderer::DrawSettingsSubPage() {
 		else if (settings_.keep_screen_mode == 2) bl = TextOr("xmb_opt_5min", "5 Minutes");
 		rows = {
 			{ TextOr("xmb_setting_backlight", "Backlight Auto-Off"), bl },
-			{ TextOr("xmb_setting_wlan_ps", "WLAN Power Save"), wlan_power_save_ ? opt_on : opt_off },
+			{ TextOr("xmb_setting_wlan_ps", "WLAN Power Save"), settings_.wlan_power_save ? opt_on : opt_off },
 		};
 	} else if (settings_kind_ == SettingsKind::Security) {
 		const std::string pval = settings_.parental_level == 0
@@ -2308,29 +2766,50 @@ void XmbRenderer::DrawSettingsSubPage() {
 	}
 
 	if (font_loaded_) {
-		const float picker_x = screen_width_ - 138.0f;
-		const float row_w = settings_picker_open_ ? std::max(140.0f, picker_x - 77.0f) : std::max(220.0f, screen_width_ - 112.0f);
-		const float val_right = settings_picker_open_ ? (picker_x - 14.0f) : (screen_width_ - 52.0f);
+		auto bullet = textures_.find("setting_icon");
+		const float right = screen_width_ - 7.0f;
 		for (int i = 0; i < (int)rows.size(); ++i) {
-			const float y = kSelectedItemY + ((float)i - settings_sub_scroll_) * 48.0f;
-			if (y < 24.0f || y > kScreenHeight - 24.0f) continue;
-			const float focus = 1.0f - std::min(1.0f, std::fabs((float)i - settings_sub_scroll_));
-			const float alpha = settings_picker_open_ && i != settings_sub_index_ ? 0.35f : (0.55f + 0.45f * focus);
-			const float col[4] = {1.0f, 1.0f, 1.0f, alpha};
-			if (focus > 0.6f) {
-				const float glow_bg[4] = {1.0f, 1.0f, 1.0f, 0.16f * focus};
-				DrawSolidQuad(70.0f, y - 16.0f, row_w, 26.0f, glow_bg);
+			const float place = (float)i - settings_sub_scroll_;
+			// The selected row has more room around it than the others.
+			const float y = kSelectedItemY + std::copysign(std::min(std::fabs(place), 1.0f) * 55.0f +
+			                                               std::max(std::fabs(place) - 1.0f, 0.0f) * 45.0f, place);
+			if (y < 20.0f || y > kScreenHeight + 14.0f) continue;
+			const float focus = 1.0f - std::min(1.0f, std::fabs(place));
+			const bool selected = i == settings_sub_index_;
+			if (bullet != textures_.end()) {
+				DrawIcon(bullet->second, 130.0f, y, 1.0f, page_alpha * (settings_picker_open_ && !selected ? 0.45f : 1.0f),
+				         selected && !settings_picker_open_ ? focus : 0.0f);
 			}
-			DrawText(rows[i].label, 78.0f, y + 3.0f, 0.74f, col, true);
-			if (!rows[i].value.empty()) {
-				const float val_col[4] = {1.0f, 1.0f, 1.0f, alpha * 0.85f};
-				const float vw = MeasureText(rows[i].value, 0.64f);
-				float val_x = val_right - vw;
-				if (!settings_picker_open_) {
-					const float label_end = 78.0f + MeasureText(rows[i].label, 0.74f) + 12.0f;
-					val_x = std::max(val_x, label_end);
-				}
-				DrawText(rows[i].value, val_x, y + 3.0f, 0.64f, val_col, true);
+			// While the choices are open only the setting being changed keeps its name.
+			if (settings_picker_open_ && !selected) continue;
+			const float alpha = page_alpha * (0.42f + 0.58f * focus);
+			const float col[4] = {1.0f, 1.0f, 1.0f, alpha};
+			// Narrow screens and long translations: shrink the line a little, then move the value
+			// below it rather than let the two run into each other or off the screen.
+			const float room = right - 152.0f;
+			const bool show_value = !settings_picker_open_ && !rows[i].value.empty();
+			const float label_width = MeasureText(rows[i].label, 0.81f);
+			const float value_width = show_value ? MeasureText(rows[i].value, 0.62f) : 0.0f;
+			const float line_width = label_width + (show_value ? value_width + 10.0f : 0.0f);
+			const bool two_lines = show_value && line_width * 0.80f > room;
+			float fit = std::min(1.0f, room / std::max(1.0f, two_lines ? label_width : line_width));
+			if (settings_picker_open_) {
+				fit = std::min(1.0f, std::max(0.7f, (screen_width_ - 144.0f - 152.0f) / std::max(1.0f, label_width)));
+			}
+			DrawText(rows[i].label, 152.0f, y + 5.0f, 0.81f * fit, col, true);
+			if (settings_picker_open_) continue;
+			if (focus > 0.01f) {
+				const float line[4] = {1.0f, 1.0f, 1.0f, page_alpha * focus};
+				DrawSolidQuad(152.0f, y + 10.0f, room, 1.0f, line);
+			}
+			if (two_lines) {
+				const float value_fit = std::min(1.0f, room / std::max(1.0f, value_width));
+				DrawText(rows[i].value, 152.0f, y + 22.0f, 0.62f * value_fit, col, true);
+			} else if (show_value) {
+				const float width = value_width * fit;
+				const float x = std::max(152.0f + label_width * fit + 10.0f * fit,
+				                         std::min(screen_width_ - 100.0f, right - width));
+				DrawText(rows[i].value, x, y + 6.0f, 0.62f * fit, col, true);
 			}
 		}
 	}
@@ -2379,18 +2858,14 @@ void XmbRenderer::DrawSettingsSubPage() {
 		if (!choices.empty()) {
 			const float panel_w = 138.0f;
 			const float panel_x = screen_width_ - panel_w;
-			const float bg_color[4] = {0.08f, 0.08f, 0.10f, 0.94f};
-			DrawSolidQuad(panel_x, 0.0f, panel_w, kScreenHeight, bg_color);
-			const float border_color[4] = {1.0f, 1.0f, 1.0f, 0.35f};
-			DrawSolidQuad(panel_x, 0.0f, 1.5f, kScreenHeight, border_color);
+			DrawPanel(panel_x, panel_w);
 
 			for (int i = 0; i < (int)choices.size(); ++i) {
 				const float y = kSelectedItemY + (float)(i - settings_picker_index_) * 26.0f;
 				if (y < 24.0f || y > kScreenHeight - 20.0f) continue;
 				const bool sel = (i == settings_picker_index_);
 				if (sel) {
-					const float focus_col[4] = {1.0f, 1.0f, 1.0f, 0.22f};
-					DrawSolidQuad(panel_x + 1.5f, y - 16.0f, panel_w - 1.5f, 22.0f, focus_col);
+					DrawPanelFocus(panel_x, y - 14.0f, panel_w, 18.0f);
 				}
 				float text_x = panel_x + 12.0f;
 				float text_scale = 0.65f;
@@ -2403,7 +2878,7 @@ void XmbRenderer::DrawSettingsSubPage() {
 					text_x = panel_x + 28.0f;
 					text_scale = 0.58f;
 				}
-				const float tcol[4] = {1.0f, 1.0f, 1.0f, sel ? 1.0f : 0.62f};
+				const float tcol[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 				DrawText(choices[i], text_x, y, text_scale, tcol, true);
 			}
 		}
@@ -2482,11 +2957,7 @@ void XmbRenderer::DrawOptionsMenu() {
 	}
 	const float panel_w = 130.0f;
 	const float panel_x = screen_width_ - panel_w;
-	const float bg_color[4] = {0.08f, 0.08f, 0.10f, 0.94f};
-	DrawSolidQuad(panel_x, 0.0f, panel_w, kScreenHeight, bg_color);
-
-	const float border_color[4] = {1.0f, 1.0f, 1.0f, 0.35f};
-	DrawSolidQuad(panel_x, 0.0f, 1.5f, kScreenHeight, border_color);
+	DrawPanel(panel_x, panel_w);
 
 	if (font_loaded_) {
 		const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -2497,13 +2968,9 @@ void XmbRenderer::DrawOptionsMenu() {
 			const float item_y = first_y + i * 30.0f;
 			const std::string label = TextOr(kKeys[i], kLabels[i]);
 			if (options_selected_ == i) {
-				const float focus_color[4] = {1.0f, 1.0f, 1.0f, 0.18f};
-				DrawSolidQuad(panel_x + 1.5f, item_y - 17.0f, panel_w - 1.5f, 24.0f, focus_color);
-				DrawText(label, panel_x + 16.0f, item_y, 0.70f, white, true);
-			} else {
-				const float unsel_color[4] = {1.0f, 1.0f, 1.0f, 0.60f};
-				DrawText(label, panel_x + 16.0f, item_y, 0.70f, unsel_color, true);
+				DrawPanelFocus(panel_x, item_y - 14.0f, panel_w, 19.0f);
 			}
+			DrawText(label, panel_x + 16.0f, item_y, 0.70f, white, true);
 		}
 	}
 }
@@ -2562,7 +3029,7 @@ void XmbRenderer::DrawInfoDialog() {
 			draw_row(box_y + 117.0f, TextOr("xmb_info_sysver", "Required Version"), g.system_version);
 			draw_row(box_y + 138.0f, TextOr("xmb_info_discid", "Disc ID"), g.serial);
 			draw_row(box_y + 159.0f, TextOr("xmb_info_region", "Region"), g.region);
-			draw_row(box_y + 180.0f, TextOr("msgshare_info_date", "Updated"), g.date_str);
+			draw_row(box_y + 180.0f, TextOr("msgshare_info_date", "Updated"), FormatDate(g.date_str));
 		}
 
 		DrawDialogHints(box_x, box_y, box_w, box_h, false);
@@ -2791,8 +3258,6 @@ void XmbRenderer::KeyPressed(Key key) {
 					pending_sound = 1;
 					restore_confirm_active_ = false;
 					settings_ = XmbSettings{};
-					seq_play_enabled_ = true;
-					wlan_power_save_ = true;
 					theme_dirty_ = true;
 					new_settings = settings_;
 					do_settings_changed = true;
@@ -3433,6 +3898,9 @@ dispatch_callbacks:
 }
 
 void XmbRenderer::DrawCategoryRow() {
+	if (settings_.theme_style == 2 && !picture_icons_loaded_) {
+		LoadPictureThemeIcons();
+	}
 	float intro_alpha = 1.0f;
 	float intro_slide_x = 0.0f;
 	float intro_scale = 1.0f;
@@ -3452,15 +3920,16 @@ void XmbRenderer::DrawCategoryRow() {
 		return;
 	}
 
+	const float sub = SubPageProgress();
+	intro_slide_x += sub_shift_ * sub;
+
 	const char *order[] = {"settings", "extras", "photo", "music", "video", "game", "network", "psn"};
 	const char *cookie_order[] = {
 		"cookies_cat_0", "cookies_cat_1", "cookies_cat_2", "cookies_cat_3",
 		"cookies_cat_4", "cookies_cat_5", "cookies_cat_6", "cookies_cat_7",
 	};
 	const bool same = category_ == category_from_ || category_t_ >= 1.0f;
-	const float shift_from = kCategoryX[category_from_] - kCategoryAnchorX;
-	const float shift_to = kCategoryX[category_] - kCategoryAnchorX;
-	const float shift = Lerp(shift_from, shift_to, category_t_);
+	const float row = Lerp((float)category_from_, (float)category_, category_t_);
 	for (int index = 0; index < 8; ++index) {
 		auto texture = textures_.end();
 		if (settings_.theme_style == 2) {
@@ -3472,39 +3941,32 @@ void XmbRenderer::DrawCategoryRow() {
 		if (texture == textures_.end()) {
 			continue;
 		}
-		const float x = kCategoryAnchorX + (kCategoryX[index] - kCategoryAnchorX) - shift + intro_slide_x;
-		float icon_scale = 0.8f;
-		float icon_alpha = 0.55f;
-		if (same) {
-			if (index == category_) {
-				icon_scale = 1.0f;
-				icon_alpha = 1.0f;
-			}
-		} else if (index == category_from_) {
-			icon_scale = Lerp(1.0f, 0.8f, category_t_);
-			icon_alpha = Lerp(1.0f, 0.55f, category_t_);
-		} else if (index == category_) {
-			icon_scale = Lerp(0.8f, 1.0f, category_t_);
-			icon_alpha = Lerp(0.55f, 1.0f, category_t_);
+		const float place = (float)index - row;
+		const float distance = std::min(std::fabs(place), 1.0f) * kCategoryStep +
+		                       std::max(std::fabs(place) - 1.0f, 0.0f) * kCategoryFarStep;
+		const float x = kCategoryAnchorX + std::copysign(distance, place) + intro_slide_x;
+		float selected = 0.0f;
+		if (index == category_) {
+			selected = same ? 1.0f : category_t_;
+		} else if (!same && index == category_from_) {
+			selected = 1.0f - category_t_;
 		}
-		icon_scale *= intro_scale;
-		icon_alpha *= intro_alpha;
-		const float icon_color[4] = {1.0f, 1.0f, 1.0f, icon_alpha};
-		auto glow = textures_.find("focus_glow");
-		if (glow != textures_.end() && index == category_ && icon_scale >= 0.99f) {
-			const float glow_color[4] = {1.0f, 1.0f, 1.0f, 0.62f * intro_alpha};
-			DrawTexture(glow->second, x, kCategoryY, 1.0f, glow_color);
+		const float icon_scale = Lerp(0.8f, 1.0f, selected) * intro_scale;
+		// Inside a page only the category it belongs to stays, moved to the left.
+		const float stay = Lerp(1.0f - sub, 1.0f, selected);
+		const float icon_alpha = Lerp(kCategorySideAlpha, 1.0f, selected) * intro_alpha * stay;
+		if (icon_alpha <= 0.005f) {
+			continue;
 		}
-		const float fit = (texture->second.height > 44) ? (34.0f / (float)texture->second.height) : 1.0f;
-		DrawTexture(texture->second, x, kCategoryY, icon_scale * fit, icon_color);
+		DrawIcon(texture->second, x, Lerp(kCategorySideY, kCategoryY, selected), icon_scale, icon_alpha, 0.0f);
 		if (!font_loaded_) {
 			continue;
 		}
-		const float label_scale = 0.63f;
+		const float label_scale = index == 7 ? 0.58f : 0.63f;
 		const std::string label = TextOr(kCategoryKeys[index], kCategoryFallbacks[index]);
 		if (same && index == category_) {
 			const float width = MeasureText(label, label_scale);
-			const float label_color[4] = {1.0f, 1.0f, 1.0f, intro_alpha};
+			const float label_color[4] = {1.0f, 1.0f, 1.0f, intro_alpha * (sub_shift_ < -80.0f ? 1.0f - sub : 1.0f)};
 			DrawText(label, x - width * 0.5f, 103.0f, label_scale, label_color, true);
 		} else if (!same && index == category_from_) {
 			const float width = MeasureText(label, label_scale);
@@ -3723,13 +4185,17 @@ void XmbRenderer::UploadPendingIconVideoFrame() {
 	icon_video_active_game_ = game_index;
 }
 
+// The part of the main menu that stays on screen inside a page.
+void XmbRenderer::DrawMenuBehind() {
+	DrawItems();
+	DrawCategoryRow();
+}
+
 void XmbRenderer::DrawMemoryStickPage() {
 	const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	auto arrow = textures_.find("arrow_l");
 	if (arrow != textures_.end()) {
-		const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.48f};
-		DrawTexture(arrow->second, 10.0f, 137.0f, 1.0f, shadow_color);
-		DrawTexture(arrow->second, 9.0f, 136.0f, 1.0f, white);
+		DrawIcon(arrow->second, 8.0f, 136.0f, 1.0f, 1.0f, 0.0f);
 	}
 
 	if (games_.empty()) {
@@ -3830,24 +4296,33 @@ void XmbRenderer::DrawMemoryStickPage() {
 			if (!selected_game.pic0_path.empty()) {
 				if (const Texture *t = TextureForPath(selected_game.pic0_path)) {
 					pic0_texture_ = t->id;
+					pic0_alpha_ = 0.0f;
 				}
 			}
 		}
 	}
 	if (pic0_texture_ != 0) {
 		BindTexture(pic0_texture_);
-		const float pic0_w = std::min(305.0f, screen_width_ - 172.0f);
-		const float pic0_h = pic0_w * (172.0f / 305.0f);
-		DrawQuad(165.0f, 134.0f - pic0_h * 0.5f, pic0_w, pic0_h, white);
+		// The PSP stretches every PIC0 over the same 310x180 frame at (165, 87), whatever its own
+		// size. The frame keeps its distance to the right edge, and shrinks on narrow screens so it
+		// does not cover the game's icon. It fades in after the picture.
+		pic0_alpha_ = std::min(1.0f, pic0_alpha_ + last_dt_ / 0.30f);
+		const float fit = std::min(1.0f, (screen_width_ - 5.0f - 165.0f) / 310.0f);
+		const float pic0_w = 310.0f * fit;
+		const float pic0_h = 180.0f * fit;
+		// Leave the touch hints at the bottom readable.
+		const float bottom = touch_mode_active_ && settings_.touch_controls_enabled ? kScreenHeight - 34.0f : 267.0f;
+		const float pic0_color[4] = {1.0f, 1.0f, 1.0f, pic0_alpha_};
+		DrawQuad(screen_width_ - 5.0f - pic0_w, bottom - pic0_h, pic0_w, pic0_h, pic0_color);
 	} else if (font_loaded_) {
 		DrawText(selected_game.title, 174.0f, 145.0f, 0.82f, white, true);
 	}
 
+	DrawMenuBehind();
+
 	// Re-draw left arrow over PIC1 so it stays legible
 	if (arrow != textures_.end()) {
-		const float shadow_color[4] = {0.0f, 0.0f, 0.0f, 0.48f};
-		DrawTexture(arrow->second, 10.0f, 137.0f, 1.0f, shadow_color);
-		DrawTexture(arrow->second, 9.0f, 136.0f, 1.0f, white);
+		DrawIcon(arrow->second, 8.0f, 136.0f, 1.0f, 1.0f, 0.0f);
 	}
 
 	// 3. Vertical list of games
@@ -3861,11 +4336,8 @@ void XmbRenderer::DrawMemoryStickPage() {
 		const float dist = std::abs(offset);
 		if (dist < 0.6f) {
 			const float t = 1.0f - dist;
-			auto glow = textures_.find("focus_glow");
-			if (glow != textures_.end()) {
-				const float glow_color[4] = {1.0f, 1.0f, 1.0f, 0.70f * t};
-				DrawTexture(glow->second, 92.0f, y, 0.88f, glow_color);
-			}
+			// A soft shadow, as under the picture of the selected game on the PSP.
+			DrawSoftShadow(24.0f, y - 36.0f, 144.0f, 80.0f, 0.48f * t);
 			if (i == game_page_index_ && icon_video_active_game_ == i && icon_video_texture_.id != 0 &&
 			    icon_video_texture_.width > 0 && icon_video_texture_.height > 0) {
 				const float scale = std::min(144.0f / (float)icon_video_texture_.width,
@@ -3875,24 +4347,89 @@ void XmbRenderer::DrawMemoryStickPage() {
 				DrawGameIcon(games_[i], 92.0f, y, 144.0f, 80.0f, white);
 			}
 		} else {
-			const float alpha = std::max(0.18f, 0.68f - (dist - 1.0f) * 0.22f);
-			const float icon_color[4] = {1.0f, 1.0f, 1.0f, alpha};
-			DrawGameIcon(games_[i], 92.5f, y, 81.0f, 45.0f, icon_color);
+			DrawGameIcon(games_[i], 92.5f, y, 81.0f, 45.0f, white);
 		}
 	}
+}
+
+float XmbRenderer::SubPageProgress() const {
+	return 1.0f - (1.0f - sub_page_t_) * (1.0f - sub_page_t_);
+}
+
+void XmbRenderer::DrawPanel(float x, float width) {
+	auto base = textures_.find("panel_base");
+	const float color[4] = {panel_color_[0], panel_color_[1], panel_color_[2], 1.0f};
+	if (base == textures_.end()) {
+		const float plain[4] = {color[0], color[1], color[2], 0.6f};
+		DrawSolidQuad(x, 0.0f, width, kScreenHeight, plain);
+		return;
+	}
+	BindTexture(base->second.id);
+	DrawQuadUv(x, 0.0f, width, kScreenHeight, color, 0.0f, 0.0f,
+	           std::min(1.0f, width / (float)base->second.width), 1.0f);
+}
+
+// A black square whose edges fade out smoothly; DrawSoftShadow stretches its middle.
+void XmbRenderer::CreateSoftShadow() {
+	constexpr int kSize = 32;
+	auto ramp = [](int i) {
+		const float t = std::min(1.0f, ((float)std::min(i, kSize - 1 - i) + 0.5f) / (kSize * 0.375f));
+		return t * t * (3.0f - 2.0f * t);
+	};
+	DecodedTexture shadow;
+	shadow.width = shadow.height = shadow.pixel_width = shadow.pixel_height = kSize;
+	shadow.rgba.assign(kSize * kSize * 4, 0);
+	for (int y = 0; y < kSize; ++y) {
+		for (int x = 0; x < kSize; ++x) {
+			shadow.rgba[(y * kSize + x) * 4 + 3] = (uint8_t)(ramp(x) * ramp(y) * 255.0f + 0.5f);
+		}
+	}
+	UploadTexture("soft_shadow", shadow);
+}
+
+void XmbRenderer::DrawSoftShadow(float x, float y, float width, float height, float alpha) {
+	const auto shadow = textures_.find("soft_shadow");
+	if (shadow == textures_.end() || alpha <= 0.0f) return;
+	BindTexture(shadow->second.id);
+	constexpr float kSpread = 3.0f;  // how far the fading edge reaches out
+	constexpr float kEdge = 6.0f;
+	const float color[4] = {1.0f, 1.0f, 1.0f, alpha};
+	const float xs[4] = {x - kSpread, x - kSpread + kEdge, x + width + kSpread - kEdge, x + width + kSpread};
+	const float ys[4] = {y - kSpread, y - kSpread + kEdge, y + height + kSpread - kEdge, y + height + kSpread};
+	const float uv[4] = {0.0f, 0.375f, 0.625f, 1.0f};
+	for (int row = 0; row < 3; ++row) {
+		for (int column = 0; column < 3; ++column) {
+			DrawQuadUv(xs[column], ys[row], xs[column + 1] - xs[column], ys[row + 1] - ys[row], color,
+			           uv[column], uv[row], uv[column + 1], uv[row + 1]);
+		}
+	}
+}
+
+void XmbRenderer::DrawPanelFocus(float x, float y, float width, float height) {
+	const float glow = 0.35f + 0.65f * FocusPulse();
+	auto bar = textures_.find("panel_focus");
+	if (bar == textures_.end()) {
+		const float plain[4] = {1.0f, 1.0f, 1.0f, 0.4f * glow};
+		DrawSolidQuad(x, y, width, height, plain);
+		return;
+	}
+	// The picture has empty columns at both ends; the bar runs from edge to edge.
+	const float color[4] = {1.0f, 1.0f, 1.0f, glow};
+	BindTexture(bar->second.id);
+	DrawQuadUv(x, y, width, height, color, 0.3f, 0.0f, 0.7f, 1.0f);
 }
 
 void XmbRenderer::DrawItems() {
 	const float fade = items_fade_t_;
 	const float eased = 1.0f - (1.0f - fade) * (1.0f - fade);
 	if (fade < 1.0f) {
-		DrawItemColumn(previous_items_, previous_item_, (float)previous_item_, 1.0f - eased);
+		DrawItemColumn(previous_items_, category_from_, previous_item_, (float)previous_item_, 1.0f - eased);
 	}
 	const float scroll = Lerp((float)item_from_, (float)item_, item_t_);
-	DrawItemColumn(items_, item_, scroll, eased);
+	DrawItemColumn(items_, category_, item_, scroll, eased);
 }
 
-void XmbRenderer::DrawItemColumn(const std::vector<Item> &list, int selected, float scroll,
+void XmbRenderer::DrawItemColumn(const std::vector<Item> &list, int category, int selected, float scroll,
                                  float global_alpha) {
 	float intro_slide_y = 0.0f;
 	if (opening_t_ < 1.0f) {
@@ -3909,20 +4446,28 @@ void XmbRenderer::DrawItemColumn(const std::vector<Item> &list, int selected, fl
 	if (global_alpha <= 0.001f || list.empty()) {
 		return;
 	}
+	const float sub = SubPageProgress();
+	const float slide_x = sub_shift_ * sub;
+	const float text_x = (category <= 1 ? 149.0f : 141.0f) + slide_x;
+	const float above_spacing = category == 0 ? kSettingsAboveSpacing : kItemAboveSpacing;
 	for (int index = 0; index < (int)list.size(); ++index) {
-		if (index < selected) {
+		const float place = (float)index - scroll;
+		// One item stays in view above the category row; the ones further up are off the screen.
+		const float y = kSelectedItemY + intro_slide_y +
+		                (place >= 0.0f ? place * kItemSpacing : std::max(place, -1.0f) * above_spacing +
+		                                                            std::min(place + 1.0f, 0.0f) * kItemSpacing);
+		if (y < -40.0f || y > kScreenHeight + 40.0f) {
 			continue;
 		}
-		const float y = kSelectedItemY + ((float)index - scroll) * kItemSpacing + intro_slide_y;
-		if (y < -48.0f || y > kScreenHeight + 48.0f) {
-			continue;
+		const float focus = 1.0f - std::min(1.0f, std::fabs(place));
+		float base_alpha = global_alpha;
+		if (place < 0.0f && place > -1.0f) {
+			// Passing behind the category row.
+			base_alpha *= 1.0f - 0.9f * std::sin(-place * 3.14159265f);
 		}
-		float focus = 1.0f - std::min(1.0f, std::fabs((float)index - scroll));
-		float alpha = (0.55f + 0.45f * focus) * global_alpha;
 		if (list[index].disabled) {
-			alpha *= 0.45f;
+			base_alpha *= 0.45f;
 		}
-		const float color[4] = {1.0f, 1.0f, 1.0f, alpha};
 		auto texture = textures_.find(list[index].texture_name);
 		const Texture *icon_texture = texture != textures_.end() ? &texture->second : nullptr;
 		if (list[index].is_game && !list[index].icon_path.empty()) {
@@ -3933,30 +4478,29 @@ void XmbRenderer::DrawItemColumn(const std::vector<Item> &list, int selected, fl
 		if (icon_texture != nullptr) {
 			float icon_scale = 1.0f;
 			if (list[index].is_game) {
-				const float max_dimension = std::max(1, std::max(icon_texture->width, icon_texture->height));
-				icon_scale = 48.0f / max_dimension;
-			} else if (icon_texture->width > 0 && icon_texture->height > 0) {
-				icon_scale = std::min(1.0f, std::min(38.0f / (float)icon_texture->width,
-				                                     30.0f / (float)icon_texture->height));
+				icon_scale = 48.0f / (float)std::max(1, std::max(icon_texture->width, icon_texture->height));
 			}
-			auto glow = textures_.find("focus_glow");
-			if (glow != textures_.end() && focus > 0.6f) {
-				const float glow_color[4] = {1.0f, 1.0f, 1.0f, 0.65f * focus * global_alpha};
-				DrawTexture(glow->second, kItemIconX, y, list[index].is_game ? 0.8f : 0.65f, glow_color);
-			}
-			DrawTexture(*icon_texture, kItemIconX, y, icon_scale, color);
+			// Beside a settings page the entry it belongs to stays lit and the others dim; the game and
+			// save lists take the place of the entry itself.
+			const float rest = sub_shift_ < -80.0f ? (index == selected ? 0.0f : 1.0f) : (index == selected ? 1.0f : 0.42f);
+			DrawIcon(*icon_texture, kItemIconX + slide_x, y, icon_scale, base_alpha * Lerp(1.0f, rest, sub),
+			         index == selected ? focus * (1.0f - sub) : 0.0f);
 		}
 		if (!font_loaded_) {
 			continue;
 		}
+		// Only Settings names the entries around the selected one; the other columns show icons.
+		const float text_alpha = base_alpha * (category == 0 ? 0.42f + 0.58f * focus : focus) * (1.0f - sub);
+		if (text_alpha <= 0.01f) {
+			continue;
+		}
+		const float color[4] = {1.0f, 1.0f, 1.0f, text_alpha};
 		const bool has_subtitle = !list[index].subtitle.empty();
 		const float title_baseline = has_subtitle ? y - 5.0f : y + 5.0f;
-		DrawText(list[index].title, 141.0f, title_baseline, 0.81f, color, true);
+		DrawText(list[index].title, text_x, title_baseline, 0.81f, color, true);
 		if (has_subtitle) {
-			const float subtitle_color[4] = {1.0f, 1.0f, 1.0f, alpha * 0.85f};
-			DrawText(list[index].subtitle, 141.0f, y + 14.0f, 0.62f, subtitle_color, true);
-			const float rule_color[4] = {1.0f, 1.0f, 1.0f, alpha * 0.5f};
-			DrawSolidQuad(141.0f, y + 1.0f, std::max(180.0f, screen_width_ - 145.0f), 1.0f, rule_color);
+			DrawText(list[index].subtitle, text_x, y + 14.0f, 0.62f, color, true);
+			DrawSolidQuad(text_x, y - 1.0f, std::max(180.0f, screen_width_ - 5.0f - text_x), 1.0f, color);
 		}
 	}
 }
@@ -4064,7 +4608,9 @@ void XmbRenderer::DrawGameBootAnimation() {
 	}
 
 	// Render the live 3D PSP wave mesh over the luminous gameboot backdrop
-	DrawWave(0.0f);
+	if (settings_.wave_mode != 3) {
+		DrawLineWave(0.0f, false);
+	}
 	glUseProgram(program_);
 	glUniform2f(u_screen_, screen_width_, kScreenHeight);
 	glUniform1i(u_texture_, 0);
@@ -4215,6 +4761,14 @@ void XmbRenderer::Draw() {
 			settings_sub_scroll_ += ((float)settings_sub_index_ - settings_sub_scroll_) * (1.0f - std::exp(-dt / 0.055f));
 		}
 
+		const bool list_page = memory_stick_page_ || saved_data_page_ || empty_media_kind_ != EmptyMediaKind::None;
+		if (list_page || settings_sub_active_) {
+			sub_shift_ = list_page ? -110.0f : -61.0f;
+			sub_page_t_ = std::min(1.0f, sub_page_t_ + dt / 0.18f);
+		} else {
+			sub_page_t_ = std::max(0.0f, sub_page_t_ - dt / 0.18f);
+		}
+
 		category_t_ = AdvanceTowardsOne(category_t_, dt, kCategoryTau);
 		item_t_ = AdvanceTowardsOne(item_t_, dt, kItemTau);
 		if (items_fade_t_ < 1.0f) {
@@ -4285,12 +4839,15 @@ void XmbRenderer::Draw() {
 			DrawMemoryStickPage();
 			DrawStatusBar();
 		} else if (saved_data_page_) {
+			DrawMenuBehind();
 			DrawSavedDataPage();
 			DrawStatusBar();
 		} else if (settings_sub_active_) {
+			DrawMenuBehind();
 			DrawSettingsSubPage();
 			DrawStatusBar();
 		} else if (empty_media_kind_ != EmptyMediaKind::None) {
+			DrawMenuBehind();
 			DrawEmptyMediaPage();
 			DrawStatusBar();
 		} else {
@@ -4393,12 +4950,6 @@ void XmbRenderer::Shutdown() {
 		}
 	}
 	image_textures_.clear();
-	for (auto &entry : shadow_glyph_textures_) {
-		if (entry.second.id) {
-			glDeleteTextures(1, &entry.second.id);
-		}
-	}
-	shadow_glyph_textures_.clear();
 	for (auto &entry : glyph_textures_) {
 		if (entry.second.id) {
 			glDeleteTextures(1, &entry.second.id);
@@ -4439,6 +4990,18 @@ void XmbRenderer::Shutdown() {
 	if (wave_program_) {
 		glDeleteProgram(wave_program_);
 		wave_program_ = 0;
+	}
+	if (fill_wave_vbo_) {
+		glDeleteBuffers(1, &fill_wave_vbo_);
+		fill_wave_vbo_ = 0;
+	}
+	if (fill_wave_vao_) {
+		glDeleteVertexArrays(1, &fill_wave_vao_);
+		fill_wave_vao_ = 0;
+	}
+	if (fill_wave_program_) {
+		glDeleteProgram(fill_wave_program_);
+		fill_wave_program_ = 0;
 	}
 	root_.clear();
 }

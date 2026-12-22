@@ -1037,8 +1037,8 @@ struct Extractor {
 		if (fs::is_regular_file(ptf_path, ec)) {
 			Bytes ptf = ReadAll(ptf_path);
 			if (ptf.size() >= 0x114 && ptf[0] == 0 && memcmp(&ptf[1], "PTF", 3) == 0) {
-				uint32_t offs[5];
-				for (int i = 0; i < 5; i++)
+				uint32_t offs[6];
+				for (int i = 0; i < 6; i++)
 					offs[i] = Le32(&ptf[0x100 + i * 4]);
 				auto section = [&](uint32_t a, uint32_t b) {
 					size_t s = std::min<size_t>(a, ptf.size()), e = std::min<size_t>(b, ptf.size());
@@ -1054,27 +1054,48 @@ struct Extractor {
 					Bytes png = Bmp24ToPng(bmp.data(), bmp.size(), &w, &h);
 					ThemePng("cookies_bg", w, h, png, Sha(bmp));
 				}
-				Bytes sec2 = section(offs[2], offs[3]);
-				std::vector<Bytes> gims;
-				size_t pos = 0;
-				while (gims.size() < 8) {
-					std::ptrdiff_t z = Find2(sec2.data(), sec2.size(), pos);
-					if (z < 0)
-						break;
-					Bytes dec;
-					if (ZlibInflate(sec2.data() + z, sec2.size() - z, &dec) && dec.size() >= 4 &&
-					    memcmp(dec.data(), "MIG.", 4) == 0)
-						gims.push_back(std::move(dec));
-					pos = (size_t)z + 2;
-				}
+				auto collect = [&](uint32_t from, uint32_t to, size_t limit) {
+					Bytes sec = section(from, to);
+					std::vector<Bytes> gims;
+					size_t pos = 0;
+					while (gims.size() < limit) {
+						std::ptrdiff_t z = Find2(sec.data(), sec.size(), pos);
+						if (z < 0)
+							break;
+						Bytes dec;
+						if (ZlibInflate(sec.data() + z, sec.size() - z, &dec) && dec.size() >= 4 &&
+						    memcmp(dec.data(), "MIG.", 4) == 0)
+							gims.push_back(std::move(dec));
+						pos = (size_t)z + 2;
+					}
+					return gims;
+				};
+				auto write_gim = [&](const std::string &name, const Bytes &g) {
+					GimImage decoded = GimDecode(g.data(), g.size());
+					Bytes png = PngEncode(decoded.width, decoded.height, decoded.rgba.data());
+					ThemePng(name, decoded.width, decoded.height, png, Sha(g));
+				};
+				std::vector<Bytes> gims = collect(offs[2], offs[3], 8);
 				static const int ptf_to_xmb[8] = {1, 7, 2, 3, 4, 5, 6, 0};
 				if (gims.size() == 8) {
 					for (int cat = 0; cat < 8; cat++) {
-						const Bytes &g = gims[ptf_to_xmb[cat]];
-						GimImage decoded = GimDecode(g.data(), g.size());
-						Bytes png = PngEncode(decoded.width, decoded.height, decoded.rgba.data());
-						ThemePng("cookies_cat_" + std::to_string(cat), decoded.width, decoded.height, png, Sha(g));
+						write_gim("cookies_cat_" + std::to_string(cat), gims[ptf_to_xmb[cat]]);
 					}
+				}
+				// Then the menu entries, each followed by its focus light, and the bullet of the settings.
+				std::vector<Bytes> items = collect(offs[3], offs[4], 60);
+				if (items.size() == 60) {
+					for (size_t i = 0; i < items.size(); i++) {
+						char name[32];
+						snprintf(name, sizeof(name), "cookies_%s_%02zu", i % 2 == 0 ? "item" : "focus", i / 2);
+						write_gim(name, items[i]);
+					}
+				}
+				std::vector<Bytes> bullet =
+				    collect(offs[4], offs[5] > offs[4] ? offs[5] : (uint32_t)ptf.size(), 2);
+				if (bullet.size() == 2) {
+					write_gim("cookies_setting", bullet[0]);
+					write_gim("cookies_setting_focus", bullet[1]);
 				}
 			}
 		}

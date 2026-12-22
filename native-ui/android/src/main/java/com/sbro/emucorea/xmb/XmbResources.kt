@@ -28,6 +28,9 @@ object XmbResources {
     private const val COMPLETE_NAME = ".complete"
     private const val STAGING_NAME = ".staging"
     private const val MARKER_FORMAT = "xmb-resources-v3"
+
+    /** Tells the renderer that the icons' own shadows and focus lights were placed by digest too. */
+    private const val ICON_EFFECTS = "icon-effects"
     private val ID_NAME = Regex("^[0-9a-f]{64}$")
 
     /** The firmware's menu images don't match what the renderer needs (another version). */
@@ -135,7 +138,7 @@ object XmbResources {
                 }
                 val id = sha256(manifestText.toByteArray())
                 val files = staging.walkTopDown().count { it.isFile }
-                File(staging, COMPLETE_NAME).writeText("$MARKER_FORMAT\n$id\n$firmware\n$files\n")
+                File(staging, COMPLETE_NAME).writeText("$MARKER_FORMAT\n$id\n$firmware\n$files\n$ICON_EFFECTS\n")
                 val target = File(root, id)
                 if (target.exists() && !target.deleteRecursively()) {
                     throw IllegalStateException("cannot replace ${target.absolutePath}")

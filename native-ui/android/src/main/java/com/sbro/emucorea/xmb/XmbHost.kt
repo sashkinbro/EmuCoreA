@@ -138,6 +138,7 @@ object XmbHost {
             KeyEvent.KEYCODE_DPAD_LEFT -> 2
             KeyEvent.KEYCODE_DPAD_RIGHT -> 3
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> 4
+            KeyEvent.KEYCODE_BUTTON_START -> 4 // starts the selected game, as on the PSP
             KeyEvent.KEYCODE_BUTTON_A -> if (swapConfirmButton) 5 else 4
             KeyEvent.KEYCODE_BUTTON_B -> if (swapConfirmButton) 4 else 5
             KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_MENU,

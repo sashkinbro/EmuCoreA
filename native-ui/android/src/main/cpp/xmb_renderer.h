@@ -37,6 +37,8 @@ struct XmbSettings {
 	int adhoc_channel = 0;    // 0 = Automatic, 1 = Ch 1, 2 = Ch 6, 3 = Ch 11
 	bool rss_auto_update = false;
 	bool touch_controls_enabled = true;
+	bool sequential_playback = true;
+	bool wlan_power_save = true;
 };
 
 struct FallbackGlyph {
@@ -150,6 +152,10 @@ private:
 		GLuint id = 0;
 		int width = 0;
 		int height = 0;
+		const Texture *shadow = nullptr;  // soft shadow of an icon
+		const Texture *focus = nullptr;   // light around it while it is selected
+		const Texture *picture = nullptr;  // the same entry in the picture theme
+		float shadow_scale = 2.0f;
 	};
 
 	struct Item {
@@ -183,13 +189,32 @@ private:
 	void OpenNoticeDialog(const std::string &title, const std::vector<std::string> &lines);
 	void DrawBackground();
 	void DrawWave(float dt);
+	void DrawFillWave(float dt);
+	void DrawLineWave(float dt, bool classic);
+	float WaveSpeed() const;
+	GLuint LinkProgram(const char *vertex_source, const char *fragment_source);
+	void BuildFillWave();
 	void DrawStatusBar();
 	void DrawOpeningTransition();
 	void DrawGameBootAnimation();
 	void DrawResumeTransition();
+	struct TextureFile {
+		std::string name;
+		std::string path;  // relative to the resource root
+	};
+	struct DecodedTexture {
+		int width = 0;  // size on the PSP's screen
+		int height = 0;
+		int pixel_width = 0;  // size of the prepared picture, larger for icons
+		int pixel_height = 0;
+		std::vector<uint8_t> rgba;
+	};
+	bool DecodeTexture(const TextureFile &source, DecodedTexture *decoded) const;
+	void UploadTexture(const std::string &name, const DecodedTexture &decoded);
 	bool LoadTexture(const std::string &name, const std::string &relative_path);
+	void LoadTextures(const std::vector<TextureFile> &files);
 	const Texture *GlyphTexture(uint32_t codepoint);
-	const Texture *ShadowGlyphTexture(uint32_t codepoint);
+	Texture UploadGlyph(int width, int height, const uint8_t *alpha, int alpha_scale);
 	bool EnsureFallbackGlyph(uint32_t codepoint, FallbackGlyph *out_metrics, const Texture **out_tex);
 	const Texture *TextureForPath(const std::string &path);
 	void EvictImageTexture(const std::string &path);
@@ -214,7 +239,19 @@ private:
 	void DrawSettingsSubPage();
 	void DrawSystemInfoDialog();
 	void DrawNoticeDialog();
-	void DrawItemColumn(const std::vector<Item> &list, int selected, float scroll, float global_alpha);
+	void DrawItemColumn(const std::vector<Item> &list, int category, int selected, float scroll, float global_alpha);
+	std::string FormatDate(const std::string &text) const;
+	void LoadIconEffects();
+	void LoadPictureThemeIcons();
+	bool IconPositionsKnown() const;
+	void DrawIcon(const Texture &icon, float x, float y, float scale, float alpha, float focus);
+	float FocusPulse() const;
+	float SubPageProgress() const;
+	void DrawPanel(float x, float width);
+	void DrawPanelFocus(float x, float y, float width, float height);
+	void CreateSoftShadow();
+	void DrawSoftShadow(float x, float y, float width, float height, float alpha);
+	void DrawMenuBehind();
 	void DrawGameIcon(const GameInfo &game, float center_x, float center_y, float width, float height, const float color[4]);
 	void UploadPendingIconVideoFrame();
 	void DrawDialogFrame(float box_x, float box_y, float box_w, float box_h);
@@ -245,7 +282,6 @@ private:
 	std::unordered_map<std::string, Texture> textures_;
 	std::unordered_map<std::string, Texture> image_textures_;
 	std::unordered_map<uint32_t, Texture> glyph_textures_;
-	std::unordered_map<uint32_t, Texture> shadow_glyph_textures_;
 	std::unordered_map<uint32_t, FallbackGlyph> fallback_glyphs_;
 	std::unordered_map<std::string, float> text_width_cache_;
 	PgfFont font_;
@@ -266,6 +302,20 @@ private:
 	float wave_frame_ = 0.0f;
 	float wave_evaluated_frame_ = -1.0f;
 	std::array<float, 3> wave_tint_{0.725f, 0.247f, 0.047f};
+	enum class WaveStyle { None, Fill, Lines };
+	WaveStyle wave_style_ = WaveStyle::Fill;
+	std::array<float, 3> wave_light_{128.0f, 54.0f, 7.0f};
+	bool wave_crest_only_ = false;
+	GLuint fill_wave_program_ = 0;
+	GLuint fill_wave_vao_ = 0;
+	GLuint fill_wave_vbo_ = 0;
+	GLint fill_wave_screen_ = -1;
+	GLint fill_wave_color_ = -1;
+	GLint fill_wave_crest_only_ = -1;
+	GLint fill_wave_pixel_ = -1;
+	float fill_wave_time_ = 0.0f;
+	float fill_wave_width_ = 0.0f;
+	bool fill_wave_ready_ = false;
 	std::string root_;
 	std::unordered_map<std::string, std::string> strings_;
 	std::unordered_map<std::string, std::string> string_overrides_;
@@ -280,8 +330,6 @@ private:
 	float screen_width_ = 480.0f;
 	bool touch_mode_active_ = false;
 	bool touch_tutorial_active_ = false;
-	bool seq_play_enabled_ = true;
-	bool wlan_power_save_ = true;
 	bool logged_gl_error_ = false;
 	bool initialized_once_ = false;
 	bool games_loading_ = true;
@@ -330,6 +378,13 @@ private:
 	float pic1_prev_alpha_ = 0.0f;
 	GLuint pic0_texture_ = 0;
 	std::string pic0_loaded_path_;
+	float pic0_alpha_ = 0.0f;
+	// The menu slides aside while a page is open (0 = main menu, 1 = page).
+	float sub_page_t_ = 0.0f;
+	bool icon_positions_known_ = true;
+	bool picture_icons_loaded_ = false;
+	float sub_shift_ = -61.0f;
+	std::array<float, 3> panel_color_{0.46f, 0.24f, 0.20f};
 	float pic1_alpha_ = 0.0f;
 	bool exit_dialog_active_ = false;
 	int exit_dialog_selected_ = 1;

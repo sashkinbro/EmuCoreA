@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.hardware.input.InputManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
@@ -20,6 +21,8 @@ import android.opengl.GLSurfaceView
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -160,8 +163,11 @@ private fun formatGameSize(sizeBytes: Long): String = when {
     else -> String.format(Locale.US, "%.1f MB", sizeBytes / (1024.0 * 1024.0))
 }
 
+/** The renderer reads this form and shows it in the user's Date Format and Time Format. */
+private const val NATIVE_DATE_FORMAT = "dd/MM/yyyy HH:mm"
+
 private fun formatGameDate(modifiedMs: Long): String = if (modifiedMs > 0L && !isArchiveToolStamp(modifiedMs)) {
-    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(modifiedMs))
+    SimpleDateFormat(NATIVE_DATE_FORMAT, Locale.US).format(Date(modifiedMs))
 } else {
     ""
 }
@@ -398,7 +404,7 @@ private fun pushStorageInfo() {
         } else {
             "${(avail / (1024L * 1024L)).coerceAtLeast(0L)} MB"
         }
-    }.getOrDefault("1459 MB")
+    }.getOrDefault("0 MB")
     val deviceName = Build.MODEL.orEmpty().trim().ifBlank { "PSP\u2122" }
     XmbNative.nativeSetStorageInfo(freeText, deviceName)
 }
@@ -424,7 +430,7 @@ private fun pushSavesToNative(
     saveRepo: SaveStateRepository,
     saves: List<SaveStateEntryInfo>,
 ) {
-    val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    val dateFormat = SimpleDateFormat(NATIVE_DATE_FORMAT, Locale.US)
     val autoLabel = context.getString(R.string.xmb_slot_auto)
     val titles = saves.map { it.gameTitle.ifBlank { it.serial } }.toTypedArray()
     val slots = saves.map {
@@ -445,6 +451,32 @@ private fun pushSavesToNative(
     val savePaths = saves.map { it.absolutePath }.toTypedArray()
     val gamePaths = saves.map { it.gamePath.orEmpty() }.toTypedArray()
     XmbNative.nativeSetSaves(titles, slots, dates, sizes, previews, savePaths, gamePaths)
+}
+
+/**
+ * "Backlight Auto-Off": keeps the screen on until nothing was pressed for the chosen time, then
+ * leaves it to the system's own screen timeout. Without a time the screen always stays on.
+ */
+private class XmbBacklight(private val window: android.view.Window?) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val letSleep = Runnable { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private var timeoutMs = 0L
+
+    fun setTimeout(milliseconds: Long) {
+        timeoutMs = milliseconds
+        onUserActivity()
+    }
+
+    fun onUserActivity() {
+        handler.removeCallbacks(letSleep)
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (timeoutMs > 0L) handler.postDelayed(letSleep, timeoutMs)
+    }
+
+    fun release() {
+        handler.removeCallbacks(letSleep)
+        window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 }
 
 /**
@@ -656,6 +688,8 @@ private fun XmbScene(
         )
     }
 
+    val backlight = remember(context) { XmbBacklight((context as? Activity)?.window) }
+
     fun applyAudioAndHostSettings(
         keyTone: Boolean,
         bgmEnabled: Boolean,
@@ -670,12 +704,13 @@ private fun XmbScene(
         if (!bgmEnabled) {
             XmbAudio.stopBgm()
         }
-        val window = (context as? Activity)?.window
-        if (keepScreenMode == 0) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
+        backlight.setTimeout(
+            when (keepScreenMode) {
+                1 -> 2 * 60_000L
+                2 -> 5 * 60_000L
+                else -> 0L
+            }
+        )
     }
 
     fun pushSettingsToNativeOnGlThread() {
@@ -697,6 +732,8 @@ private fun XmbScene(
         val adhocChannel = preferences.getInt("adhoc_channel", 0)
         val rssAutoUpdate = preferences.getBoolean("rss_auto_update", false)
         val touchControlsEnabled = preferences.getBoolean("touch_controls_enabled", true)
+        val sequentialPlayback = preferences.getBoolean("sequential_playback", true)
+        val wlanPowerSave = preferences.getBoolean("wlan_power_save", true)
         XmbNative.nativeSetSettings(
             themeStyle = themeStyle,
             colorIndex = colorIndex,
@@ -716,6 +753,8 @@ private fun XmbScene(
             adhocChannel = adhocChannel,
             rssAutoUpdate = rssAutoUpdate,
             touchControlsEnabled = touchControlsEnabled,
+            sequentialPlayback = sequentialPlayback,
+            wlanPowerSave = wlanPowerSave,
         )
     }
 
@@ -815,6 +854,7 @@ private fun XmbScene(
             })
             setOnKeyListener { _, _, event -> XmbHost.handleKeyEvent(event) }
             setOnTouchListener { v, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) backlight.onUserActivity()
                 if (!preferences.getBoolean("touch_controls_enabled", true)) {
                     return@setOnTouchListener true
                 }
@@ -1119,6 +1159,8 @@ private fun XmbScene(
                     .putInt("adhoc_channel", adhocChannel)
                     .putBoolean("rss_auto_update", rssAutoUpdate)
                     .putBoolean("touch_controls_enabled", touchControlsEnabled)
+                    .putBoolean("sequential_playback", arr.getOrElse(18) { 1 } != 0)
+                    .putBoolean("wlan_power_save", arr.getOrElse(19) { 1 } != 0)
                     .apply()
                 applyAudioAndHostSettings(keyTone, bgmEnabled, swapConfirm, avlsEnabled, keepScreenMode)
             }
@@ -1143,6 +1185,7 @@ private fun XmbScene(
         }
 
         XmbHost.setKeyListener { code ->
+            backlight.onUserActivity()
             surface.queueEvent {
                 XmbNative.nativeKey(code)
             }
@@ -1158,7 +1201,9 @@ private fun XmbScene(
                     surface.onResume()
                     surface.requestFocus()
                     savesRevision++
+                    backlight.onUserActivity()
                     surface.queueEvent {
+                        pushStorageInfo()
                         pushWirelessAndAudioStatus(context)
                         syncTouchModeToNative()
                     }
@@ -1176,7 +1221,19 @@ private fun XmbScene(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
 
+        // The touch hints go away when a gamepad is connected and come back when it leaves.
+        val inputManager = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+        val inputListener = object : InputManager.InputDeviceListener {
+            private fun refresh() = surface.queueEvent { syncTouchModeToNative() }
+            override fun onInputDeviceAdded(deviceId: Int) = refresh()
+            override fun onInputDeviceRemoved(deviceId: Int) = refresh()
+            override fun onInputDeviceChanged(deviceId: Int) = refresh()
+        }
+        inputManager?.registerInputDeviceListener(inputListener, Handler(Looper.getMainLooper()))
+
         onDispose {
+            inputManager?.unregisterInputDeviceListener(inputListener)
+            backlight.release()
             saveState()
             bgmJob?.cancel()
             iconVideoJob?.cancel()

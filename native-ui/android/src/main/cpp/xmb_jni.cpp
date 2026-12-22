@@ -188,9 +188,9 @@ void SettingsChanged(const XmbSettings &s) {
 	if (g_vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK || env == nullptr) return;
 	EnsureHostClass(env);
 	if (g_host_class == nullptr || g_host_settings_changed == nullptr) return;
-	jintArray arr = env->NewIntArray(18);
+	jintArray arr = env->NewIntArray(20);
 	if (arr == nullptr) return;
-	jint values[18] = {
+	jint values[20] = {
 		s.theme_style,
 		s.color_index,
 		s.bg_mode,
@@ -209,8 +209,10 @@ void SettingsChanged(const XmbSettings &s) {
 		s.adhoc_channel,
 		s.rss_auto_update ? 1 : 0,
 		s.touch_controls_enabled ? 1 : 0,
+		s.sequential_playback ? 1 : 0,
+		s.wlan_power_save ? 1 : 0,
 	};
-	env->SetIntArrayRegion(arr, 0, 18, values);
+	env->SetIntArrayRegion(arr, 0, 20, values);
 	env->CallStaticVoidMethod(g_host_class, g_host_settings_changed, arr);
 	if (env->ExceptionCheck()) env->ExceptionClear();
 	env->DeleteLocalRef(arr);
@@ -424,7 +426,9 @@ Java_com_sbro_emucorea_xmb_XmbNative_nativeSetSettings(JNIEnv *, jclass,
                                                        jint parental_level,
                                                        jint adhoc_channel,
                                                        jboolean rss_auto_update,
-                                                       jboolean touch_controls_enabled) {
+                                                       jboolean touch_controls_enabled,
+                                                       jboolean sequential_playback,
+                                                       jboolean wlan_power_save) {
 	xmb::XmbSettings s;
 	s.theme_style = (int)theme_style;
 	s.color_index = (int)color_index;
@@ -444,6 +448,8 @@ Java_com_sbro_emucorea_xmb_XmbNative_nativeSetSettings(JNIEnv *, jclass,
 	s.adhoc_channel = (int)adhoc_channel;
 	s.rss_auto_update = (rss_auto_update == JNI_TRUE);
 	s.touch_controls_enabled = (touch_controls_enabled == JNI_TRUE);
+	s.sequential_playback = (sequential_playback == JNI_TRUE);
+	s.wlan_power_save = (wlan_power_save == JNI_TRUE);
 	g_renderer.ApplySettings(s);
 }
 

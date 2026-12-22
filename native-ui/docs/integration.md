@@ -99,8 +99,9 @@ The Settings column is the XMB's own (see [renderer](renderer.md)). Values
 come back through `XmbHost.onSettingsChanged` and are stored in the `xmb_state`
 preferences by `XmbScreen`, which pushes them back to native at the next start.
 The audio settings drive `XmbAudio`, "swap confirm" drives
-`XmbHost.swapConfirmButton`, and keep-screen-on sets `FLAG_KEEP_SCREEN_ON` on
-the window. Slideshow, parental control level, ad hoc channel and RSS auto
+`XmbHost.swapConfirmButton`, and "Backlight Auto-Off" clears
+`FLAG_KEEP_SCREEN_ON` after 2 or 5 minutes without input (`XmbBacklight`); the
+system's own screen timeout then runs. Slideshow, parental control level, ad hoc channel and RSS auto
 update are stored but nothing else reads them.
 
 ## Touch without a gamepad

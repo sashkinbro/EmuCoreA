@@ -26,11 +26,20 @@ The standalone `preview` app uses the same `XmbSurfaceRenderer`.
   writes.
 - `pgf_font.cpp`: a reader for the firmware's `ltn0.pgf`: char map, compact
   metric tables, nibble-RLE glyph bitmaps and the V_ROWS-to-row-major
-  transposition. Glyph textures are created lazily, one per codepoint.
+  transposition. Glyph textures are created lazily, one per
+  codepoint, with the letter in the left half and its blurred shadow in the
+  right one, so shadowed text binds no more textures than plain text.
   Codepoints the font lacks are rasterised by `XmbFontFallback` with the Android
   system font and cached the same way.
-- `xmb_renderer.cpp`: the GLES 3 shader, one dynamic quad buffer, a texture
-  cache, the wave pass and all scene drawing.
+- `xmb_upscale.h`: enlarges icons and letters once, when they are loaded, so
+  they have clean edges on high-resolution screens (a cubic filter, then
+  steeper edges between the local minimum and maximum). Everything is drawn at
+  the screen's own resolution. Pictures are decoded on several cores
+  (`LoadTextures`) and uploaded by the GL thread; frames cost the same.
+- `xmb_renderer.cpp`: the GLES 3 shaders, one dynamic quad buffer, a texture
+  cache, the wave passes and all scene drawing.
+- `xmb_wave.h`: the shape and colours of the Original theme's wave, and the
+  colour of the option panels for each background.
 
 `Draw()` renders into a virtual screen 272 units high. The width is 480 for the
 original aspect, 362.67 for 4:3, or follows the device aspect ratio (clamped to
@@ -47,17 +56,24 @@ dialogs, touch tutorial, then the gameboot sequence while a launch is running.
 
 Categories and items
 
-- The category row sits at y = 71. The selected category is drawn at scale 1.0
-  and the others smaller and dimmer. The row slides so the selected icon stays
-  at its anchor.
+- The category row sits at y = 70 (73 for the icons beside the selected one).
+  The selected category is drawn at scale 1.0 and the others at 0.8 and dimmer.
+  The row slides so the selected icon stays at its anchor, x = 109.5.
+- The selected item is at y = 136 and the next ones follow every 65 units. The
+  previous one stays in view above the category row. Only the Settings column
+  names the items around the selected one; the others show their icons.
 - Eight categories: Settings, Extras, Photo, Music, Video, Game, Network and
   Online. Their items (`RebuildCategories`) carry the firmware's icons and
   labels. An item whose icon is missing from the installed firmware is removed
   from its column, except in the Game column.
 - Category slides and item scrolling use a one-pole ease-out with a 45 ms and a
   60 ms time constant. The previous column fades out over 0.18 s while the new
-  one fades in. The selected item gets the firmware's focus glow texture
-  (`tex_3x3_focus`).
+  one fades in. Every icon has its own shadow and focus light
+  in `topmenu_icon` (`LoadIconEffects`); the light pulses with a period of
+  1.2 s. Their labels are positional, so they are used when the tree comes from
+  6.60 or 6.61, or when `.complete` has the `icon-effects` line that
+  `XmbResources` writes after placing them by digest. Otherwise the selected
+  icon gets the generic `tex_3x3_focus` glow.
 - Items without an EmuCoreA counterpart open a notice dialog (System Update,
   USB Connection, Game Sharing, Remote Play, Online Store and similar) or an
   empty media page (Photo, Music, Video, Digital Comics). Internet Browser and
@@ -67,8 +83,9 @@ Game column
 
 - Memory Card opens the game list. The selected game shows its PIC1 as a
   fullscreen background that fades in once scrolling settles, its PIC0 banner
+  stretched over the firmware's 310x180 frame at (165, 87), whatever its size
   (or the title when there is no banner), and a vertical list of ICON0 images
-  with the focus glow on the selected one. A loading indicator is shown while
+  with a soft shadow under the selected one. A loading indicator is shown while
   the library loads, and "There are no games" when it is empty.
 - The host reads ICON0, PIC0, PIC1 and SND0 from each game and passes the paths
   in `GameInfo`. Moving the selection calls `XmbHost.onGameFocused`, which
@@ -83,8 +100,11 @@ Game column
 Settings column
 
 - Sub-pages for Theme, Sound, Date & Time, System, Video, Photo, Power Save,
-  Security, Network, RSS, Connected Display and Bluetooth. Each row opens a
-  picker in a right-hand panel. Theme changes update the background and wave
+  Security, Network, RSS, Connected Display and Bluetooth. A page slides the menu aside:
+  the Settings icon and the entry stay at the left, the rows follow with the
+  wrench icon, and each opens a picker in a right-hand panel
+  (`tex_optionmenu_base`, tinted for the background). A label and value too long
+  for the screen are shrunk, then put on two lines. Theme changes update the background and wave
   immediately. Changes reach the host as an int array
   (`XmbHost.onSettingsChanged`), which stores them in preferences and applies
   the audio, keep-screen-on and confirm-button ones.
@@ -108,10 +128,15 @@ Dialogs
   and November, keep built-in values. The centre pixel of the chosen theme
   image also gives the wave tint. If a theme image cannot be loaded, a gradient
   built from measured row medians is tinted with the swatch instead.
-- The wave is the firmware's `mdl_bg.gmo` (22x11 control grid, two morph
+- The Original theme's wave is two filled layers. Their edges are sums of sines
+  (`FillWaveCrests`, a 96 s loop) and their light comes from a table for each
+  month and colour, both fitted to frames of the 6.60 shell. It is one strip
+  with its own shader, so it costs less than the line wave.
+- The Classic theme's wave is the firmware's `mdl_bg.gmo` (22x11 control grid, two morph
   targets, a 128x128 reflection map, a track at 30 fps), parsed by the
   vendored Vlnky reader and tessellated each frame. It is drawn with additive
-  blending. The wave setting selects normal speed, slow, static or off. The
+  blending through a camera fitted to the same frames. The Cookie theme has no
+  wave, and draws the entries with the theme's own icons. The wave setting selects normal speed, slow, static or off. The
   gameboot sequence draws it too.
 
 ## Opening, resume and gameboot
@@ -140,7 +165,7 @@ battery, network, Bluetooth and mute state through the `nativeSet*` calls.
 
 ## Input
 
-`XmbHost.handleKeyEvent` maps the D-pad, Enter, A/B (swappable with the Confirm
+`XmbHost.handleKeyEvent` maps the D-pad, Enter, Start, A/B (swappable with the Confirm
 Button setting) and Y/Menu/Space to `nativeKey` (Up, Down, Left, Right,
 Confirm, Back, Options). `XmbRenderer::KeyPressed` is the single entry point for
 key input.
@@ -165,6 +190,20 @@ into a `SoundPool` and plays them on the renderer's `PlaySound` events. Game
 SND0 previews are decoded to WAV by the host and streamed in a gapless
 `AudioTrack` loop. Key tone and background music can be switched off, and AVLS
 lowers the volume.
+
+## Looking at frames on the PC
+
+`tools/render_frames.py` builds the renderer for the PC (MSYS2 `g++` and the
+OpenGL ES libraries of the Android emulator) and draws the scene off screen at any size, with key presses,
+taps and settings given as commands:
+
+```text
+python native-ui/tools/render_frames.py OUT_DIR 1920x1088 set:color=11 wait:2 shot:a.ppm key:up wait:1 shot:b.ppm stats
+```
+
+It reads the Python extractor's tree in `native-ui/resources`. `stats` prints
+the mean frame time, to compare a change with the code before it. The commands
+are listed at the top of `tests/xmb_frames.cpp`.
 
 ## Running the preview
 

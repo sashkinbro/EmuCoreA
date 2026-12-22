@@ -320,7 +320,7 @@ def extract_theme_assets(resource_dir: Path, staging: Path, files: list[dict], c
     if ptf_path.is_file():
         ptf = ptf_path.read_bytes()
         if len(ptf) >= 0x114 and ptf[:4] == b"\x00PTF":
-            offs = struct.unpack_from("<5I", ptf, 0x100)
+            offs = struct.unpack_from("<6I", ptf, 0x100)
             # Section 1: 480x272 wallpaper BMP
             sec1 = ptf[offs[1] : offs[2]]
             zp = sec1.find(b"\x78\x9c")
@@ -329,31 +329,40 @@ def extract_theme_assets(resource_dir: Path, staging: Path, files: list[dict], c
                 w, h, png = bmp24_to_png(bmp)
                 write_theme_png("cookies_bg", w, h, png, sha256(bmp))
             # Section 2: 8 category GIMs -> map PTF order to XMB 0..7
-            sec2 = ptf[offs[2] : offs[3]]
-            gims: list[bytes] = []
-            pos = 0
-            while len(gims) < 8:
-                zp = sec2.find(b"\x78\x9c", pos)
-                if zp < 0:
-                    break
-                try:
-                    dec = zlib.decompress(sec2[zp:])
-                    if dec.startswith(b"MIG."):
-                        gims.append(dec)
-                except zlib.error:
-                    pass
-                pos = zp + 2
+            def collect(section: bytes, limit: int) -> list[bytes]:
+                gims: list[bytes] = []
+                pos = 0
+                while len(gims) < limit:
+                    zp = section.find(b"\x78\x9c", pos)
+                    if zp < 0:
+                        break
+                    try:
+                        dec = zlib.decompress(section[zp:])
+                        if dec.startswith(b"MIG."):
+                            gims.append(dec)
+                    except zlib.error:
+                        pass
+                    pos = zp + 2
+                return gims
+
+            def write_gim(name: str, data: bytes) -> None:
+                decoded = gim.decode(data)
+                write_theme_png(name, decoded.width, decoded.height, gim.png_bytes(decoded), sha256(data))
+
+            gims = collect(ptf[offs[2] : offs[3]], 8)
             ptf_to_xmb = [1, 7, 2, 3, 4, 5, 6, 0]
             if len(gims) == 8:
                 for xmb_cat, ptf_idx in enumerate(ptf_to_xmb):
-                    decoded = gim.decode(gims[ptf_idx])
-                    write_theme_png(
-                        f"cookies_cat_{xmb_cat}",
-                        decoded.width,
-                        decoded.height,
-                        gim.png_bytes(decoded),
-                        sha256(gims[ptf_idx]),
-                    )
+                    write_gim(f"cookies_cat_{xmb_cat}", gims[ptf_idx])
+            # Section 3: 30 menu entries, each followed by its focus light. Section 4: settings bullet.
+            items = collect(ptf[offs[3] : offs[4]], 60)
+            if len(items) == 60:
+                for i, data in enumerate(items):
+                    write_gim(f"cookies_{'focus' if i % 2 else 'item'}_{i // 2:02d}", data)
+            bullet = collect(ptf[offs[4] : offs[5] if offs[5] > offs[4] else len(ptf)], 2)
+            if len(bullet) == 2:
+                write_gim("cookies_setting", bullet[0])
+                write_gim("cookies_setting_focus", bullet[1])
 
     # Extract authentic ATRAC3plus gameboot audio stream from flash0 gameboot.pmf
     pmf_path = resource_dir / "gameboot.pmf"

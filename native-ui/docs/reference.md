@@ -142,8 +142,10 @@ category row anchors and spacing, item spacing, the ease-out time constants
 (45 ms for the category row, 60 ms for item scrolling), the item order of each
 category, the item icon each label uses, and the background row medians.
 
-Set by eye against the frames rather than recovered from the firmware: the
-wave's camera offset and brightness, the glow around the selected icon, the text
-scale and baseline of each text style, and the layout of the game list over
-PIC1. These are listed in the README under "Known differences from the
+Also measured: the light and the edges of the Original wave, the panel colour of
+each background, the pulse of the focus light, and the layout of a settings page.
+
+Fitted or set by eye against the frames rather than recovered from the firmware:
+the camera of the Classic wave, the text scale and baseline of each text style,
+and the strength of the text shadow. These are listed in the README under "Known differences from the
 firmware".

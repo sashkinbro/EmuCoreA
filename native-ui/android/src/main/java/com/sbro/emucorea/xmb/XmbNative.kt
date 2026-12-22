@@ -94,6 +94,8 @@ object XmbNative {
         adhocChannel: Int,
         rssAutoUpdate: Boolean,
         touchControlsEnabled: Boolean = true,
+        sequentialPlayback: Boolean = true,
+        wlanPowerSave: Boolean = true,
     )
 
     external fun nativeGetState(): IntArray

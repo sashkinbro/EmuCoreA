@@ -33,7 +33,8 @@ firmware the user already has:
    `EBOOT.PBP`, a bare `DATA.BIN`, or a disc image (ISO/CSO/CHD) that carries
    one.
 
-Any 6.xx updater works. The menu icons in `topmenu_icon.rco` have positional
+Use a 6.60 or 6.61 updater. An older 6.xx one is accepted only if its category
+and Game-column icons are the same pictures; 6.10, for one, is refused. The menu icons in `topmenu_icon.rco` have positional
 labels that shift between versions, so after extraction every image the
 renderer loads is matched by the digest of its 6.60 source payload
 (`XmbExpectedImages`) and moved to the path the renderer expects. An icon that
@@ -106,9 +107,9 @@ development tools only and do not run on the device.
 Navigation and input
 
 - All eight categories (Settings, Extras, Photo, Music, Video, Game, Network,
-  Online) with item columns, animated category and item scrolling, the focus
-  glow, and the firmware's navigation sounds.
-- D-pad, gamepad buttons (confirm/back swappable) and touch: tap, swipe, long
+  Online) with item columns, animated category and item scrolling, each icon's own soft
+  shadow and pulsing focus light, and the firmware's navigation sounds.
+- D-pad, gamepad buttons (confirm/back swappable, Start confirms) and touch: tap, swipe, long
   press for the options menu, a two-finger tap for Back, and a first-use touch
   tutorial. Back opens a quit confirmation. Touch can be turned off in Settings.
 - The mode is the home screen's library view, locks to landscape, and keeps the
@@ -129,8 +130,8 @@ Settings column
 
 - Theme (style, colour, background, wave), Sound (key tone, background music,
   AVLS), Date & Time, System (system information, restore defaults), Video and
-  Connected Display (aspect mode, touch controls), Power Save (keep screen on)
-  and the other firmware entries. Changes apply immediately and persist.
+  Connected Display (aspect mode, touch controls), Power Save (how long the screen stays on without
+  input) and the other firmware entries. Changes apply immediately and persist.
 - Entries with no counterpart in EmuCoreA (slideshow, parental control level,
   ad hoc channel, RSS auto update, sequential play, WLAN power save) store the
   chosen value or only change what is displayed. System Update, Game Sharing,
@@ -140,9 +141,10 @@ Settings column
 
 Look and sound
 
-- The animated wave from the firmware model, the background gradient, the 12
-  themes (Original, Classic, Cookie, Piano Black and others) and the monthly
-  and extended colours. Colours are read from the installed firmware's swatches.
+- The two waves of the PSP: the filled one of the Original theme, and the lines
+  from the firmware model in the Classic theme. The background gradient, the 12
+  themes (Original, Classic, Cookie with its own icons, Piano Black and others)
+  and the monthly and extended colours. Colours are read from the installed firmware's swatches.
 - Opening and gameboot sequences that show the EmuCoreA name.
 - Status bar: clock with date and 12/24-hour formats, battery with charging
   animation, Wi-Fi, Bluetooth, AVLS and mute indicators, memory card activity
@@ -154,17 +156,18 @@ Look and sound
 Resources
 
 - Built on the device from the user's own firmware; nothing from it is in the
-  APK. Any 6.xx updater works, and a better one found later replaces the
-  installed resources in the background.
+  APK. A 6.60 or 6.61 updater is needed, and a better one found
+  later replaces the installed resources in the background.
 
 ## Known differences from the firmware
 
-- Wave placement, brightness and the glow around the selected icon are tuned by
-  eye against reference captures and are not pixel-exact.
+- Both waves are fitted to frames of the 6.60 shell, not taken from its code, so
+  they follow the same shapes and light but not the same moments.
 - The November (Mahogany) theme colour is EmuCoreA's own value. A colour name
   whose swatch is missing from the firmware uses a built-in approximation.
 - Text scale and baseline are set per text style from measurements. Text
-  shadows are a one-pixel offset copy of the glyph.
+  shadows are a blurred copy of the glyph, not the font's own shadow glyphs.
+- The descriptions under the selected setting are not shown.
 - Characters outside the firmware's Latin font come from the Android system
   font.
 - The opening sequence is composed from the firmware's glow textures rather
@@ -173,8 +176,8 @@ Resources
   name.
 - The 480x272 frame is widened to the device's aspect ratio when the aspect
   mode is Full Screen.
-- Reference captures cover 6.60. Other 6.xx firmware is handled by the digest
-  matching described above but has not been compared frame by frame.
+- Reference captures cover 6.60. Other firmware is handled by the
+  digest matching described above but has not been compared frame by frame.
 
 ## License
 
