@@ -139,7 +139,6 @@ namespace Libretro
    static retro_audio_sample_batch_t audio_batch_cb;
    static retro_input_poll_t input_poll_cb;
    static retro_input_state_t input_state_cb;
-   static retro_rumble_interface rumble_interface{};
    static retro_log_printf_t log_cb;
 #ifndef NDEBUG
    // A renderer change restarts this libretro session in the same process.
@@ -149,6 +148,34 @@ namespace Libretro
 
    bool g_pendingBoot = false;
    std::string g_bootErrorString;
+
+   // Rumble: hand PPSSPP's emulated vibration (set by the CwCheat 0xA0/0xA1
+   // codes, which plugins can drive by writing to RAM) to the frontend.
+   static retro_rumble_interface rumble{};
+   static bool rumbleQueried = false;
+   static uint16_t rumbleSent[2] = { 0xFFFF, 0xFFFF };
+
+   static void SendRumble(unsigned motor, uint16_t strength) {
+      if (rumble.set_rumble_state && rumbleSent[motor] != strength) {
+         rumble.set_rumble_state(0, motor == 0 ? RETRO_RUMBLE_STRONG : RETRO_RUMBLE_WEAK, strength);
+         rumbleSent[motor] = strength;
+      }
+   }
+
+   static void UpdateRumble() {
+      if (!rumbleQueried) {
+         rumbleQueried = true;
+         if (!environ_cb(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &rumble))
+            rumble.set_rumble_state = nullptr;
+      }
+      SendRumble(0, sceCtrlGetLeftVibration());
+      SendRumble(1, sceCtrlGetRightVibration());
+   }
+
+   static void StopRumble() {
+      SendRumble(0, 0);
+      SendRumble(1, 0);
+   }
 
    static bool detectVsyncSwapInterval = false;
    static bool detectVsyncSwapIntervalOptShown = true;
@@ -550,6 +577,7 @@ extern int DefaultDepthRaster();
 
 static void check_variables(CoreParameter &coreParam)
 {
+
    check_dynamic_variables(coreParam);
 
    struct retro_variable var = {0};
@@ -685,6 +713,10 @@ static void check_variables(CoreParameter &coreParam)
       else
          g_Config.bEnableCheats = true;
    }
+
+   var.key = "ppsspp_cheats_refresh";
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+      g_Config.iCwCheatRefreshIntervalMs = atoi(var.value);
 
    var.key = "ppsspp_psp_model";
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
@@ -1292,8 +1324,6 @@ void retro_init(void)
 
    if (environ_cb(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL))
       libretro_supports_bitmasks = true;
-   rumble_interface = {};
-   environ_cb(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &rumble_interface);
 
    // Builds the pointer to setting lookup, which sceReg's registry mapping uses.
    g_Config.Init();
@@ -1378,11 +1408,10 @@ void retro_init(void)
 
 void retro_deinit(void)
 {
-   if (rumble_interface.set_rumble_state) {
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_STRONG, 0);
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_WEAK, 0);
-   }
-   rumble_interface = {};
+   // A renderer change restarts this session in the same process: ask the frontend again.
+   Libretro::StopRumble();
+   Libretro::rumble = {};
+   Libretro::rumbleQueried = false;
    g_threadManager.Teardown();
 #ifndef NDEBUG
    g_logManager.RemoveExternalLogCallback(retro_log_handle);
@@ -1529,7 +1558,7 @@ namespace Libretro {
       // gotta do the backbuffer bind somewhere.
       using namespace Draw;
       if (draw) {
-         draw->BindFramebufferAsRenderTarget(draw->GetPrimarySwapchain(), {RPAction::CLEAR, RPAction::CLEAR, RPAction::CLEAR}, "BackBuffer");
+         draw->BindFramebufferAsRenderTarget(draw->GetPrimarySwapchain(), {RPAction::CLEAR, RPAction::CLEAR, RPAction::CLEAR, 0xFF000000}, "BackBuffer");
       }
 
       if (gpu && draw) {
@@ -1738,10 +1767,7 @@ bool retro_load_game(const struct retro_game_info *game) {
 }
 
 void retro_unload_game(void) {
-   if (rumble_interface.set_rumble_state) {
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_STRONG, 0);
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_WEAK, 0);
-   }
+   Libretro::StopRumble();
    if (Libretro::useEmuThread) {
       Libretro::EmuThreadStop();
    }
@@ -1960,6 +1986,7 @@ void retro_run(void) {
 
    // Process input.
    retro_input();
+   UpdateRumble();
 
    // The shared VR renderer's camera state is consumed by the emulation thread.
    if (useEmuThread && (Libretro::VRRequested() || Libretro::VRActive()))
@@ -1991,12 +2018,6 @@ void retro_run(void) {
    // The threaded renderer processes states on its own emulation thread.
    if (!useEmuThread)
       SaveState::Process();
-   if (rumble_interface.set_rumble_state) {
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_STRONG,
-         sceCtrlGetLeftVibration());
-      rumble_interface.set_rumble_state(0, RETRO_RUMBLE_WEAK,
-         sceCtrlGetRightVibration());
-   }
 }
 
 unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }

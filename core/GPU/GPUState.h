@@ -688,6 +688,9 @@ public:
 	// The camera offsets (GetRenderViewMatrix) apply, latched with the above. The view matrix then
 	// also depends on the projection, so changing the projection dirties the view too.
 	bool cameraOffsetActive;
+	// The camera hacks change what's on screen (offsets, field of view or aspect ratio), latched with the above.
+	// The PSP's culling then removes geometry that's visible, so we relax it like on VR.
+	bool cameraChanged;
 
 	// TODO: These should be accessed from the current VFB object directly.
 	u32 curRTWidth;
@@ -724,7 +727,8 @@ public:
 		if (mode != shaderDepalMode || (mode != ShaderDepalMode::OFF && texFormat != depalTextureFormat)) {
 			shaderDepalMode = mode;
 			depalTextureFormat = texFormat;
-			Dirty(DIRTY_FRAGMENTSHADER_STATE);
+			// The filtering in the depal uniform depends on the format (see PackDepalBits).
+			Dirty(DIRTY_FRAGMENTSHADER_STATE | DIRTY_DEPAL);
 		}
 	}
 

@@ -358,6 +358,8 @@ public:
 		ADRENO_SAMPLE_SHADING_BROKEN = 21,
 		PVR_MISSING_PASS_DEPENDENCY = 22,
 		PVR_SHADER_COMPILE_RACE = 23,
+		WINDOW_ALPHA_SHOWN = 24,  // Not the GPU: the system compositor blends our window with the backbuffer's alpha.
+		NO_DEPTH_CANNOT_DISCARD_STENCIL_PVR = 25,
 		MAX_BUG,
 	};
 
@@ -366,6 +368,9 @@ protected:
 
 	static_assert(sizeof(flags_) * 8 > MAX_BUG, "Ran out of space for bugs.");
 };
+
+// True where the system shows our window blended with the alpha in the backbuffer (Bugs::WINDOW_ALPHA_SHOWN).
+bool WindowAlphaShown();
 
 class RefCountedObject {
 public:
