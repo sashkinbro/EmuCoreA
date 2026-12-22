@@ -4304,9 +4304,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     pausedForBackground = true
                     _uiState.update { it.copy(isPaused = true) }
                     DiscordIntegration.setPaused(true)
-                    syncPendingPlayTime(forceCloud = false)
                     updateCrashContext(launchState = "paused")
-                } catch (_: Exception) { }
+                } catch (_: Exception) { return@withLock }
+                // Outside the lock: it may wait for the network, and coming back to the game takes the same lock.
+                syncCachedPlayTimeInBackground(forceCloud = false)
             }
         }
     }
