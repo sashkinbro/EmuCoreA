@@ -991,6 +991,7 @@ object EmulatorBridge {
     private fun sendPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
         if (!isNativeLoaded) return
         try {
+            UiTrace.padInput()
             NativeApp.setPadButton(padIndex, index, range, pressed)
         } catch (_: Exception) { }
     }

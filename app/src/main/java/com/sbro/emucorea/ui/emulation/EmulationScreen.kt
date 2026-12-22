@@ -242,6 +242,7 @@ import com.sbro.emucorea.core.RendererDefaults
 import com.sbro.emucorea.core.TARGET_FPS_CHOICES
 import com.sbro.emucorea.core.ppssppCoreOptionHelpRes
 import com.sbro.emucorea.core.PpssppCoreOptionLocalization
+import com.sbro.emucorea.core.UiTrace
 import com.sbro.emucorea.data.AchievementItem
 import com.sbro.emucorea.data.RetroAchievementsEvent
 import com.sbro.emucorea.data.RetroAchievementsRepository
@@ -404,6 +405,7 @@ fun EmulationScreen(
     // Reading liveState here would recompose the whole screen every second of play.
     val liveState = viewModel.uiState.collectAsState()
     val uiState by liveState.rememberCalmState()
+    if (UiTrace.ENABLED) SideEffect { UiTrace.rootRecomposed() }
     val cheatPackBrowserState = viewModel.cheatPackBrowser.collectAsState()
     val shaderBrowserState = viewModel.shaderBrowser.collectAsState()
     val driverBrowserState = viewModel.gpuDriverBrowser.collectAsState()
@@ -1085,6 +1087,8 @@ fun EmulationScreen(
 
         val companionStickSent = remember { PadKeyEmitCache() }
         RecomposeScope {
+        // Without a second screen nothing here may follow the values that change every second.
+        val shownThere = if (companionDisplay != null) liveState.value else uiState
         SecondDisplayHost(
             session = secondDisplaySession,
             active = uiState.isRunning,
@@ -1092,10 +1096,10 @@ fun EmulationScreen(
                 title = uiState.currentGameTitle.ifBlank { uiState.currentGameSubtitle },
                 artwork = uiState.currentGameCoverPath,
                 paused = uiState.isPaused,
-                timePlayed = stringResource(R.string.emulation_play_time_badge, formatPlayTime(liveState.value.activePlayTimeMs)),
+                timePlayed = stringResource(R.string.emulation_play_time_badge, formatPlayTime(shownThere.activePlayTimeMs)),
                 // The figure is formatted for the device locale, so "59,9" is as common as "59.9".
-                fps = liveState.value.fps.takeIf { it.replace(',', '.').toFloatOrNull()?.let { value -> value > 0f } == true },
-                speedPercent = liveState.value.speedPercent.toInt(),
+                fps = shownThere.fps.takeIf { it.replace(',', '.').toFloatOrNull()?.let { value -> value > 0f } == true },
+                speedPercent = shownThere.speedPercent.toInt(),
                 slot = uiState.currentSlot
             ),
             actions = CompanionActions(
@@ -3272,6 +3276,7 @@ private fun EmulationSidebarMenu(
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (UiTrace.ENABLED) SideEffect { UiTrace.menuRecomposed() }
     val gameHeader = rememberEmulationMenuGameHeader(uiState)
     val sectionTitleColor = MaterialTheme.colorScheme.primary
     16.dp

@@ -18,7 +18,6 @@ object UiTrace {
     const val MENU_VISIBLE = "ui.menu_visible"
     const val SETTINGS_PUBLISHED = "ui.settings_published"
     const val PROFILE_WRITES = "ui.profile_writes"
-    const val NATIVE_SET_SETTING = "ui.native_set_setting"
     const val CRASH_CONTEXT = "ui.crash_context"
     const val PAD_INPUT = "ui.pad_input"
     /** Recompositions of the game screen's root and of the game menu. */
@@ -29,7 +28,6 @@ object UiTrace {
     private object Counters {
         val settingsPublished = AtomicLong()
         val profileWrites = AtomicLong()
-        val nativeSetSetting = AtomicLong()
         val crashContext = AtomicLong()
         val padInput = AtomicLong()
         val rootRecompose = AtomicLong()
@@ -52,7 +50,6 @@ object UiTrace {
 
     fun settingsPublished() = bump(SETTINGS_PUBLISHED) { Counters.settingsPublished }
     fun profileWrite() = bump(PROFILE_WRITES) { Counters.profileWrites }
-    fun nativeSetSetting() = bump(NATIVE_SET_SETTING) { Counters.nativeSetSetting }
     fun crashContext() = bump(CRASH_CONTEXT) { Counters.crashContext }
     fun padInput() = bump(PAD_INPUT) { Counters.padInput }
     fun rootRecomposed() = bump(ROOT_RECOMPOSE) { Counters.rootRecompose }

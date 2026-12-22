@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -1393,6 +1394,24 @@ fun AppNavigation(
             // even before onboarding has been finished.
             if (startupDestination != StartupDestination.HOME && launchRequest.gamePath.isNullOrBlank()) {
                 return@LaunchedEffect
+            }
+            val runningRoute = navController.currentBackStackEntry
+                ?.takeIf { it.destination.hasRoute<EmulationRoute>() }
+                ?.toRoute<EmulationRoute>()
+            if (runningRoute != null && runningRoute.gamePath == launchRequest.gamePath) {
+                // The same game is already running: just return to it.
+                GameLaunchShortcut.clearLaunchRequest(activity?.intent)
+                return@LaunchedEffect
+            }
+            if (runningRoute != null) {
+                // Leave the other game first and wait until its screen is gone, so that its surface
+                // is not destroyed after the new game has created its own.
+                navController.popBackStack(HomeRoute, inclusive = false)
+                withTimeoutOrNull(3000) {
+                    navController.visibleEntries.first { entries ->
+                        entries.none { it.destination.hasRoute<EmulationRoute>() }
+                    }
+                }
             }
             navController.navigate(
                 EmulationRoute(
