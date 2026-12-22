@@ -70,6 +70,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EmuCoreA"
         tools:ignore="UnusedAttribute">
+        <!-- Lets Perfetto/simpleperf trace a release build; it does not make the app debuggable. -->
+        <profileable android:shell="true" />
         <meta-data
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />

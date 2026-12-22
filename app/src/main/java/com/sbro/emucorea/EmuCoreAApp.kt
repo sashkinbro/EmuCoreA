@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.ActivityManager
 import android.os.Build
 import android.os.Process
+import android.os.StrictMode
 import com.sbro.emucorea.core.AppAnalytics
 import com.sbro.emucorea.core.AppIconManager
 import com.sbro.emucorea.core.BackupSessionGate
@@ -37,6 +38,12 @@ class EmuCoreAApp : Application() {
                 ?: applicationInfo.processName
         }
         if (processName.endsWith(":discord")) return
+        if (BuildConfig.DEBUG) {
+            // Log only: shows disk work the game menu does on the main thread.
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build()
+            )
+        }
         // CrashLogger must be the very first thing — it catches crashes in all subsequent init steps
         CrashLogger.init(this)
         // Close play sessions a killed process left open, at their last heartbeat. Queued on the

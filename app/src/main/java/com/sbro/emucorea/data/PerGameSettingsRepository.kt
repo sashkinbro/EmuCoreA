@@ -1,15 +1,29 @@
 package com.sbro.emucorea.data
 
 import android.content.Context
+import android.util.Log
 import com.sbro.emucorea.core.AudioDefaults
+import com.sbro.emucorea.core.CrashLogger
 import com.sbro.emucorea.core.EmulatorBridge
 import com.sbro.emucorea.core.EmulatorStorage
 import com.sbro.emucorea.core.RendererDefaults
 import com.sbro.emucorea.core.UPSCALE_DEFAULT
+import com.sbro.emucorea.core.UiTrace
 import com.sbro.emucorea.core.normalizeUpscale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
 
 data class PerGameSettings(
     val gameKey: String,
@@ -113,23 +127,51 @@ data class TouchControlsLayoutProfile(
 class PerGameSettingsRepository(context: Context) {
     private val file = File(EmulatorStorage.appStateDir(context), "per-game-settings.json")
 
+    /**
+     * Runs [block] on [Dispatchers.IO] with exclusive access to the settings file.
+     *
+     * Every mutation rewrites the whole profile list, so a read-modify-write pair that
+     * overlaps another one drops the other's update. The lock lives in the companion
+     * because screens, workers and the emulation view model each create their own
+     * repository instance for the same file.
+     *
+     * [get] and [save] are blocking by design; call them inside this block for anything
+     * that runs on the main thread.
+     */
+    suspend fun <T> transaction(block: suspend () -> T): T =
+        withContext(Dispatchers.IO) { fileMutex.withLock { block() } }
+
+    /** Blocking read: call off the main thread, or inside [transaction]. */
     fun get(gameKey: String): PerGameSettings? = loadAll().firstOrNull { it.gameKey == gameKey }
 
+    /** Blocking read: call off the main thread, or inside [transaction]. */
     fun getAll(): List<PerGameSettings> = loadAll()
 
+    /** Blocking rewrite: call off the main thread, or inside [transaction]. */
     fun save(settings: PerGameSettings) {
-        val items = loadAll()
-            .filterNot { it.gameKey == settings.gameKey } +
-            settings.copy(updatedAt = System.currentTimeMillis())
-        writeAll(items.sortedBy { it.gameTitle.lowercase() })
+        commit { items -> items.withSaved(settings) }
+        writePending(throwOnError = true)
+    }
+
+    /**
+     * Write-behind save for the game menu: every instance sees [settings] at once,
+     * and the file is written [DEFERRED_WRITE_DELAY_MS] after the last such save, so a burst of
+     * clicks costs one disk write. Call [flushPendingWrites] where the last change must not be
+     * lost (menu closed, app in the background, game stopped). Any other write in between
+     * writes the pending profiles too.
+     */
+    fun saveDeferred(settings: PerGameSettings) {
+        commit { items -> items.withSaved(settings) }
+        scheduleDeferredWrite()
     }
 
     fun delete(gameKey: String) {
-        writeAll(loadAll().filterNot { it.gameKey == gameKey })
+        commit { items -> items.filterNot { it.gameKey == gameKey } }
+        writePending(throwOnError = true)
     }
 
     fun deleteAll() {
-        writeAll(emptyList())
+        replaceAll(emptyList())
     }
 
     fun exportJson(): JSONObject {
@@ -149,39 +191,198 @@ class PerGameSettingsRepository(context: Context) {
                 add(item.toPerGameSettings())
             }
         }
-        writeAll(items.sortedBy { it.gameTitle.lowercase() })
+        replaceAll(items.sortedBy { it.gameTitle.lowercase() })
     }
 
-    private fun loadAll(): List<PerGameSettings> {
-        if (!file.exists()) return emptyList()
-        return runCatching {
-            val root = JSONObject(file.readText())
-            val profiles = root.optJSONArray("profiles") ?: JSONArray()
+    private fun loadAll(): List<PerGameSettings> = synchronized(fileIoLock) {
+        runCatching { readProfiles() }.getOrDefault(emptyList())
+    }
+
+    /** The profiles as every instance sees them: pending changes first, else the parsed file. */
+    private fun readProfiles(): List<PerGameSettings> {
+        synchronized(fileIoLock) {
+            val current = cached?.takeIf { it.file == file }
+            // Profiles committed but not yet written are newer than the file.
+            if (current != null && !current.onDisk) return current.items
+            // The stamp check only catches a file replaced behind our back (restored backup,
+            // another storage root); our own writes refresh the cache.
+            val stamp = FileStamp.of(file)
+            if (stamp == null) {
+                // Keep pending profiles of another storage root (see below).
+                if (cached?.onDisk != false) cached = null
+                return emptyList()
+            }
+            current?.takeIf { it.stamp == stamp }?.let { return it.items }
             var hadLegacyClampingKeys = false
-            val items = buildList {
-                for (index in 0 until profiles.length()) {
-                    val item = profiles.optJSONObject(index) ?: continue
-                    hadLegacyClampingKeys = hadLegacyClampingKeys || item.hasLegacyClampingKeys()
-                    add(item.toPerGameSettings())
-                }
-            }
-            if (hadLegacyClampingKeys) {
-                writeAll(items.sortedBy { it.gameTitle.lowercase() })
-            }
-            items
-        }.getOrDefault(emptyList())
+            val items = parseOrSetAside { hadLegacyClampingKeys = true }
+                .let { parsed -> if (hadLegacyClampingKeys) parsed.sortedBy { it.gameTitle.lowercase() } else parsed }
+            // Pending profiles of another storage root must not be dropped: serve this file
+            // without caching it until they are written.
+            if (cached?.onDisk == false) return items
+            cached = CachedProfiles(file, stamp, items, revision = ++revision, onDisk = !hadLegacyClampingKeys)
+            // Rewrites the file without the legacy keys, off this thread.
+            if (hadLegacyClampingKeys) scheduleDeferredWrite()
+            return items
+        }
     }
 
-    private fun writeAll(items: List<PerGameSettings>) {
-        file.parentFile?.mkdirs()
-        file.writeText(
-            JSONObject().put(
-                "profiles",
-                JSONArray().apply {
-                    items.forEach { put(it.toJson()) }
+    /**
+     * A damaged file is renamed, not read as "no profiles": the next save would otherwise write
+     * the current game alone over the profiles of every other one.
+     */
+    private fun parseOrSetAside(onLegacyKeys: () -> Unit): List<PerGameSettings> = try {
+        parseProfiles(onLegacyKeys)
+    } catch (error: JSONException) {
+        val aside = File(file.parentFile, "per-game-settings.corrupt-${System.currentTimeMillis()}.json")
+        Files.move(file.toPath(), aside.toPath())
+        CrashLogger.logError(TAG, "Profiles are unreadable, kept as ${aside.name}", error)
+        emptyList()
+    }
+
+    private fun parseProfiles(onLegacyKeys: () -> Unit): List<PerGameSettings> {
+        val profiles = JSONObject(file.readText()).getJSONArray("profiles")
+        return buildList {
+            for (index in 0 until profiles.length()) {
+                val item = profiles.optJSONObject(index) ?: continue
+                if (item.hasLegacyClampingKeys()) onLegacyKeys()
+                add(item.toPerGameSettings())
+            }
+        }
+    }
+
+    /**
+     * Replaces the profiles in memory (all instances see it at once) and marks them for writing.
+     * [change] returns null to change nothing. A file that cannot be read throws here, so it is
+     * never overwritten with a partial list. Only memory is touched here: the file is written
+     * by [writePending], never under [fileIoLock], so readers on the main thread never wait
+     * for the disk.
+     */
+    private fun commit(change: (List<PerGameSettings>) -> List<PerGameSettings>?) {
+        // Pending profiles of another storage root go to their own file before this one's.
+        if (synchronized(fileIoLock) { cached?.let { !it.onDisk && it.file != file } } == true) {
+            writePending(throwOnError = false)
+        }
+        synchronized(fileIoLock) {
+            val next = change(readProfiles()) ?: return
+            cached = CachedProfiles(file, null, next, revision = ++revision, onDisk = false)
+        }
+    }
+
+    /** Replaces every profile without reading the old ones (they may be unreadable). */
+    private fun replaceAll(items: List<PerGameSettings>) {
+        synchronized(fileIoLock) {
+            cached = CachedProfiles(file, null, items, revision = ++revision, onDisk = false)
+        }
+        writePending(throwOnError = true)
+    }
+
+    /** Keeps what the file will hold: writing drops the fields the profile does not own. */
+    private fun List<PerGameSettings>.withSaved(settings: PerGameSettings): List<PerGameSettings> {
+        val stored = settings.copy(updatedAt = System.currentTimeMillis()).toJson().toPerGameSettings()
+        return (filterNot { it.gameKey == settings.gameKey } + stored).sortedBy { it.gameTitle.lowercase() }
+    }
+
+    private data class FileStamp(val modifiedMs: Long, val length: Long) {
+        companion object {
+            fun of(file: File): FileStamp? =
+                if (file.exists()) FileStamp(file.lastModified(), file.length()) else null
+        }
+    }
+
+    /**
+     * The profiles of [file] at [revision]. [onDisk] false: committed, not written yet
+     * ([stamp] is then meaningless).
+     */
+    private class CachedProfiles(
+        val file: File,
+        val stamp: FileStamp?,
+        val items: List<PerGameSettings>,
+        val revision: Long,
+        val onDisk: Boolean
+    )
+
+    companion object {
+        /** How long the game menu's changes wait before they are written together. */
+        internal const val DEFERRED_WRITE_DELAY_MS = 400L
+
+        private const val TAG = "PerGameSettings"
+
+        /** Serialises read-modify-write sequences for the single profiles file. */
+        private val fileMutex = Mutex()
+
+        /**
+         * Guards [cached] and [revision] only; held for memory work, never for disk I/O.
+         * Lock order: [diskLock] may take [fileIoLock], never the other way round.
+         */
+        private val fileIoLock = Any()
+
+        /** Serialises file writes. */
+        private val diskLock = Any()
+
+        /**
+         * The profiles, shared by every instance like the locks: reading a profile
+         * no longer parses the whole JSON on each call. Guarded by [fileIoLock].
+         */
+        private var cached: CachedProfiles? = null
+        private var revision = 0L
+
+        /** The newest revision on disk. Guarded by [diskLock]. */
+        private var writtenRevision = 0L
+
+        /** Process scope: the deferred write must outlive the screen that made the change. */
+        private val deferredScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private var deferredWrite: Job? = null
+
+        private fun scheduleDeferredWrite() {
+            synchronized(fileIoLock) {
+                deferredWrite?.cancel()
+                deferredWrite = deferredScope.launch {
+                    delay(DEFERRED_WRITE_DELAY_MS)
+                    flushPendingWrites()
                 }
-            ).toString(2)
-        )
+            }
+        }
+
+        /** Writes profiles saved with [saveDeferred] now. Blocking: call off the main thread. */
+        fun flushPendingWrites() = writePending(throwOnError = false)
+
+        /** True while committed profiles are not on disk yet. Tests only. */
+        internal val hasPendingWrites: Boolean
+            get() = synchronized(fileIoLock) { cached?.onDisk == false }
+
+        /**
+         * Writes the newest committed profiles, if they are not on disk yet. Two callers racing
+         * here write once: the second finds its revision already written. A failed write leaves
+         * the profiles pending, so the next write retries them.
+         */
+        private fun writePending(throwOnError: Boolean) {
+            synchronized(diskLock) {
+                val pending = synchronized(fileIoLock) { cached?.takeIf { !it.onDisk } } ?: return
+                if (pending.revision <= writtenRevision) return
+                try {
+                    UiTrace.profileWrite()
+                    val json = JSONObject().put(
+                        "profiles",
+                        JSONArray().apply { pending.items.forEach { put(it.toJson()) } }
+                    ).toString()
+                    pending.file.parentFile?.mkdirs()
+                    pending.file.replaceAtomically { it.write(json.toByteArray(Charsets.UTF_8)) }
+                } catch (error: Exception) {
+                    if (throwOnError) throw error
+                    Log.w(TAG, "Profile write failed; it stays pending", error)
+                    return
+                }
+                writtenRevision = pending.revision
+                synchronized(fileIoLock) {
+                    // A newer commit made while writing stays pending for its own write.
+                    if (cached?.revision == pending.revision) {
+                        cached = CachedProfiles(
+                            pending.file, FileStamp.of(pending.file), pending.items, pending.revision, onDisk = true
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

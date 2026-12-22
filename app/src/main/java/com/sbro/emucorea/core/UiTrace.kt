@@ -1,0 +1,64 @@
+package com.sbro.emucorea.core
+
+import android.os.Trace
+import com.sbro.emucorea.BuildConfig
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Perfetto markers for the game menu and the on-screen controls.
+ *
+ * Only in debug and benchmark builds: [ENABLED] is a compile-time false in release, so every call
+ * there folds away to nothing (call sites that would still do work, like a SideEffect, check it
+ * too). Where it is on, each call first asks [Trace.isEnabled], one cheap read, so nothing is
+ * recorded or allocated while no trace is being captured.
+ */
+object UiTrace {
+    const val ENABLED = BuildConfig.UI_TRACE
+
+    const val MENU_VISIBLE = "ui.menu_visible"
+    const val SETTINGS_PUBLISHED = "ui.settings_published"
+    const val PROFILE_WRITES = "ui.profile_writes"
+    const val NATIVE_SET_SETTING = "ui.native_set_setting"
+    const val CRASH_CONTEXT = "ui.crash_context"
+    const val PAD_INPUT = "ui.pad_input"
+    /** Recompositions of the game screen's root and of the game menu. */
+    const val ROOT_RECOMPOSE = "ui.root_recompose"
+    const val MENU_RECOMPOSE = "ui.menu_recompose"
+
+    /** Only touched behind [ENABLED], so a release build drops it (and every counter) entirely. */
+    private object Counters {
+        val settingsPublished = AtomicLong()
+        val profileWrites = AtomicLong()
+        val nativeSetSetting = AtomicLong()
+        val crashContext = AtomicLong()
+        val padInput = AtomicLong()
+        val rootRecompose = AtomicLong()
+        val menuRecompose = AtomicLong()
+    }
+
+    inline fun <T> section(name: String, block: () -> T): T {
+        if (!ENABLED || !Trace.isEnabled()) return block()
+        Trace.beginSection(name)
+        try {
+            return block()
+        } finally {
+            Trace.endSection()
+        }
+    }
+
+    fun menuVisible(visible: Boolean) {
+        if (ENABLED && Trace.isEnabled()) Trace.setCounter(MENU_VISIBLE, if (visible) 1 else 0)
+    }
+
+    fun settingsPublished() = bump(SETTINGS_PUBLISHED) { Counters.settingsPublished }
+    fun profileWrite() = bump(PROFILE_WRITES) { Counters.profileWrites }
+    fun nativeSetSetting() = bump(NATIVE_SET_SETTING) { Counters.nativeSetSetting }
+    fun crashContext() = bump(CRASH_CONTEXT) { Counters.crashContext }
+    fun padInput() = bump(PAD_INPUT) { Counters.padInput }
+    fun rootRecomposed() = bump(ROOT_RECOMPOSE) { Counters.rootRecompose }
+    fun menuRecomposed() = bump(MENU_RECOMPOSE) { Counters.menuRecompose }
+
+    private inline fun bump(name: String, counter: () -> AtomicLong) {
+        if (ENABLED && Trace.isEnabled()) Trace.setCounter(name, counter().incrementAndGet())
+    }
+}

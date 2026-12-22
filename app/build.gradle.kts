@@ -64,6 +64,8 @@ android {
         targetSdk = 37
         versionCode = 68
         versionName = "0.2.6"
+        // UI tracing markers and counters (core/UiTrace): compiled out of release.
+        buildConfigField("boolean", "UI_TRACE", "true")
 
         buildConfigField("String", "FEEDBACK_ENDPOINT", buildConfigString(feedbackEndpoint))
         buildConfigField("String", "FEEDBACK_API_KEY", buildConfigString(feedbackApiKey))
@@ -107,6 +109,7 @@ android {
         debug {
         }
         release {
+            buildConfigField("boolean", "UI_TRACE", "false")
             if (releaseSigningConfigured) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -122,6 +125,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // Release code (R8, release native core) signed with the debug key and the same
+        // application id, so it installs over a debug build and keeps its SAF grants.
+        // Only for measuring the UI; never shipped.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            isDebuggable = false
+            // The measuring build keeps the UI markers the release build drops.
+            buildConfigField("boolean", "UI_TRACE", "true")
         }
     }
     compileOptions {
@@ -221,6 +235,8 @@ dependencies {
     testImplementation(libs.json)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     @Suppress("AvoidDuplicateDependencies")
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
