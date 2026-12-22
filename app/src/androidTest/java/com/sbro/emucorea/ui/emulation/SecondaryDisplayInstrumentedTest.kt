@@ -3,6 +3,7 @@
 package com.sbro.emucorea.ui.emulation
 
 import android.content.Intent
+import com.sbro.emucorea.hasSettingTitle
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.hardware.display.DisplayManager
@@ -85,7 +86,7 @@ class SecondaryDisplayInstrumentedTest {
             instrumentation.runOnMainSync { model.toggleMenu() }
             val graphics = context.getString(R.string.settings_graphics_tab)
             compose.onNodeWithContentDescription(graphics, ignoreCase = true).performClick()
-            val switch = compose.onNodeWithText(context.getString(R.string.settings_dual_screen_gameplay))
+            val switch = compose.onNode(hasSettingTitle(context.getString(R.string.settings_dual_screen_gameplay)))
             switch.performScrollTo().performClick()
             instrumentation.runOnMainSync { model.toggleMenu() }
             awaitGuestFrame(surface, secondaryId)

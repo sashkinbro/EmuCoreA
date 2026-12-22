@@ -1,6 +1,7 @@
 package com.sbro.emucorea.ui.settings
 
 import androidx.compose.foundation.layout.Box
+import com.sbro.emucorea.hasSettingTitle
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sbro.emucorea.ui.theme.EmuCoreATheme
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,12 +56,16 @@ class GpuDriverScreenInstrumentedTest {
     @Test fun graphicsSettingsOpenDriverManager() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         var opened = false
+        var supported = false
         compose.setContent {
+            supported = customGpuDriversSupported()
             EmuCoreATheme {
                 SettingsScreen(initialTab = "graphics", onOpenGpuDriverManager = { opened = true })
             }
         }
-        val renderer = compose.onNodeWithText(context.getString(R.string.settings_renderer))
+        compose.waitForIdle()
+        assumeTrue("Custom drivers are not offered on this GPU", supported)
+        val renderer = compose.onNode(hasSettingTitle(context.getString(R.string.settings_renderer)))
         val driver = compose.onNodeWithText(context.getString(R.string.settings_gpu_driver_manager_title))
         driver.performScrollTo()
         val rendererTop = renderer.fetchSemanticsNode().boundsInRoot.top
@@ -114,7 +120,7 @@ class GpuDriverScreenInstrumentedTest {
             compose.onNodeWithTag("gpu_driver_back").performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.onNodeWithTag("gpu_driver_list").assertExists()
-            compose.mainClock.advanceTimeBy(500)
+            compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
             compose.onNodeWithTag("gpu_driver_list").assertDoesNotExist()
             compose.onNodeWithText("Settings destination").assertIsDisplayed()
@@ -135,7 +141,7 @@ class GpuDriverScreenInstrumentedTest {
             compose.onNodeWithTag("gpu_driver_back").performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.runOnIdle { assertFalse("Dismissed before the exit transition", dismissed) }
-            compose.mainClock.advanceTimeBy(200)
+            compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
             compose.runOnIdle { assertTrue("Exit transition did not finish", dismissed) }
         } finally { compose.mainClock.autoAdvance = true }

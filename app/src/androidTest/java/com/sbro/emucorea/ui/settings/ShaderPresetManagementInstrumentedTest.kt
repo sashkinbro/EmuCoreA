@@ -1,6 +1,8 @@
 package com.sbro.emucorea.ui.settings
 
 import android.content.Context
+import com.sbro.emucorea.hasSettingTitle
+import com.sbro.emucorea.performSettingRowClick
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -47,7 +49,7 @@ class ShaderPresetManagementInstrumentedTest {
             }
         }
         val delete = context.getString(R.string.delete)
-        compose.onNodeWithText("Shader choice").performClick()
+        compose.onNode(hasSettingTitle("Shader choice")).performSettingRowClick()
         compose.onNodeWithText(context.getString(R.string.settings_shader_presets_manage)).performClick()
         compose.onNodeWithText(context.getString(R.string.settings_general_tab)).performClick()
         // Opening a category scrolls to its current shader; protected leading options may be offscreen.

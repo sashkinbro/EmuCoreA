@@ -269,9 +269,9 @@ class CoverArtRepositoryInstrumentedTest {
         assertTrue(repository.needsCoverDownload(game, 0))
     }
 
-    @Test fun disabledCoversAndCustomArtworkDoNotTriggerDownloads() = withRepository { repository, _ ->
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val custom = File(context.filesDir, "library/custom-game-covers/custom.png")
+    @Test fun disabledCoversAndCustomArtworkDoNotTriggerDownloads() = withRepository { repository, root ->
+        // The repository was given `root` as its files directory.
+        val custom = File(root, "library/custom-game-covers/custom.png")
         val game = GameItem(title = "Tekken 6", path = "/games/tekken.iso", fileName = "tekken.iso", fileSize = 1, lastModified = 0, coverArtPath = custom.absolutePath)
         assertFalse(repository.needsCoverDownload(game, 0))
         assertFalse(repository.needsCoverDownload(game.copy(coverArtPath = null), AppPreferences.COVER_ART_STYLE_DISABLED))
