@@ -134,6 +134,28 @@ class PspCatalogRepository(private val context: Context) {
         }
     }
 
+    /** Like [findBestMatchId] but exact only: a wrong match would merge the stats of two games. */
+    fun findCatalogMatchId(serial: String?, title: String?): Long? {
+        if (!ensureDatabaseReady()) return null
+        PspCoverIndexRepository(context).findGameId(serial, title)?.let { return it }
+        val db = getDatabase() ?: return null
+        val serials = listOfNotNull(serial?.normalizeSerialForMatch()?.takeIf { it.isNotBlank() })
+        findIdByDatabaseSerial(db, serials)?.let { return it }
+        val titles = listOfNotNull(title?.let(::normalizeIdentityTitle)?.takeIf { it.isNotBlank() })
+        return findExactTitleId(db, titles)
+    }
+
+    fun getCoverUrl(igdbId: Long): String? {
+        if (!ensureDatabaseReady()) return null
+        val db = getDatabase() ?: return null
+        return db.rawQuery(
+            "SELECT cover_url FROM games WHERE igdb_id = ? LIMIT 1",
+            arrayOf(igdbId.toString())
+        ).use { cursor ->
+            if (cursor.moveToFirst()) toHighResImageUrl(cursor.getStringOrNull(0)) else null
+        }
+    }
+
     fun findBestMatchId(serial: String?, title: String?): Long? {
         if (!ensureDatabaseReady()) return null
         val candidateSerials = listOfNotNull(serial)

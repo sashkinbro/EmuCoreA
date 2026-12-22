@@ -70,6 +70,8 @@ ui-debug.log
 firebase.json
 firestore.rules
 firestore.indexes.json
+/functions/
+/firebase-tests/
 
 # Firebase client configuration for this app
 /app/google-services.json
