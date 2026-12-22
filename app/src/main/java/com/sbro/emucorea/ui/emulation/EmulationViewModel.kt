@@ -43,6 +43,7 @@ import com.sbro.emucorea.core.resolveAndroidGamePhase
 import com.sbro.emucorea.core.UiTrace
 import com.sbro.emucorea.core.normalizeUpscale
 import com.sbro.emucorea.data.AppPreferences
+import com.sbro.emucorea.data.GameMenuMotionSpec
 import com.sbro.emucorea.data.InputRemapRepository
 import com.sbro.emucorea.data.SettingsSnapshot
 import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
@@ -96,9 +97,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -383,7 +381,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         ?: GpuHardwareProfiles.gpuDisplayName()
     private val androidGamePerformance = AndroidGamePerformance(application)
     private val _uiState = MutableStateFlow(
-        EmulationUiState(performanceOverlayHeader = buildPerformanceOverlayHeader(application))
+        EmulationUiState(
+            runtimeFailure = EmulatorBridge.runtimeFailure.value,
+            performanceOverlayHeader = buildPerformanceOverlayHeader(application)
+        )
     )
     private val _keyboardMouseOverride = MutableStateFlow<KeyboardMouseSettings?>(null)
     val keyboardMouseOverride: StateFlow<KeyboardMouseSettings?> = _keyboardMouseOverride.asStateFlow()
@@ -414,10 +415,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var rawGpuDriverCatalog: List<RemoteGpuDriver> = emptyList()
     // Derive terminal presentation from authoritative runtime state. Deferred
     // startup/save-load coroutines cannot overwrite a fatal error with Running.
-    val uiState: StateFlow<EmulationUiState> = combine(_uiState, EmulatorBridge.runtimeFailure) {
-        state, failure -> state.withRuntimeFailure(failure)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly,
-        _uiState.value.withRuntimeFailure(EmulatorBridge.runtimeFailure.value))
+    // Derived on read, without a coroutine in between: a change is visible to the screen at once.
+    val uiState: StateFlow<EmulationUiState> = _uiState.mapState { it.withRuntimeFailure(it.runtimeFailure) }
     private val lifecycleMutex = Mutex()
     // The core and disk half of every in-game settings change, in click order. Its own scope, not
     // viewModelScope: a change still queued when the screen goes away must not be lost.
@@ -475,6 +474,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private val playTimeSyncMutex = Mutex()
     init {
         viewModelScope.launch(Dispatchers.IO) { PpssppCoreOptionLocalization.preload(getApplication()) }
+        viewModelScope.launch {
+            EmulatorBridge.runtimeFailure.collect { failure -> _uiState.update { it.copy(runtimeFailure = failure) } }
+        }
+        viewModelScope.launch {
+            preferences.gameMenuMotion.collect { menuExitMillis = it.sanitized().exit.durationMs.toLong() }
+        }
         viewModelScope.launch {
             preferences.migrateOverlayLayoutIfNeeded()
         }
@@ -1310,7 +1315,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
                 _uiState.update {
                     it.copy(
-                        statusMessage = "status_applying_config"
+                        statusMessage = "status_applying_config",
+                        // What the core is about to get: the menu shows it, and profile writes keep it.
+                        audioVolume = config.audioVolume,
+                        audioMuted = config.audioMuted
                     )
                 }
                 delay(200.milliseconds)
@@ -1769,16 +1777,21 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         val showMenu = !_uiState.value.showMenu
         if (showMenu) {
             pausedForBackground = false
+            // The menu state first, so the panel starts in this frame; the rest follows.
             _uiState.update { it.copy(showMenu = true, isPaused = true) }
             UiTrace.menuVisible(true)
+            resumeAfterMenuJob?.cancel()
             EmulatorBridge.resetKeyStatus()
             refreshSaveStateMetadata()
             DiscordIntegration.setPaused(true)
             updateCrashContext(launchState = "paused")
             viewModelScope.launch(Dispatchers.IO) {
-                try {
-                    EmulatorBridge.pause()
-                } catch (_: Exception) { }
+                // After a resume that a menu closed a moment ago may still be doing.
+                lifecycleMutex.withLock {
+                    if (_uiState.value.showMenu) {
+                        val _ = runCatching { EmulatorBridge.pause() }
+                    }
+                }
             }
         } else {
             closeMenu()
@@ -1848,17 +1861,32 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /** How long the menu's exit animation runs (Settings -> Game menu animation). */
+    @Volatile
+    private var menuExitMillis = GameMenuMotionSpec().exit.durationMs.toLong()
+    private var resumeAfterMenuJob: Job? = null
+
     private fun closeMenu() {
         pausedForBackground = false
         _uiState.update { it.copy(showMenu = false, isPaused = false) }
         UiTrace.menuVisible(false)
-        flushProfileWrites()
         DiscordIntegration.setPaused(false)
         updateCrashContext(launchState = "running")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                EmulatorBridge.resume()
-            } catch (_: Exception) { }
+        // The core starts again once the menu has slid away: resuming it and writing the profile inside
+        // the exit animation made the close stutter. The state is read as it is then, so a menu opened
+        // again or a game sent to the background meanwhile stays paused.
+        resumeAfterMenuJob?.cancel()
+        resumeAfterMenuJob = viewModelScope.launch {
+            delay(menuExitMillis.milliseconds)
+            withContext(Dispatchers.IO) {
+                lifecycleMutex.withLock {
+                    val state = _uiState.value
+                    if (!state.showMenu && !state.isPaused && !isShuttingDown) {
+                        val _ = runCatching { EmulatorBridge.resume() }
+                    }
+                }
+            }
+            flushProfileWrites()
         }
     }
 
@@ -3446,16 +3474,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
             shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
             shaderChainPreset = resolvedShaderPreset,
-            audioVolume = if ("audioVolume" in audioOverrideKeys) {
-                existingProfile?.audioVolume ?: runtimeProfile.audioVolume
-            } else {
-                runtimeProfile.audioVolume
-            },
-            audioMuted = if ("audioMuted" in audioOverrideKeys) {
-                existingProfile?.audioMuted ?: runtimeProfile.audioMuted
-            } else {
-                runtimeProfile.audioMuted
-            },
             audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
                 existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
             } else {
@@ -3551,9 +3569,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 gamepadLeftStickAntiDeadzone = settings.gamepadLeftStickAntiDeadzone,
                 gamepadRightStickAntiDeadzone = settings.gamepadRightStickAntiDeadzone,
                 gamepadLeftStickCurve = settings.gamepadLeftStickCurve,
-                gamepadRightStickCurve = settings.gamepadRightStickCurve
+                gamepadRightStickCurve = settings.gamepadRightStickCurve,
+                audioVolume = settings.audioVolume,
+                audioMuted = settings.audioMuted
             )
         }
+        EmulatorBridge.setSetting("EmuCoreA/Audio", "Volume", "int", settings.audioVolume.toString())
+        EmulatorBridge.setSetting("EmuCoreA/Audio", "Mute", "bool", settings.audioMuted.toString())
         withContext(Dispatchers.IO) {
             refreshShaderBrowserSelection()
             // Profile reset removes the game shader override, so the live
@@ -3830,7 +3852,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             autoLoadOnStart = autoLoadOnStart,
             targetFps = targetFps,
             ntscFramerate = ntscFramerate,
-            palFramerate = palFramerate
+            palFramerate = palFramerate,
+            audioVolume = audioVolume,
+            audioMuted = audioMuted
         )
     }
 
@@ -3842,6 +3866,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (upscale != settings.upscaleMultiplier) add("upscaleMultiplier")
         if (aspectRatio != settings.aspectRatio) add("aspectRatio")
         if (localMultiplayerMode != settings.localMultiplayerMode) add("localMultiplayerMode")
+        if (audioVolume != settings.audioVolume) add("audioVolume")
+        if (audioMuted != settings.audioMuted) add("audioMuted")
         if (showFps != settings.showFps) add("showFps")
         if (fpsOverlayMode != settings.fpsOverlayMode) add("fpsOverlayMode")
         if (enableCheats != settings.enableCheats) add("enableCheats")

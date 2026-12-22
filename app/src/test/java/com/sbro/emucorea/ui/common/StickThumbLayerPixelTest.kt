@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /**
- * The stick thumb now moves in its own layer (C-phase 1): a finger move changes layer properties
+ * The stick thumb now moves in its own layer: a finger move changes layer properties
  * only, no layout pass. It must look exactly as the old `offset(...).graphicsLayer { scale }`, and
  * it must still follow the finger in every style.
  */

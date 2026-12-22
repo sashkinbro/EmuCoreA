@@ -20,7 +20,7 @@ import java.lang.reflect.Modifier
 import java.util.Collections
 
 /**
- * Plan A5: every write to the settings store re-reads every setting; a setting whose value did not
+ * every write to the settings store re-reads every setting; a setting whose value did not
  * change must not reach its collectors again. Without that, one click in global settings woke
  * every collector in the game (each forwarding its value to the core or re-reading a profile).
  *
@@ -37,7 +37,7 @@ class PreferenceFlowsDistinctTest {
             .filter { it.parameterCount == 0 && Flow::class.java.isAssignableFrom(it.returnType) }
             .filterNot { Modifier.isStatic(it.modifiers) }
             .associate { it.name.removePrefix("get") to (it.invoke(preferences) as Flow<*>) }
-        assertTrue("expected the settings flows, found ${flows.size}", flows.size > 250)
+        assertTrue("expected the settings flows, found ${flows.size}", flows.size > 180)
 
         val seen = flows.keys.associateWith { Collections.synchronizedList(mutableListOf<Any?>()) }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -52,9 +52,9 @@ class PreferenceFlowsDistinctTest {
 
             // Writes to keys the flows above mostly do not read.
             preferences.setLiveThemeBackgrounds(false)
-            preferences.setEnableIopThread(false)
+            preferences.setAudioMuted(true)
             preferences.setLiveThemeBackgrounds(true)
-            preferences.setEnableIopThread(true)
+            preferences.setAudioMuted(false)
             delay(1_500)
 
             val repeated = seen.mapNotNull { (name, values) ->

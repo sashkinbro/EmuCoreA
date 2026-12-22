@@ -14,6 +14,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -1685,11 +1687,13 @@ fun EmulationScreen(
         }
         AnimatedVisibility(
             visible = gameMenuEdgeHandle && !uiState.showMenu && !showControlsEditor,
-            enter = fadeIn(tween(220)),
-            exit = fadeOut(tween(140)),
+            enter = EnterTransition.None,
+            exit = ExitTransition.None,
             // Above the performance stats (30), so the quick dock is never drawn under them; below toasts and the menu.
             modifier = Modifier.fillMaxSize().zIndex(31f)
         ) {
+            // The box fills the screen: a fade with a layer would render all of it offscreen over the game.
+            Box(Modifier.fillMaxSize().then(fadeWithoutLayer(enterMillis = 220, exitMillis = 140))) {
             GameMenuEdgeHandleHost(
                 look = GameMenuHandleLook(
                     style = gameMenuHandleStyle,
@@ -1717,6 +1721,7 @@ fun EmulationScreen(
                     )
                 }
             )
+            }
         }
 
         // On-screen controls
@@ -1874,13 +1879,14 @@ fun EmulationScreen(
         val gameMenuMotion by controlPreferences.gameMenuMotion.collectAsState(initial = GameMenuMotionSpec())
         AnimatedVisibility(
             visible = uiState.showMenu && !showControlsEditor,
-            enter = gameMenuMotion.enterTransition(),
-            exit = gameMenuMotion.exitTransition(),
+            enter = gameMenuMotion.enterTransition(includeFade = false),
+            exit = gameMenuMotion.exitTransition(includeFade = false),
             modifier = Modifier.fillMaxHeight()
         ) {
+            val menuFade = gameMenuFade(gameMenuMotion)
             gameMenuStateHolder.SaveableStateProvider("emulation_game_menu") {
             Box(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().then(menuFade)
             ) {
                 Box(
                     modifier = Modifier
