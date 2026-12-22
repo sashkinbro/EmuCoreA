@@ -110,6 +110,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -579,27 +580,39 @@ fun HomeScreen(
                 label = "home-library-mode"
             ) { shelfMode ->
                 if (shelfMode) {
-                    XmbScreen(
-                        games = uiState.games,
-                        isLoadingGames = uiState.isLoading || uiState.isBootstrapping,
-                        onGameSelected = { index ->
-                            val game = uiState.games.getOrNull(index)
-                            if (game != null) {
-                                onLaunchFromXmb(game.path, null)
-                            }
-                        },
-                        onSaveSelected = onLaunchFromXmb,
-                        onDeleteGame = { game ->
-                            val _ = runCatching {
-                                com.sbro.emucorea.core.DocumentPathResolver.resolveFilePath(context, game.path)?.let {
-                                    java.io.File(it).delete()
+                    // On wide screens the side panel leaves one frame after the switch. A surface created
+                    // beside it kept that narrower clip for good (the right side of the menu stayed
+                    // black), so it is created once the screen has its final size.
+                    var layoutSettled by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        repeat(3) { withFrameNanos { } }
+                        layoutSettled = true
+                    }
+                    if (!layoutSettled) {
+                        Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+                    } else {
+                        XmbScreen(
+                            games = uiState.games,
+                            isLoadingGames = uiState.isLoading || uiState.isBootstrapping,
+                            onGameSelected = { index ->
+                                val game = uiState.games.getOrNull(index)
+                                if (game != null) {
+                                    onLaunchFromXmb(game.path, null)
                                 }
-                            }
-                            viewModel.refreshGames()
-                        },
-                        onExitXmb = viewModel::toggleShelfMode,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                            },
+                            onSaveSelected = onLaunchFromXmb,
+                            onDeleteGame = { game ->
+                                val _ = runCatching {
+                                    com.sbro.emucorea.core.DocumentPathResolver.resolveFilePath(context, game.path)?.let {
+                                        java.io.File(it).delete()
+                                    }
+                                }
+                                viewModel.refreshGames()
+                            },
+                            onExitXmb = viewModel::toggleShelfMode,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 } else {
                     val columns = if (isListView) GridCells.Fixed(1) else GridCells.Adaptive(minSize = minCellSize)
 
