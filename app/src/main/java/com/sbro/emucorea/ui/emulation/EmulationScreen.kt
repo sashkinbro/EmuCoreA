@@ -1,7 +1,6 @@
 
 package com.sbro.emucorea.ui.emulation
 
-import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
@@ -148,7 +147,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -2280,23 +2278,10 @@ fun EmulationScreen(
     }
 
     if (pendingGamepadActionId != null && uiState.runtimeFailure == null) {
-        val dialogFocusRequester = remember { FocusRequester() }
-
-        LaunchedEffect(Unit) {
-            dialogFocusRequester.requestFocus()
-        }
-
         AlertDialog(
             onDismissRequest = { pendingGamepadActionId = null },
-            modifier = Modifier
-                .focusRequester(dialogFocusRequester)
-                .focusable()
-                .onPreviewKeyEvent { keyEvent ->
-                    GamepadManager.handleBindingCapture(keyEvent.nativeKeyEvent)
-                },
             title = { Text(stringResource(R.string.settings_gamepad_mapping_listening_title)) },
             text = {
-                GamepadAxisBindingCapture()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,

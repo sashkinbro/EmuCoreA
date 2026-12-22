@@ -1,6 +1,5 @@
 package com.sbro.emucorea.ui.settings
 
-import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.dialogCutoutPadding
 import com.sbro.emucorea.ui.emulation.SecondaryDisplaySettingsRows
@@ -33,7 +32,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,7 +163,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -698,25 +695,12 @@ fun SettingsScreen(
     }
 
     if (pendingGamepadActionId.value != null) {
-        val dialogFocusRequester = remember { FocusRequester() }
-
-        LaunchedEffect(Unit) {
-            dialogFocusRequester.requestFocus()
-        }
-
         AlertDialog(
             onDismissRequest = { pendingGamepadActionId.value = null },
-            modifier = Modifier
-                .focusRequester(dialogFocusRequester)
-                .focusable()
-                .onPreviewKeyEvent { keyEvent ->
-                    GamepadManager.handleBindingCapture(keyEvent.nativeKeyEvent)
-                },
             title = {
                 Text(stringResource(R.string.settings_gamepad_mapping_listening_title))
             },
             text = {
-                GamepadAxisBindingCapture()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,

@@ -1,8 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
-import android.view.InputDevice
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -37,11 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -586,24 +579,7 @@ private fun KeyboardMouseMappingDialog(
 
     val activeCapture = capture
     if (activeCapture != null) {
-        // Dialogs own a separate window, so the Activity dispatch pipeline does not
-        // see their key/pointer events. Capture them here while the listener is open.
-        val captureFocusRequester = remember { FocusRequester() }
-        LaunchedEffect(activeCapture.source, activeCapture.actionId) {
-            val _ = runCatching { captureFocusRequester.requestFocus() }
-        }
         AppAlertDialog(
-            modifier = Modifier
-                .focusRequester(captureFocusRequester)
-                .focusable()
-                .onPreviewKeyEvent { keyEvent ->
-                    KeyboardMouseManager.handleKeyBindingCapture(keyEvent.nativeKeyEvent)
-                }
-                .pointerInteropFilter { event ->
-                    val isMouse = event.isFromSource(InputDevice.SOURCE_MOUSE) ||
-                        event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)
-                    isMouse && KeyboardMouseManager.handleMouseBindingCapture(event)
-                },
             onDismissRequest = { KeyboardMouseManager.cancelBindingCapture() },
             confirmButton = {
                 TextButton(onClick = { KeyboardMouseManager.cancelBindingCapture() }) {

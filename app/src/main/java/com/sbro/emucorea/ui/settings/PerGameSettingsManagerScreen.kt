@@ -1,6 +1,5 @@
 package com.sbro.emucorea.ui.settings
 
-import com.sbro.emucorea.ui.common.GamepadAxisBindingCapture
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
 import android.os.Build
@@ -2155,7 +2154,6 @@ private fun PerGameGamepadMappingDialog(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         pendingActionId?.let { actionId ->
-            GamepadAxisBindingCapture()
             Text(
                 text = stringResource(
                     R.string.settings_gamepad_mapping_listening_player_desc,
@@ -2424,7 +2422,7 @@ private fun SettingsSnapshot.toPerGameSettings(game: GameItem): PerGameSettings 
     )
 }
 
-private fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): PerGameSettings {
+internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): PerGameSettings {
     // Interface overrides are always sparse, whatever the profile's own providedKeys say.
     val effectiveInterface = interfaceSettings
         ?.resolveAgainst(defaultProfile.interfaceSettings ?: PerGameInterfaceSettings())
@@ -2437,6 +2435,9 @@ private fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): Per
         gameTitle = gameTitle,
         gameSerial = gameSerial,
         keyboardMouse = pick("keyboardMouse", keyboardMouse, defaultProfile.keyboardMouse),
+        gamepadBindingsByPad = pick("gamepadBindingsByPad", gamepadBindingsByPad, defaultProfile.gamepadBindingsByPad),
+        touchControlsLayout = pick("touchControlsLayout", touchControlsLayout, defaultProfile.touchControlsLayout),
+        customTouchControls = pick("customTouchControls", customTouchControls, defaultProfile.customTouchControls),
         renderer = pick("renderer", renderer, defaultProfile.renderer),
         gpuDriverType = pick("gpuDriverType", gpuDriverType, defaultProfile.gpuDriverType),
         customDriverPath = pick("customDriverPath", customDriverPath, defaultProfile.customDriverPath),

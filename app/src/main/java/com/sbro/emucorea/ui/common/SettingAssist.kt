@@ -511,6 +511,7 @@ private fun StyledDialogScaffold(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
+        BindingCaptureInput()
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
