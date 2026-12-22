@@ -1,6 +1,7 @@
 
 package com.sbro.emucorea.core
 
+import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
@@ -97,7 +98,7 @@ object EmulatorBridge {
     private var autoProgressiveScanJob: Job? = null
 
     private var contextRef: WeakReference<Context>? = null
-    private val settingsCache = HashMap<String, String>()
+    private val settingsCache = ConcurrentHashMap<String, String>()
     private var audioVolumeSetting: Int = AudioDefaults.VOLUME_DEFAULT
     private var audioMutedSetting: Boolean = false
 
