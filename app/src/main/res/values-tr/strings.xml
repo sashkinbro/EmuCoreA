@@ -4,6 +4,7 @@
     <string name="app_name">EmuCoreA</string>
 
     <string name="shell_library">Kütüphane</string>
+    <string name="shell_psp_mode">PSP Modu</string>
     <string name="shell_catalog_search">PSP Arama</string>
     <string name="shell_supported_formats">Desteklenen Formatlar</string>
 

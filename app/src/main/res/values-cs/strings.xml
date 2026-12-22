@@ -5,6 +5,7 @@
 
     <!-- Navigation -->
     <string name="shell_library">Knihovna</string>
+    <string name="shell_psp_mode">Režim PSP</string>
     <string name="shell_catalog_search">Hledání PSP</string>
     <string name="shell_supported_formats">Podporované formáty</string>
 

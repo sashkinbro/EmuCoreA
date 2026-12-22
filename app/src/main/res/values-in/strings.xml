@@ -5,6 +5,7 @@
 
     <!-- Navigation -->
     <string name="shell_library">Pustaka</string>
+    <string name="shell_psp_mode">Mode PSP</string>
     <string name="shell_catalog_search">Pencarian PSP</string>
     <string name="shell_supported_formats">Format yang Didukung</string>
 

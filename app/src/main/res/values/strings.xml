@@ -6,6 +6,7 @@
 
     <!-- Navigation -->
     <string name="shell_library">Library</string>
+    <string name="shell_psp_mode">PSP Mode</string>
     <string name="shell_catalog_search">PSP Search</string>
     <string name="shell_supported_formats">Supported Formats</string>
 

@@ -5,6 +5,7 @@
 
     <!-- Navigation -->
     <string name="shell_library">کتابخانه</string>
+    <string name="shell_psp_mode">حالت PSP</string>
     <string name="shell_catalog_search">جستجوی PSP</string>
     <string name="shell_supported_formats">فرمت‌های پشتیبانی شده</string>
 

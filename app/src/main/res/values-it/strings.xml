@@ -4,6 +4,7 @@
     <string name="app_name">EmuCoreA</string>
 
     <string name="shell_library">Libreria</string>
+    <string name="shell_psp_mode">Modalità PSP</string>
     <string name="shell_catalog_search">Ricerca PSP</string>
     <string name="shell_supported_formats">Formati supportati</string>
 

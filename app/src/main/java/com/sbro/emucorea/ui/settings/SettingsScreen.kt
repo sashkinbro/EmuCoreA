@@ -118,6 +118,7 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Wallpaper
@@ -2830,6 +2831,7 @@ private fun CustomizationSettingsTab(
         val groups = listOf(
             stringResource(R.string.shell_quick_actions) to listOf(
                 DrawerItemId.LIBRARY,
+                DrawerItemId.PSP_MODE,
                 DrawerItemId.CATALOG_SEARCH,
                 DrawerItemId.HUB
             ),
@@ -3626,6 +3628,7 @@ private fun DrawerItemEditorRow(
 private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     // The same icons as the drawer itself, so the list to customise it matches what it shows.
     DrawerItemId.LIBRARY -> Icons.Rounded.Home
+    DrawerItemId.PSP_MODE -> Icons.Rounded.ViewCarousel
     DrawerItemId.CATALOG_SEARCH -> Icons.Rounded.Search
     DrawerItemId.HUB -> Icons.Rounded.Newspaper
     DrawerItemId.LAUNCH_GAME -> Icons.Rounded.PlayArrow
@@ -3648,6 +3651,7 @@ private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
 @Composable
 private fun drawerItemLabel(item: DrawerItemId): String = when (item) {
     DrawerItemId.LIBRARY -> stringResource(R.string.shell_library)
+    DrawerItemId.PSP_MODE -> stringResource(R.string.shell_psp_mode)
     DrawerItemId.CATALOG_SEARCH -> stringResource(R.string.shell_catalog_search)
     DrawerItemId.HUB -> stringResource(R.string.hub_title)
     DrawerItemId.LAUNCH_GAME -> stringResource(R.string.shell_launch_game)

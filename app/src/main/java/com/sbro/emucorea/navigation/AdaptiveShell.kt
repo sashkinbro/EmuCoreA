@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewCarousel
 import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -169,6 +170,15 @@ fun AdaptiveShell(
     val hiddenDrawerItems by preferences.hiddenDrawerItems.collectAsState(initial = emptySet())
     val drawerVisualStyle by preferences.drawerVisualStyle.collectAsState(initial = DrawerVisualStyle.CLASSIC)
     val tvNavigationFocusRequester = remember { FocusRequester() }
+    val shellScope = rememberCoroutineScope()
+    val latestNavigateHome = rememberUpdatedState(onNavigateHome)
+    // The PSP menu is a view of the library: choose that view first, then go to the library.
+    val onOpenPspMode: () -> Unit = {
+        shellScope.launch {
+            preferences.setHomeLibraryViewMode(AppPreferences.HOME_LIBRARY_VIEW_PSP)
+            latestNavigateHome.value()
+        }
+    }
     LaunchedEffect(tvUiEnabled, selected) {
         if (tvUiEnabled) {
             withFrameNanos { }
@@ -182,6 +192,7 @@ fun AdaptiveShell(
             hiddenDrawerItems = hiddenDrawerItems,
             drawerVisualStyle = drawerVisualStyle,
             onNavigateHome = onNavigateHome,
+            onOpenPspMode = onOpenPspMode,
             onNavigateSearch = onNavigateSearch,
             onNavigateHub = onNavigateHub,
             onNavigateFormats = onNavigateFormats,
@@ -270,6 +281,7 @@ fun AdaptiveShell(
             drawerVisualStyle = drawerVisualStyle,
             drawerEnabled = drawerEnabled,
             onNavigateHome = onNavigateHome,
+            onOpenPspMode = onOpenPspMode,
             onNavigateSearch = onNavigateSearch,
             onNavigateHub = onNavigateHub,
             onNavigateFormats = onNavigateFormats,
@@ -304,6 +316,7 @@ private fun CompactAdaptiveShell(
     drawerVisualStyle: DrawerVisualStyle,
     drawerEnabled: Boolean,
     onNavigateHome: () -> Unit,
+    onOpenPspMode: () -> Unit,
     onNavigateSearch: () -> Unit,
     onNavigateHub: () -> Unit,
     onNavigateFormats: () -> Unit,
@@ -466,6 +479,7 @@ private fun CompactAdaptiveShell(
                         hiddenDrawerItems = hiddenDrawerItems,
                         drawerVisualStyle = drawerVisualStyle,
                         onNavigateHome = onNavigateHome,
+                        onOpenPspMode = onOpenPspMode,
                         onNavigateSearch = onNavigateSearch,
                         onNavigateHub = onNavigateHub,
                         onNavigateFormats = onNavigateFormats,
@@ -531,6 +545,7 @@ private fun SideNavigation(
     hiddenDrawerItems: Set<DrawerItemId>,
     drawerVisualStyle: DrawerVisualStyle,
     onNavigateHome: () -> Unit,
+    onOpenPspMode: () -> Unit,
     onNavigateSearch: () -> Unit,
     onNavigateHub: () -> Unit,
     onNavigateFormats: () -> Unit,
@@ -577,6 +592,9 @@ private fun SideNavigation(
 
     val navigateHome = rememberDebouncedClick {
         closeDrawerThen(onNavigateHome)
+    }
+    val openPspMode = rememberDebouncedClick {
+        closeDrawerThen(onOpenPspMode)
     }
     val navigateSettings = rememberDebouncedClick {
         closeDrawerThen(onNavigateSettings)
@@ -722,6 +740,14 @@ private fun SideNavigation(
                 } else Modifier,
                 onClick = navigateHome
             )
+            if (DrawerItemId.PSP_MODE !in hiddenDrawerItems) {
+                ShellItem(
+                    icon = Icons.Rounded.ViewCarousel,
+                    label = stringResource(R.string.shell_psp_mode),
+                    selected = false,
+                    onClick = openPspMode
+                )
+            }
             if (DrawerItemId.CATALOG_SEARCH !in hiddenDrawerItems) {
                 ShellItem(
                     icon = Icons.Rounded.Search,

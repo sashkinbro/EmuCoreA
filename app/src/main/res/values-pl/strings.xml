@@ -5,6 +5,7 @@
 
     <!-- Navigation -->
     <string name="shell_library">Biblioteka</string>
+    <string name="shell_psp_mode">Tryb PSP</string>
     <string name="shell_catalog_search">Szukaj w PSP</string>
     <string name="shell_supported_formats">Obsługiwane formaty</string>
 

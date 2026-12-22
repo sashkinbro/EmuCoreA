@@ -4,6 +4,7 @@
     <string name="app_name">EmuCoreA</string>
 
     <string name="shell_library">游戏库</string>
+    <string name="shell_psp_mode">PSP 模式</string>
     <string name="shell_catalog_search">PSP 搜索</string>
     <string name="shell_supported_formats">支援的格式</string>
 

@@ -129,6 +129,7 @@ enum class GameMenuTabId {
 
 enum class DrawerItemId(val required: Boolean = false) {
     LIBRARY(required = true),
+    PSP_MODE,
     CATALOG_SEARCH,
     HUB,
     LAUNCH_GAME,

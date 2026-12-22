@@ -557,6 +557,8 @@ class AppPreferences(private val context: Context) {
         const val COVER_ART_STYLE_DISABLED = -1
         const val COVER_ART_STYLE_DEFAULT = 0
         const val COVER_ART_STYLE_3D = 1
+        /** Library view that shows the PSP menu; 0 is the grid and 1 the list. */
+        const val HOME_LIBRARY_VIEW_PSP = 2
         const val FPS_OVERLAY_MODE_SIMPLE = 0
         const val FPS_OVERLAY_MODE_DETAILED = 1
         const val FPS_OVERLAY_CORNER_TOP_LEFT = 0

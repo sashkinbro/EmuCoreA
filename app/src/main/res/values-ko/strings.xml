@@ -4,6 +4,7 @@
     <string name="app_name">EmuCoreA</string>
 
     <string name="shell_library">라이브러리</string>
+    <string name="shell_psp_mode">PSP 모드</string>
     <string name="shell_catalog_search">PSP 검색</string>
     <string name="shell_supported_formats">지원되는 형식</string>
 
