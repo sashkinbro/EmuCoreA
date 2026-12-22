@@ -42,7 +42,7 @@ class RuntimeFailureDialogInstrumentedTest {
             instrumentation.runOnMainSync {
                 activity.setContent {
                     MaterialTheme {
-                        RuntimeFailureDialog(RuntimeFailure("probe: graphics device lost")) { exits.incrementAndGet() }
+                        RuntimeFailureDialog(RuntimeFailure("probe: graphics device lost"), onExit = { exits.incrementAndGet() })
                     }
                 }
             }
