@@ -62,6 +62,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.sbro.emucorea.R
 import com.sbro.emucorea.data.AppPreferences
@@ -176,6 +178,24 @@ private val OpaqueOverlay: () -> Float = { 1f }
  * and the dim animation recomposes nothing. Outside the game (editor, previews) it is 1.
  */
 val LocalOverlayAlpha = staticCompositionLocalOf { OpaqueOverlay }
+
+/**
+ * Draws the control as one translucent picture. A layer below full opacity is cut to its own
+ * size, so this one is [overhang] larger on every side than the control; the size the parent sees
+ * and the touch area stay the same. [alpha] is read only while drawing.
+ */
+internal fun Modifier.overhangingAlpha(overhang: Dp, alpha: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val extra = overhang.roundToPx()
+        val placeable = measurable.measure(constraints.offset(extra * 2, extra * 2))
+        layout(placeable.width - extra * 2, placeable.height - extra * 2) { placeable.place(-extra, -extra) }
+    }
+        .graphicsLayer { this.alpha = alpha() }
+        .layout { measurable, constraints ->
+            val extra = overhang.roundToPx()
+            val placeable = measurable.measure(constraints.offset(-extra * 2, -extra * 2))
+            layout(placeable.width + extra * 2, placeable.height + extra * 2) { placeable.place(extra, extra) }
+        }
 
 private val SkinControlIds = listOf(
     "triangle", "cross", "square", "circle",
@@ -788,7 +808,8 @@ fun VectorDpadCluster(
     Box(
         modifier = modifier
             .size(surface.width, surface.height)
-            .graphicsLayer { this.alpha = alpha * overlayAlpha() }
+            // A pressed arrow grows past the cluster's edge.
+            .overhangingAlpha(arrowSize * 0.25f) { alpha * overlayAlpha() }
             .then(
                 when {
                     selected -> Modifier.border(1.5.dp, OverlaySelectedStroke, shape)
@@ -1070,10 +1091,14 @@ fun VectorAnalogStick(
     )
 
     val overlayAlpha = LocalOverlayAlpha.current
+    // A tilted thumb leaves the panel by about a fifth of the stick; a floating stick is drawn around
+    // the finger, so its center can be at the panel's very edge.
+    val overhang = analogSize * 0.25f + 8.dp +
+        if (floating && !surfaceOnly) maxOf(analogWidth, analogHeight) / 2 else 0.dp
     Box(
         modifier = modifier
             .size(width = analogWidth, height = analogHeight)
-            .graphicsLayer { this.alpha = alpha * overlayAlpha() }
+            .overhangingAlpha(overhang) { alpha * overlayAlpha() }
             .then(
                 if (glowProgress > 0.01f) {
                     Modifier.border(

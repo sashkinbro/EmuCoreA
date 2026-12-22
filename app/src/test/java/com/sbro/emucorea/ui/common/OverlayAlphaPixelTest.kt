@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.sbro.emucorea.R
 import com.sbro.emucorea.data.TouchControlVisualStyle
@@ -71,7 +73,9 @@ class OverlayAlphaPixelTest {
         style: TouchControlVisualStyle,
         pressed: Boolean,
         left: @Composable (@Composable () -> Unit) -> Unit,
-        right: @Composable (@Composable () -> Unit) -> Unit
+        right: @Composable (@Composable () -> Unit) -> Unit,
+        controls: @Composable () -> Unit = { Controls(style, pressed) },
+        touch: () -> Unit = {}
     ): Pair<Bitmap, Bitmap> {
         compose.setContent {
             MaterialTheme {
@@ -81,12 +85,14 @@ class OverlayAlphaPixelTest {
                 Column(Modifier.testTag("pair")) {
                     for (wrap in listOf(left, right)) {
                         Box(Modifier.size(400.dp, panelHeight).background(Background)) {
-                            wrap { Controls(style, pressed) }
+                            wrap { controls() }
                         }
                     }
                 }
             }
         }
+        compose.waitForIdle()
+        touch()
         compose.waitForIdle()
         // One capture, so both halves come from the same frame of any running press animation.
         val both = compose.onNodeWithTag("pair").captureToImage().asAndroidBitmap()
@@ -152,6 +158,38 @@ class OverlayAlphaPixelTest {
     @Test fun arcadePressedLooksTheSame() = assertSameLook(TouchControlVisualStyle.ARCADE, true)
     @Test fun minimalLooksTheSame() = assertSameLook(TouchControlVisualStyle.MINIMAL, false)
     @Test fun minimalPressedLooksTheSame() = assertSameLook(TouchControlVisualStyle.MINIMAL, true)
+
+    /** A thumb, an arrow or a floating stick outside its own box must not be cut by the control's layer. */
+    @Test fun tiltedAndPressedControlsAreNotCut() {
+        val controls: @Composable () -> Unit = {
+            VectorAnalogStick(
+                analogSize = 90.dp, interactive = false, visualX = 1f, modifier = Modifier.offset(30.dp, 30.dp)
+            )
+            VectorAnalogStick(
+                analogSize = 90.dp, floating = true, onValueChange = { _, _ -> },
+                modifier = Modifier.offset(170.dp, 80.dp)
+            )
+            VectorDpadCluster(size = 90.dp, onDirectionsChange = {}, modifier = Modifier.offset(290.dp, 80.dp))
+        }
+        val (before, after) = renderPair(
+            TouchControlVisualStyle.CLASSIC, false, screenLayer, perControl(overlayAlpha), controls
+        ) {
+            compose.onNodeWithTag("pair").performTouchInput {
+                val d = compose.density.density
+                for (panel in 0..1) {
+                    val top = panel * height / 2f
+                    // The floating stick's corner, then the D-pad's upper arrow.
+                    down(panel * 2, Offset(173f * d, top + 83f * d))
+                    down(panel * 2 + 1, Offset(335f * d, top + 88f * d))
+                }
+            }
+        }
+        // The held arrow's edge is softer, as in assertSameLook; a cut would differ by far more.
+        val (cut, worst) = diff(before, after, tolerance = 48)
+        assertTrue("$cut pixels are cut, worst $worst", cut == 0)
+        val drawn = (0 until before.height).sumOf { y -> (0 until before.width).count { x -> before.getPixel(x, y) != Background.toArgb() } }
+        assertTrue("controls drew $drawn pixels", drawn > 2000)
+    }
 
     @Test fun theComparisonItselfIsExact() {
         // Old way against old way, pressed (the grown buttons are the touchiest edges). Some GPUs
