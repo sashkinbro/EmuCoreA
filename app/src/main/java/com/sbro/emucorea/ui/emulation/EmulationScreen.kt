@@ -402,10 +402,12 @@ fun EmulationScreen(
     onRequestFirmwareSettings: () -> Unit = {},
     viewModel: EmulationViewModel = viewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val cheatPackBrowserState by viewModel.cheatPackBrowser.collectAsState()
-    val shaderBrowserState by viewModel.shaderBrowser.collectAsState()
-    val driverBrowserState by viewModel.gpuDriverBrowser.collectAsState()
+    // Reading liveState here would recompose the whole screen every second of play.
+    val liveState = viewModel.uiState.collectAsState()
+    val uiState by liveState.rememberCalmState()
+    val cheatPackBrowserState = viewModel.cheatPackBrowser.collectAsState()
+    val shaderBrowserState = viewModel.shaderBrowser.collectAsState()
+    val driverBrowserState = viewModel.gpuDriverBrowser.collectAsState()
 
     val presentationSurfaceGeneration by EmulatorBridge.presentationSurfaceGeneration.collectAsState()
     val context = LocalContext.current
@@ -459,25 +461,25 @@ fun EmulationScreen(
     val scope = rememberCoroutineScope()
     val achievementsRepository = remember(context) { RetroAchievementsRepository.get(context) }
     var achievementUnlockBanner by remember { mutableStateOf<RetroAchievementsEvent?>(null) }
-    LaunchedEffect(Unit) {
-        achievementsRepository.ensureInitialized()
-        while (true) {
-            runCatching {
-                withContext(Dispatchers.IO) { achievementsRepository.pollEvents() }
-            }.getOrDefault(emptyList())
-                .lastOrNull { it.isAchievementUnlock || it.type == "game_loaded" }
-                ?.let { achievementUnlockBanner = it }
+    LaunchedEffect(Unit) { achievementsRepository.ensureInitialized() }
+    // Achievements are earned only while the game moves on. When it stops, one more look takes what is left.
+    val gameMovesOn = uiState.isRunning && !uiState.isPaused
+    LaunchedEffect(gameMovesOn) {
+        do {
+            withContext(Dispatchers.IO) {
+                // Shown from here: what was polled is gone from the core, even if the game is paused meanwhile.
+                runCatching { achievementsRepository.pollEvents() }.getOrDefault(emptyList())
+                    .lastOrNull { it.isAchievementUnlock || it.type == "game_loaded" }
+                    ?.let { achievementUnlockBanner = it }
+            }
             delay(800L)
-        }
+        } while (gameMovesOn)
     }
     LaunchedEffect(achievementUnlockBanner) {
         if (achievementUnlockBanner != null) {
             delay(5_000L)
             achievementUnlockBanner = null
         }
-    }
-    LaunchedEffect(uiState.localMultiplayerMode) {
-        EmulatorBridge.setLocalMultiplayerMode(uiState.localMultiplayerMode)
     }
     val swapDiscPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -541,7 +543,6 @@ fun EmulationScreen(
     val touchPadIndex = GamepadManager.resolveTouchPadIndex()
     val overlayPadIndex = touchPadIndex ?: 0
     val currentOverlayPadIndex by rememberUpdatedState(overlayPadIndex)
-    val currentActivePlayTimeMs by rememberUpdatedState(uiState.activePlayTimeMs)
     val gyroStickSent = remember { PadKeyEmitCache() }
     val gyroController = remember(context) {
         AndroidGyroscopeInput(context) { emittedMode, x, y ->
@@ -663,7 +664,7 @@ fun EmulationScreen(
         if (exitDispatched) return@rememberDebouncedClick
         exitDispatched = true
         showExitDialog = false
-        val completedActivePlayTimeMs = currentActivePlayTimeMs
+        val completedActivePlayTimeMs = liveState.value.activePlayTimeMs
         viewModel.stopEmulation(onExit = {
             completeEmulationExit(
                 activePlayTimeMs = completedActivePlayTimeMs,
@@ -1084,6 +1085,7 @@ fun EmulationScreen(
         }
 
         val companionStickSent = remember { PadKeyEmitCache() }
+        RecomposeScope {
         SecondDisplayHost(
             session = secondDisplaySession,
             active = uiState.isRunning,
@@ -1091,10 +1093,10 @@ fun EmulationScreen(
                 title = uiState.currentGameTitle.ifBlank { uiState.currentGameSubtitle },
                 artwork = uiState.currentGameCoverPath,
                 paused = uiState.isPaused,
-                timePlayed = stringResource(R.string.emulation_play_time_badge, formatPlayTime(uiState.activePlayTimeMs)),
+                timePlayed = stringResource(R.string.emulation_play_time_badge, formatPlayTime(liveState.value.activePlayTimeMs)),
                 // The figure is formatted for the device locale, so "59,9" is as common as "59.9".
-                fps = uiState.fps.takeIf { it.replace(',', '.').toFloatOrNull()?.let { value -> value > 0f } == true },
-                speedPercent = uiState.speedPercent.toInt(),
+                fps = liveState.value.fps.takeIf { it.replace(',', '.').toFloatOrNull()?.let { value -> value > 0f } == true },
+                speedPercent = liveState.value.speedPercent.toInt(),
                 slot = uiState.currentSlot
             ),
             actions = CompanionActions(
@@ -1136,7 +1138,7 @@ fun EmulationScreen(
                     com.sbro.emucorea.ui.common.LocalControlSkin provides com.sbro.emucorea.ui.common.rememberAppliedControlSkin(),
                     LocalTouchStickFeel provides touchStickFeel
                 ) {
-                    LocalMultiplayerTouchZone(
+                    SecondDisplayTouchZone(
                         modifier = Modifier.fillMaxSize(),
                         padIndex = currentOverlayPadIndex,
                         uiState = uiState,
@@ -1148,6 +1150,7 @@ fun EmulationScreen(
                 }
             }
         )
+        }
 
         // SurfaceView can retain the previous game's final buffer across a fast restart.
         // Keep it covered until the new renderer publishes its first authoritative draw rect.
@@ -1261,7 +1264,8 @@ fun EmulationScreen(
             }
         }
 
-        val toastMessage = uiState.toastMessage?.takeUnless { message ->
+        RecomposeScope {
+        val toastMessage = liveState.value.toastMessage?.takeUnless { message ->
             launchedFromXmb && (message == "saved" || message == "loaded")
         }
         AnimatedVisibility(
@@ -1304,6 +1308,7 @@ fun EmulationScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             }
+        }
         }
 
         // RetroAchievements banner: session notification and achievement unlocks
@@ -1523,10 +1528,11 @@ fun EmulationScreen(
             }
         }
 
+        val hasPerformanceText by remember { derivedStateOf { liveState.value.performanceOverlayText.isNotBlank() } }
         val showPerformanceHud = uiState.showFps &&
             !uiState.showMenu &&
             !showControlsEditor &&
-            (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE || uiState.performanceOverlayText.isNotBlank())
+            (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE || hasPerformanceText)
         AnimatedVisibility(
             visible = showPerformanceHud,
             enter = fadeIn(tween(160)),
@@ -1543,14 +1549,14 @@ fun EmulationScreen(
         ) {
             if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
                 SimpleFpsCounter(
-                    fps = uiState.fps,
+                    fps = liveState.value.fps,
                     fontScale = uiState.fpsOverlayScale / 100f
                 )
             } else {
                 SystemPerformanceHud(
-                    speedPercent = uiState.speedPercent,
-                    text = uiState.performanceOverlayText,
-                    fixedHeaderLine = uiState.performanceOverlayHeader,
+                    speedPercent = liveState.value.speedPercent,
+                    text = liveState.value.performanceOverlayText,
+                    fixedHeaderLine = liveState.value.performanceOverlayHeader,
                     isRightCorner = uiState.fpsOverlayCorner.isRightOverlayCorner(),
                     fontScale = uiState.fpsOverlayScale / 100f,
                     metricsMask = uiState.fpsOverlayMetrics
@@ -1753,8 +1759,7 @@ fun EmulationScreen(
                 LocalTouchStickFeel provides touchStickFeel,
                 com.sbro.emucorea.ui.common.LocalOverlayAlpha provides overlayAlpha
             ) {
-                if (uiState.localMultiplayerMode == AppPreferences.LOCAL_MULTIPLAYER_OFF) {
-                    OnScreenControls(
+                OnScreenControls(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(20f)
@@ -1804,19 +1809,6 @@ fun EmulationScreen(
                         bottom = overlayBottomSafeInset
                     )
                     )
-                } else {
-                    LocalMultiplayerTouchControls(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .zIndex(20f)
-                            .then(overlayActivity),
-                        mode = uiState.localMultiplayerMode,
-                        uiState = uiState,
-                        scaleFactor = scaleFactor,
-                        onToggleLeftInputMode = viewModel::toggleLeftInputMode,
-                        onPadInput = viewModel::onPadInput
-                    )
-                }
             }
         }
         }
@@ -1915,6 +1907,7 @@ fun EmulationScreen(
                 EmulationSidebarMenu(
                     secondDisplaySession = secondDisplaySession,
                     uiState = uiState,
+                    playTimeMs = { liveState.value.activePlayTimeMs },
                     gamepadConnected = gamepadConnected,
                     currentGamePath = gamePath,
                     globalDefaults = globalDefaults,
@@ -2340,75 +2333,7 @@ private fun GameMenuTabId.toEmulationMenuTab(): EmulationMenuTab = when (this) {
 }
 
 @Composable
-private fun LocalMultiplayerTouchControls(
-    modifier: Modifier,
-    mode: Int,
-    uiState: EmulationUiState,
-    scaleFactor: Float,
-    onToggleLeftInputMode: () -> Unit,
-    onPadInput: (Int, Int, Int, Boolean) -> Unit
-) {
-    val sideBySide = mode == AppPreferences.LOCAL_MULTIPLAYER_SIDE_BY_SIDE
-    val (firstPad, secondPad) = localMultiplayerPadOrder(mode)
-
-    if (sideBySide) {
-        Row(modifier = modifier) {
-            LocalMultiplayerTouchZone(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                padIndex = firstPad,
-                uiState = uiState,
-                scaleFactor = scaleFactor * 0.58f,
-                onToggleLeftInputMode = onToggleLeftInputMode,
-                onPadInput = onPadInput
-            )
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .fillMaxHeight()
-                    .background(Color.White.copy(alpha = 0.16f))
-            )
-            LocalMultiplayerTouchZone(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                padIndex = secondPad,
-                uiState = uiState,
-                scaleFactor = scaleFactor * 0.58f,
-                onToggleLeftInputMode = onToggleLeftInputMode,
-                onPadInput = onPadInput
-            )
-        }
-    } else {
-        Column(modifier = modifier) {
-            LocalMultiplayerTouchZone(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                padIndex = firstPad,
-                uiState = uiState,
-                scaleFactor = scaleFactor * 0.50f,
-                onToggleLeftInputMode = onToggleLeftInputMode,
-                onPadInput = onPadInput
-            )
-            HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
-            LocalMultiplayerTouchZone(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                padIndex = secondPad,
-                uiState = uiState,
-                scaleFactor = scaleFactor * 0.50f,
-                onToggleLeftInputMode = onToggleLeftInputMode,
-                onPadInput = onPadInput
-            )
-        }
-    }
-}
-
-internal fun localMultiplayerPadOrder(mode: Int): Pair<Int, Int> {
-    return if (mode == AppPreferences.LOCAL_MULTIPLAYER_HORIZONTAL_CROP_SWAPPED) {
-        1 to 0
-    } else {
-        0 to 1
-    }
-}
-
-@Composable
-private fun LocalMultiplayerTouchZone(
+private fun SecondDisplayTouchZone(
     modifier: Modifier,
     padIndex: Int,
     uiState: EmulationUiState,
@@ -3280,6 +3205,7 @@ private fun formatPlayTime(milliseconds: Long): String {
 private fun EmulationSidebarMenu(
     secondDisplaySession: SecondaryDisplaySession,
     uiState: EmulationUiState,
+    playTimeMs: () -> Long,
     gamepadConnected: Boolean,
     currentGamePath: String?,
     globalDefaults: SettingsSnapshot,
@@ -3342,18 +3268,18 @@ private fun EmulationSidebarMenu(
     onSetCheatGroupEnabled: (List<String>, Boolean) -> Unit,
     onSetAllCheatsEnabled: (Boolean) -> Unit,
     onRefreshCheats: () -> Unit,
-    cheatPackBrowserState: CheatPackBrowserState,
+    cheatPackBrowserState: State<CheatPackBrowserState>,
     onLoadCheatPacks: (Boolean) -> Unit,
     onInstallCheatPack: (RemoteCheatPack) -> Unit,
     onImportCheatPack: (String, String?) -> Unit,
-    shaderBrowserState: ShaderBrowserState,
+    shaderBrowserState: State<ShaderBrowserState>,
     onRefreshShaders: () -> Unit,
     onDownloadShaderPack: () -> Unit,
     onImportShaderPack: (android.net.Uri) -> Unit,
     onSelectShaderPreset: (String) -> Unit,
     onUseGlobalShader: () -> Unit,
     onSetInGameShadersEnabled: (Boolean) -> Unit,
-    driverBrowserState: GpuDriverBrowserState,
+    driverBrowserState: State<GpuDriverBrowserState>,
     onRefreshDrivers: () -> Unit,
     onSetDriverScope: (GpuDriverScope) -> Unit,
     onSelectDriver: (String?) -> Unit,
@@ -3444,7 +3370,7 @@ private fun EmulationSidebarMenu(
             onRefreshDrivers()
         }
     }
-    DriverMessageEffect(state = driverBrowserState, onMessageShown = onDriverMessageShown)
+    RecomposeScope { DriverMessageEffect(state = driverBrowserState.value, onMessageShown = onDriverMessageShown) }
     val importDriverClick = rememberDriverImportLauncher(onImportDriver)
     val customDriversSupported = customGpuDriversSupported()
     val menuTabs = remember(uiState.gameMenuTabOrder, uiState.hiddenGameMenuTabs, customDriversSupported) {
@@ -3526,15 +3452,17 @@ private fun EmulationSidebarMenu(
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
                                 ) {
+                                    RecomposeScope {
                                     Text(
                                         text = stringResource(
                                             R.string.emulation_play_time_badge,
-                                            formatPlayTime(uiState.activePlayTimeMs)
+                                            formatPlayTime(playTimeMs())
                                         ),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
+                                    }
                                 }
                             }
                         }
@@ -4435,13 +4363,15 @@ private fun EmulationSidebarMenu(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                             )
                         } else {
+                            RecomposeScope {
                             EmulationCheatPacksSection(
-                                state = cheatPackBrowserState,
+                                state = cheatPackBrowserState.value,
                                 hasInstalledCheats = uiState.availableCheats.isNotEmpty(),
                                 onLoad = onLoadCheatPacks,
                                 onInstallPack = onInstallCheatPack,
                                 onImportText = onImportCheatPack
                             )
+                            }
 
                             EmulationCheatsSection(
                                 blocks = uiState.availableCheats,
@@ -4470,14 +4400,16 @@ private fun EmulationSidebarMenu(
                                             horizontalInset = sectionLabelInset
                                         )
 
+                                        RecomposeScope {
                                         EmulationShadersSection(
-                                            state = shaderBrowserState,
+                                            state = shaderBrowserState.value,
                                             onDownloadPack = onDownloadShaderPack,
                                             onImportPack = onImportShaderPack,
                                             onSelectPreset = onSelectShaderPreset,
                                             onUseGlobal = onUseGlobalShader,
                                             onSetEnabled = onSetInGameShadersEnabled
                                         )
+                                        }
                                     }
 
                                     else -> Unit
@@ -4600,7 +4532,7 @@ private fun EmulationSidebarMenu(
                             )
                         }
                         emulationDriversItems(
-                            state = driverBrowserState,
+                            state = driverBrowserState.value,
                             onScopeChange = onSetDriverScope,
                             onSelect = onSelectDriver,
                             onUseGlobal = onUseGlobalDriver,
@@ -5835,48 +5767,63 @@ private fun CoreOptionRows(
     perGameOverrides: Map<String, String>,
     onValueChange: (String, String) -> Unit
 ) {
+    // Global values live in the core, so a change of one is only seen through the version.
     version
-    val context = LocalContext.current
     com.sbro.emucorea.ui.settings.CoreNetworkSettingsNote(options)
-    val networkMacValues = com.sbro.emucorea.core.CoreOptionStore.networkMacValues(perGameOverrides)
+    val networkMacValues = remember(perGameOverrides, version) {
+        com.sbro.emucorea.core.CoreOptionStore.networkMacValues(perGameOverrides)
+    }
     options.forEach { option ->
-        val values = option.choices.map { it.value }
-        val current = networkMacValues[option.key]
-            ?: perGameOverrides[option.key]
-            ?: NativeApp.getCoreOption(option.key)
-            ?: option.defaultValue
-        val currentIndex = values.indexOf(current).let { if (it >= 0) it else 0 }
-        val localized = PpssppCoreOptionLocalization.resolve(context, option)
-        val title = localized.label
-        val help = ppssppCoreOptionHelpRes(option.key)?.let { stringResource(it) }
-        val choiceLabels = localized.choices.map { it.label }
-        // Equal-width chips clip long labels; fall back to a horizontally
-        // scrollable row whenever the labels cannot fit their share of the row.
-        val labelsOverflow = choiceLabels.any { it.length > 30 / option.choices.size }
-        if (option.isBooleanToggle) {
-            SettingsToggle(
-                title = title,
-                checked = option.isEnabled(current),
-                onCheckedChange = { enabled -> onValueChange(option.key, option.valueForEnabled(enabled)) },
-                helpText = help,
-                onResetToDefault = { onValueChange(option.key, option.defaultValue) }
-            )
-        } else {
-            LiveSelectionRow(
-                title = title,
-                options = option.choices.mapIndexed { index, _ ->
-                    LiveSelectionOption(index, choiceLabels[index])
-                },
-                currentValue = currentIndex,
-                onValueChange = { index ->
-                    values.getOrNull(index)?.let { onValueChange(option.key, it) }
-                },
-                allowWrap = false,
-                horizontalScrolling = option.choices.size > 4 || labelsOverflow,
-                helpText = help,
-                onResetToDefault = { onValueChange(option.key, option.defaultValue) }
+        key(option.key) {
+            CoreOptionRow(
+                option = option,
+                current = networkMacValues[option.key]
+                    ?: perGameOverrides[option.key]
+                    ?: NativeApp.getCoreOption(option.key)
+                    ?: option.defaultValue,
+                onValueChange = onValueChange
             )
         }
+    }
+}
+
+@Composable
+private fun CoreOptionRow(
+    option: PpssppCoreOptions.Option,
+    current: String,
+    onValueChange: (String, String) -> Unit
+) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val localized = remember(option, locale) { PpssppCoreOptionLocalization.resolve(context, option) }
+    val help = ppssppCoreOptionHelpRes(option.key)?.let { stringResource(it) }
+    if (option.isBooleanToggle) {
+        SettingsToggle(
+            title = localized.label,
+            checked = option.isEnabled(current),
+            onCheckedChange = { enabled -> onValueChange(option.key, option.valueForEnabled(enabled)) },
+            helpText = help,
+            onResetToDefault = { onValueChange(option.key, option.defaultValue) }
+        )
+    } else {
+        val choices = remember(localized) {
+            localized.choices.mapIndexed { index, choice -> LiveSelectionOption(index, choice.label) }
+        }
+        // Equal-width chips clip long labels; fall back to a horizontally
+        // scrollable row whenever the labels cannot fit their share of the row.
+        val labelsOverflow = localized.choices.any { it.label.length > 30 / option.choices.size }
+        LiveSelectionRow(
+            title = localized.label,
+            options = choices,
+            currentValue = option.choices.indexOfFirst { it.value == current }.coerceAtLeast(0),
+            onValueChange = { index ->
+                option.choices.getOrNull(index)?.let { onValueChange(option.key, it.value) }
+            },
+            allowWrap = false,
+            horizontalScrolling = option.choices.size > 4 || labelsOverflow,
+            helpText = help,
+            onResetToDefault = { onValueChange(option.key, option.defaultValue) }
+        )
     }
 }
 

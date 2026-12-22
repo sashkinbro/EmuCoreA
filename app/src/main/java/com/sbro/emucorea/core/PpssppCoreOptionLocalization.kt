@@ -81,6 +81,12 @@ object PpssppCoreOptionLocalization {
         "ppsspp_wlan_channel" to "WLAN Channel",
     )
 
+    /** Reads the catalog of the current language, so the first menu page that shows an option does not have to. */
+    fun preload(context: Context) {
+        val language = context.resources.configuration.locales[0].language.lowercase(Locale.ROOT)
+        cache.getOrPut(language) { loadCatalog(context.assets, language) }
+    }
+
     /** Resolve all visible text while preserving the option's raw values. */
     fun resolve(context: Context, option: PpssppCoreOptions.Option): Text {
         val language = context.resources.configuration.locales[0].language.lowercase(Locale.ROOT)
