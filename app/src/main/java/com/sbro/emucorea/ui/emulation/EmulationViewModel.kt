@@ -39,6 +39,7 @@ import com.sbro.emucorea.core.PpssppCoreOptions
 import com.sbro.emucorea.core.PerformanceProfiles
 import com.sbro.emucorea.core.PerformancePresets
 import com.sbro.emucorea.core.resolveAndroidGamePhase
+import com.sbro.emucorea.core.UiTrace
 import com.sbro.emucorea.core.normalizeUpscale
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.InputRemapRepository
@@ -84,8 +85,11 @@ import com.sbro.emucorea.data.GameMenuSectionId
 import com.sbro.emucorea.data.DefaultGameMenuTabOrder
 import com.sbro.emucorea.data.DefaultGameMenuSectionOrder
 import com.sbro.emucorea.data.PerformanceOverlayMetrics
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,11 +102,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
@@ -352,6 +358,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private companion object {
         const val TAG = "EmulationViewModel"
         private const val AUTO_SAVE_SLOT = 0
+        private const val SETTINGS_DRAIN_TIMEOUT_MS = 2_000L
         private const val PLAY_TIME_LOCAL_CACHE_INTERVAL_MS = 60_000L
         private const val PLAY_TIME_CLOUD_SYNC_INTERVAL_MS = 10L * 60_000L
         private val SAVE_STATE_FILE_REGEX = Regex("""^(.+?)\.(\d{2})\.rstate$""")
@@ -411,6 +418,18 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }.stateIn(viewModelScope, SharingStarted.Eagerly,
         _uiState.value.withRuntimeFailure(EmulatorBridge.runtimeFailure.value))
     private val lifecycleMutex = Mutex()
+    // The core and disk half of every in-game settings change, in click order. Its own scope, not
+    // viewModelScope: a change still queued when the screen goes away must not be lost.
+    private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val settingsWork = SettingsWorkQueue(settingsScope) { error ->
+        Log.w(TAG, "Settings change could not be applied or saved", error)
+    }
+
+    /**
+     * App-wide menu changes published but not yet in the preferences. Main thread only. While
+     * above zero the preference collectors ignore what they read: the screen is already newer.
+     */
+    private var pendingGlobalSettingWrites = 0
     private var pausedForBackground = false
     @Volatile
     private var isShuttingDown = false
@@ -480,7 +499,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         // preference emission must not overwrite them (e.g. upscale 2x set in
         // the in-game menu being reset to the global 1x a moment later).
         if (current.gameSettingsProfileActive || activePerGameKey() != null) return
-        _uiState.value = transform(current)
+        // A menu change is on its way to the preferences: the screen already shows the newer value.
+        if (pendingGlobalSettingWrites > 0) return
+        _uiState.update { transform(it) }
         syncNativePerformanceOverlayState(_uiState.value)
         syncGamepadRuntimeSettings(_uiState.value)
     }
@@ -494,8 +515,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     /** Re-applies the effective interface settings to the live state after the global or game values changed. */
     private fun publishInterfaceSettings() {
         val autoSaveWasEnabled = _uiState.value.autoSaveEnabled
-        val updated = applyInterfaceSettings(_uiState.value)
-        _uiState.value = updated
+        val updated = _uiState.updateAndGet { applyInterfaceSettings(it) }
         if (!autoSaveWasEnabled && updated.autoSaveEnabled) {
             lastAutoSavePlayTimeMs = updated.activePlayTimeMs
         }
@@ -503,6 +523,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun applyGlobalInterfacePreferenceUpdate(transform: (PerGameInterfaceSettings) -> PerGameInterfaceSettings) {
+        if (pendingGlobalSettingWrites > 0) return
         globalInterfaceSettings = transform(globalInterfaceSettings).sanitized()
         publishInterfaceSettings()
     }
@@ -514,9 +535,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     /**
      * In-game interface edits keep their app-wide meaning, except for a setting the running game
      * overrides in the per-game manager: that edit updates the game's own value, so it sticks
-     * instead of being masked by the override.
+     * instead of being masked by the override. On screen at once, saved behind.
      */
-    private suspend fun persistInterfaceSetting(
+    private fun mutateInterfaceSetting(
         key: String,
         transform: (PerGameInterfaceSettings) -> PerGameInterfaceSettings,
         persistGlobal: suspend () -> Unit
@@ -524,26 +545,122 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         val gameKey = activePerGameKey()
         val profile = currentInterfaceSettingsProfile
         if (gameKey != null && profile != null && key in profile.providedKeys) {
-            val updated = transform(profile.resolveAgainst(globalInterfaceSettings))
+            currentInterfaceSettingsProfile = transform(profile.resolveAgainst(globalInterfaceSettings))
                 .copy(providedKeys = profile.providedKeys)
                 .sanitized()
-            withContext(Dispatchers.IO) {
-                perGameSettingsRepository.get(gameKey)?.let { existing ->
-                    perGameSettingsRepository.save(
-                        existing.copy(
-                            interfaceSettings = updated,
-                            providedKeys = existing.providedKeys?.plus("interfaceSettings")
-                        )
-                    )
-                }
-            }
-            if (activePerGameKey() != gameKey) return
-            currentInterfaceSettingsProfile = updated
             publishInterfaceSettings()
+            settingsWork.post { writeInterfaceProfile(gameKey) }
         } else {
-            persistGlobal()
-            applyGlobalInterfacePreferenceUpdate(transform)
+            globalInterfaceSettings = transform(globalInterfaceSettings).sanitized()
+            publishInterfaceSettings()
+            postGlobalWrite(persistGlobal)
         }
+        UiTrace.settingsPublished()
+    }
+
+    /** Stores the newest interface overrides in the running game's profile. */
+    private suspend fun writeInterfaceProfile(gameKey: String) {
+        perGameSettingsRepository.transaction {
+            if (activePerGameKey() != gameKey) return@transaction
+            val overrides = currentInterfaceSettingsProfile ?: return@transaction
+            val existing = perGameSettingsRepository.get(gameKey) ?: return@transaction
+            perGameSettingsRepository.saveDeferred(
+                existing.copy(
+                    interfaceSettings = overrides,
+                    providedKeys = existing.providedKeys?.plus("interfaceSettings")
+                )
+            )
+        }
+    }
+
+    /** Queues an app-wide write; until it is done the preference collectors keep the newer screen value. */
+    private fun postGlobalWrite(write: suspend () -> Unit) {
+        pendingGlobalSettingWrites++
+        settingsWork.post {
+            try {
+                write()
+            } finally {
+                pendingGlobalSettingWrites--
+            }
+        }
+    }
+
+    /**
+     * One in-game settings change. Main thread only.
+     *
+     * [transform] runs on the CURRENT state, so the new value is on screen in this frame and a
+     * second change made before the first one reached the disk still sees the first. The disk
+     * write and then [apply] (the core) run on [settingsWork] in click order. The per-game
+     * profile is built from the newest state at write time, never from the snapshot of one
+     * click, so two quick changes cannot roll each other back.
+     *
+     * [persistGlobal] runs instead of the profile write while no game is active. [apply] gets
+     * the state this change published. Neither may wait (no `delay`): every later change waits
+     * for them.
+     */
+    private fun mutateRuntimeSettings(
+        persistGlobal: suspend () -> Unit = {},
+        apply: suspend (EmulationUiState) -> Unit = {},
+        transform: (EmulationUiState) -> EmulationUiState
+    ): EmulationUiState {
+        val gameKey = activePerGameKey()
+        val published = _uiState.updateAndGet { current ->
+            val next = transform(current)
+            if (gameKey != null) next.copy(gameSettingsProfileActive = true) else next
+        }
+        UiTrace.settingsPublished()
+        syncNativePerformanceOverlayState(published)
+        if (gameKey == null) {
+            postGlobalWrite(persistGlobal)
+        } else {
+            settingsWork.post { writeRuntimeProfile(gameKey) }
+        }
+        settingsWork.post {
+            apply(published)
+            updateCrashContext()
+        }
+        return published
+    }
+
+    /** Writes the running game's profile from the newest state (see [mutateRuntimeSettings]). */
+    private suspend fun writeRuntimeProfile(gameKey: String) {
+        perGameSettingsRepository.transaction {
+            if (activePerGameKey() != gameKey) return@transaction
+            val existing = perGameSettingsRepository.get(gameKey)
+            perGameSettingsRepository.saveDeferred(buildRuntimeProfile(gameKey, _uiState.value, existing))
+        }
+    }
+
+    /** Tests only: settings changes go to the profile of [gameKey] as if that game were running. */
+    @androidx.annotation.VisibleForTesting
+    internal fun attachPerGameKeyForTest(gameKey: String) {
+        currentGamePath = gameKey
+    }
+
+    /** Tests only: suspends until every settings change made so far reached the core and the disk. */
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun awaitSettingsWork() = settingsWork.awaitIdle()
+
+    /**
+     * Puts the menu's write-behind profile changes on disk once the changes already queued are
+     * saved. For the moments when losing the last change would matter: the menu closes, the app
+     * goes to the background.
+     */
+    private fun flushProfileWrites() {
+        settingsWork.post { withContext(Dispatchers.IO) { PerGameSettingsRepository.flushPendingWrites() } }
+    }
+
+    /**
+     * Before the core shuts down: runs the changes still queued, then writes the profiles.
+     * Bounded, so a stuck change can never hold up the exit.
+     */
+    private suspend fun drainSettingsWork() {
+        val _ = withTimeoutOrNull(SETTINGS_DRAIN_TIMEOUT_MS) {
+            settingsWork.awaitIdle()
+            // A renderer change queues its profile write from inside the queue.
+            settingsWork.awaitIdle()
+        }
+        withContext(Dispatchers.IO) { PerGameSettingsRepository.flushPendingWrites() }
     }
 
     private fun syncNativePerformanceOverlayState(state: EmulationUiState) {
@@ -578,7 +695,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     else -> EmulationTransportMode.None
                 }
                 if (_uiState.value.transportMode != transport) {
-                    _uiState.value = _uiState.value.copy(transportMode = transport)
+                    _uiState.update { it.copy(transportMode = transport) }
                 }
             }
         }
@@ -604,7 +721,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         ?.let(perGameSettingsRepository::get)
                         ?.touchControlVisualStyle
                 }
-                _uiState.value = _uiState.value.copy(touchControlVisualStyle = override ?: style)
+                _uiState.update { it.copy(touchControlVisualStyle = override ?: style) }
             }
         }
         viewModelScope.launch {
@@ -614,44 +731,46 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         ?.let(perGameSettingsRepository::get)
                         ?.touchControlPressEffect
                 }
-                _uiState.value = _uiState.value.copy(touchControlPressEffect = override ?: effect)
+                _uiState.update { it.copy(touchControlPressEffect = override ?: effect) }
             }
         }
         viewModelScope.launch {
             preferences.stickToggleTarget.collect { target ->
-                _uiState.value = _uiState.value.copy(stickToggleTarget = target)
+                _uiState.update { it.copy(stickToggleTarget = target) }
             }
         }
         viewModelScope.launch {
             preferences.customTouchControls.collect { library ->
-                _uiState.value = _uiState.value.copy(
-                    customTouchControls = currentCustomTouchControlsProfile ?: library
-                )
+                _uiState.update {
+                    it.copy(
+                        customTouchControls = currentCustomTouchControlsProfile ?: library
+                    )
+                }
             }
         }
         viewModelScope.launch {
             preferences.gameMenuLayoutStyle.collect { style ->
-                _uiState.value = _uiState.value.copy(gameMenuLayoutStyle = style)
+                _uiState.update { it.copy(gameMenuLayoutStyle = style) }
             }
         }
         viewModelScope.launch {
             preferences.gameMenuTabOrder.collect { order ->
-                _uiState.value = _uiState.value.copy(gameMenuTabOrder = order)
+                _uiState.update { it.copy(gameMenuTabOrder = order) }
             }
         }
         viewModelScope.launch {
             preferences.hiddenGameMenuTabs.collect { hidden ->
-                _uiState.value = _uiState.value.copy(hiddenGameMenuTabs = hidden)
+                _uiState.update { it.copy(hiddenGameMenuTabs = hidden) }
             }
         }
         viewModelScope.launch {
             preferences.gameMenuSectionOrder.collect { order ->
-                _uiState.value = _uiState.value.copy(gameMenuSectionOrder = order)
+                _uiState.update { it.copy(gameMenuSectionOrder = order) }
             }
         }
         viewModelScope.launch {
             preferences.hiddenGameMenuSections.collect { hidden ->
-                _uiState.value = _uiState.value.copy(hiddenGameMenuSections = hidden)
+                _uiState.update { it.copy(hiddenGameMenuSections = hidden) }
             }
         }
         viewModelScope.launch {
@@ -676,12 +795,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.compactControls.collect { enabled ->
-                _uiState.value = _uiState.value.copy(compactControls = enabled)
+                _uiState.update { it.copy(compactControls = enabled) }
             }
         }
         viewModelScope.launch {
             preferences.gamepadStickDeadzone.collect { value ->
-                _uiState.value = _uiState.value.copy(gamepadStickDeadzone = value)
+                _uiState.update { it.copy(gamepadStickDeadzone = value) }
             }
         }
         viewModelScope.launch {
@@ -706,12 +825,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.gamepadLeftStickSensitivity.collect { value ->
-                _uiState.value = _uiState.value.copy(gamepadLeftStickSensitivity = value)
+                _uiState.update { it.copy(gamepadLeftStickSensitivity = value) }
             }
         }
         viewModelScope.launch {
             preferences.gamepadRightStickSensitivity.collect { value ->
-                _uiState.value = _uiState.value.copy(gamepadRightStickSensitivity = value)
+                _uiState.update { it.copy(gamepadRightStickSensitivity = value) }
             }
         }
         viewModelScope.launch {
@@ -766,7 +885,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.backButtonExitsGame.collect { enabled ->
-                _uiState.value = _uiState.value.copy(backButtonExitsGame = enabled)
+                _uiState.update { it.copy(backButtonExitsGame = enabled) }
             }
         }
         viewModelScope.launch {
@@ -908,7 +1027,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         val nextPlayTimeMs = state.activePlayTimeMs + 1_000L
-        _uiState.value = state.copy(activePlayTimeMs = nextPlayTimeMs)
+        _uiState.update { it.copy(activePlayTimeMs = nextPlayTimeMs) }
         playTimeSessionTracker.onActiveTick(nextPlayTimeMs)
         if (shouldTrackCurrentProfilePlayTime) {
             pendingPlayTimeSyncMs += 1_000L
@@ -1025,12 +1144,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     ): Boolean {
         val path = currentGamePath ?: return false
         val previousModified = saveStateLastModified(path, AUTO_SAVE_SLOT)
-        val before = _uiState.value
-        _uiState.value = before.copy(
-            isAutoSaveInProgress = true,
-            isActionInProgress = if (showActionProgress) true else before.isActionInProgress,
-            actionLabel = if (showActionProgress) "saving" else before.actionLabel
-        )
+        _uiState.update {
+            it.copy(
+                isAutoSaveInProgress = true,
+                isActionInProgress = if (showActionProgress) true else it.isActionInProgress,
+                actionLabel = if (showActionProgress) "saving" else it.actionLabel
+            )
+        }
         val scheduled = lifecycleMutex.withLock {
             val state = _uiState.value
             if (isShuttingDown ||
@@ -1049,12 +1169,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         val success = scheduled && waitForSaveStateUpdate(path, AUTO_SAVE_SLOT, previousModified)
         AppAnalytics.logSaveStateAction(action = "save", automatic = true, success = success)
-        val after = _uiState.value
-        _uiState.value = after.copy(
-            isAutoSaveInProgress = false,
-            isActionInProgress = if (showActionProgress) false else after.isActionInProgress,
-            actionLabel = if (showActionProgress) null else after.actionLabel
-        )
+        _uiState.update {
+            it.copy(
+                isAutoSaveInProgress = false,
+                isActionInProgress = if (showActionProgress) false else it.isActionInProgress,
+                actionLabel = if (showActionProgress) null else it.actionLabel
+            )
+        }
         refreshSaveStateMetadata()
         return success
     }
@@ -1082,11 +1203,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             replacePerformanceCpuName(parts[2], performanceCpuName),
             performanceGpuName
         )
-        _uiState.value = state.copy(
-            performanceOverlayText = overlayText,
-            fps = "%.1f".format(fps),
-            speedPercent = speedPercent
-        )
+        val fpsText = "%.1f".format(fps)
+        _uiState.update { it.copy(performanceOverlayText = overlayText, fps = fpsText, speedPercent = speedPercent) }
     }
 
     fun startEmulation(
@@ -1157,9 +1275,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch(Dispatchers.IO) {
             var attemptPinnedPath: String? = null
             try {
-            _uiState.value = _uiState.value.copy(
-                statusMessage = "status_preparing"
-            )
+            _uiState.update {
+                it.copy(
+                    statusMessage = "status_preparing"
+                )
+            }
 
             if (_uiState.value.isRunning || EmulatorBridge.hasValidVm()) {
                 performShutdown()
@@ -1170,10 +1290,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             lifecycleMutex.withLock {
                 if (isShuttingDown || cancelPendingStart) return@launch
 
-                _uiState.value = _uiState.value.copy(
-                    isStarting = true,
-                    statusMessage = "status_starting_core"
-                )
+                _uiState.update {
+                    it.copy(
+                        isStarting = true,
+                        statusMessage = "status_starting_core"
+                    )
+                }
 
                 val config = loadLaunchConfig()
                 analyticsPerformanceProfile = config.performanceProfile
@@ -1184,9 +1306,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     "Launch config loaded renderer=$renderer override=${rendererOverride != null}"
                 )
 
-                _uiState.value = _uiState.value.copy(
-                    statusMessage = "status_applying_config"
-                )
+                _uiState.update {
+                    it.copy(
+                        statusMessage = "status_applying_config"
+                    )
+                }
                 delay(200.milliseconds)
 
                 EmulatorBridge.applyRuntimeConfig(
@@ -1213,9 +1337,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     shaderChainPreset = config.shaderChainPreset,
                 )
 
-                _uiState.value = _uiState.value.copy(
-                    statusMessage = "status_loading_game"
-                )
+                _uiState.update {
+                    it.copy(
+                        statusMessage = "status_loading_game"
+                    )
+                }
                 delay(200.milliseconds)
 
                 val launchPath = when {
@@ -1228,13 +1354,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
                 if (launchPath.isNullOrBlank()) {
                     AppAnalytics.logEmulationStartFailed(analyticsLaunchType, "path_unavailable")
-                    _uiState.value = _uiState.value.copy(
-                        isStarting = false,
-                        statusMessage = null,
-                        toastMessage = "launch_path_error"
-                    )
+                    _uiState.update {
+                        it.copy(
+                            isStarting = false,
+                            statusMessage = null,
+                            toastMessage = "launch_path_error"
+                        )
+                    }
                     delay(2500.milliseconds)
-                    _uiState.value = _uiState.value.copy(toastMessage = null)
+                    _uiState.update { it.copy(toastMessage = null) }
                     return@withLock
                 }
 
@@ -1263,15 +1391,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     shouldTrackCurrentProfilePlayTime = false
                     pendingPerGameCoreOptions = emptyMap()
                     setInterfaceSettingsProfile(null)
-                    _uiState.value = _uiState.value.copy(
-                        currentGameTitle = currentGameTitle,
-                        currentGameSubtitle = currentGameSubtitle(),
-                        currentGameCoverPath = currentGameCoverArtPath,
-                        gameSettingsProfileActive = false,
-                        perGameCoreOptions = emptyMap(),
-                        cheatsGameKey = null,
-                        availableCheats = emptyList()
-                    )
+                    _uiState.update {
+                        it.copy(
+                            currentGameTitle = currentGameTitle,
+                            currentGameSubtitle = currentGameSubtitle(),
+                            currentGameCoverPath = currentGameCoverArtPath,
+                            gameSettingsProfileActive = false,
+                            perGameCoreOptions = emptyMap(),
+                            cheatsGameKey = null,
+                            availableCheats = emptyList()
+                        )
+                    }
                 } else {
                     val safePath = path.orEmpty()
                     val existingProfile = currentGamePath?.let(perGameSettingsRepository::get)
@@ -1328,13 +1458,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         )?.coreOptions.orEmpty()
                         .filterKeys { !PpssppCoreOptions.isManagedKey(it) }
                     refreshCurrentGameCheats(metadata, config.enableCheats)
-                    _uiState.value = _uiState.value.copy(
-                        currentGameTitle = currentGameTitle,
-                        currentGameSubtitle = currentGameSubtitle(),
-                        currentGameCoverPath = currentGameCoverArtPath,
-                        gameSettingsProfileActive = existingProfile != null,
-                        perGameCoreOptions = pendingPerGameCoreOptions
-                    )
+                    _uiState.update {
+                        it.copy(
+                            currentGameTitle = currentGameTitle,
+                            currentGameSubtitle = currentGameSubtitle(),
+                            currentGameCoverPath = currentGameCoverArtPath,
+                            gameSettingsProfileActive = existingProfile != null,
+                            perGameCoreOptions = pendingPerGameCoreOptions
+                        )
+                    }
                     syncCurrentGameProfileMetadata()
                     if (!bootSmokeProbe) {
                         DiscordIntegration.setPlaying(
@@ -1343,20 +1475,24 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         )
                     }
                 }
-                _uiState.value = _uiState.value.copy(
-                    customTouchControls = currentCustomTouchControlsProfile
-                        ?: preferences.customTouchControls.first()
-                )
+                _uiState.update {
+                    it.copy(
+                        customTouchControls = currentCustomTouchControlsProfile
+                            ?: preferences.customTouchControls.first()
+                    )
+                }
                 updateCrashContext(
                     launchState = "starting",
                     launchPath = path
                 )
 
-                _uiState.value = _uiState.value.copy(
-                    isRunning = true,
-                    isStarting = false,
-                    statusMessage = "status_starting_core"
-                )
+                _uiState.update {
+                    it.copy(
+                        isRunning = true,
+                        isStarting = false,
+                        statusMessage = "status_starting_core"
+                    )
+                }
                 refreshSaveStateMetadata()
                 if (!autotestMode && !bootSmokeProbe && !path.isNullOrBlank()) {
                     preferences.markGameLaunched(
@@ -1459,13 +1595,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     if (!isActive) return@launch
 
                     if (!EmulatorBridge.hasValidVm()) {
-                        _uiState.value = _uiState.value.copy(
-                            statusMessage = null,
-                            toastMessage = "load_failed"
-                        )
+                        _uiState.update {
+                            it.copy(
+                                statusMessage = null,
+                                toastMessage = "load_failed"
+                            )
+                        }
                         delay(2500.milliseconds)
                         if (_uiState.value.toastMessage == "load_failed") {
-                            _uiState.value = _uiState.value.copy(toastMessage = null)
+                            _uiState.update { it.copy(toastMessage = null) }
                         }
                         return@launch
                     }
@@ -1473,21 +1611,23 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     delay(500.milliseconds)
                     val loaded = EmulatorBridge.loadState(normalizedSlotToLoad)
                     AppAnalytics.logSaveStateAction(action = "load", automatic = false, success = loaded)
-                    _uiState.value = _uiState.value.copy(
-                        isRunning = true,
-                        isPaused = false,
-                        statusMessage = if (loaded) "status_running" else null,
-                        toastMessage = if (loaded) null else "load_failed"
-                    )
+                    _uiState.update {
+                        it.copy(
+                            isRunning = true,
+                            isPaused = false,
+                            statusMessage = if (loaded) "status_running" else null,
+                            toastMessage = if (loaded) null else "load_failed"
+                        )
+                    }
                     refreshSaveStateMetadata()
                     delay(2000.milliseconds)
                     if (_uiState.value.statusMessage == "status_running") {
-                        _uiState.value = _uiState.value.copy(statusMessage = null)
+                        _uiState.update { it.copy(statusMessage = null) }
                     }
                     if (_uiState.value.toastMessage == "load_failed") {
                         delay(500.milliseconds)
                         if (_uiState.value.toastMessage == "load_failed") {
-                            _uiState.value = _uiState.value.copy(toastMessage = null)
+                            _uiState.update { it.copy(toastMessage = null) }
                         }
                     }
                 }
@@ -1496,11 +1636,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val pathToLaunch = finalLaunchPath ?: return@launch
 
             if (cancelPendingStart) {
-                _uiState.value = _uiState.value.copy(
-                    isRunning = false,
-                    isStarting = false,
-                    statusMessage = null
-                )
+                _uiState.update {
+                    it.copy(
+                        isRunning = false,
+                        isStarting = false,
+                        statusMessage = null
+                    )
+                }
                 return@launch
             }
 
@@ -1512,10 +1654,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                             if (tryAutoLoadOnStart()) {
                                 break
                             }
-                            _uiState.value = _uiState.value.copy(statusMessage = "status_running")
+                            _uiState.update { it.copy(statusMessage = "status_running") }
                             delay(2000.milliseconds)
                             if (_uiState.value.statusMessage == "status_running") {
-                                _uiState.value = _uiState.value.copy(statusMessage = null)
+                                _uiState.update { it.copy(statusMessage = null) }
                             }
                             break
                         }
@@ -1569,13 +1711,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 !cancelPendingStart &&
                 !isShuttingDown
             ) {
-                _uiState.value = _uiState.value.copy(
-                    isRunning = false,
-                    statusMessage = null,
-                    toastMessage = "launch_failed"
-                )
+                _uiState.update {
+                    it.copy(
+                        isRunning = false,
+                        statusMessage = null,
+                        toastMessage = "launch_failed"
+                    )
+                }
                 delay(2500.milliseconds)
-                _uiState.value = _uiState.value.copy(toastMessage = null)
+                _uiState.update { it.copy(toastMessage = null) }
             }
             } finally {
                 if (!EmulatorBridge.isVmActive() && attemptPinnedPath != null) {
@@ -1600,10 +1744,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
         val isPaused = state.isPaused
         pausedForBackground = false
-        _uiState.value = _uiState.value.copy(
-            isPaused = !isPaused,
-            showMenu = if (isPaused) false else _uiState.value.showMenu
-        )
+        _uiState.update {
+            it.copy(
+                isPaused = !isPaused,
+                showMenu = if (isPaused) false else it.showMenu
+            )
+        }
         DiscordIntegration.setPaused(!isPaused)
         updateCrashContext(launchState = if (!isPaused) "paused" else "running")
         viewModelScope.launch(Dispatchers.IO) {
@@ -1621,9 +1767,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         val showMenu = !_uiState.value.showMenu
         if (showMenu) {
             pausedForBackground = false
+            _uiState.update { it.copy(showMenu = true, isPaused = true) }
+            UiTrace.menuVisible(true)
             EmulatorBridge.resetKeyStatus()
             refreshSaveStateMetadata()
-            _uiState.value = _uiState.value.copy(showMenu = true, isPaused = true)
             DiscordIntegration.setPaused(true)
             updateCrashContext(launchState = "paused")
             viewModelScope.launch(Dispatchers.IO) {
@@ -1647,10 +1794,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             }.getOrDefault(false)
 
             if (!SetupValidator.isSupportedDiscImageName(displayName) || !readable) {
-                _uiState.value = _uiState.value.copy(toastMessage = "disc_swap_invalid")
+                _uiState.update { it.copy(toastMessage = "disc_swap_invalid") }
                 delay(2500.milliseconds)
                 if (_uiState.value.toastMessage == "disc_swap_invalid") {
-                    _uiState.value = _uiState.value.copy(toastMessage = null)
+                    _uiState.update { it.copy(toastMessage = null) }
                 }
                 return@launch
             }
@@ -1662,10 +1809,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
 
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = true,
-                actionLabel = "swapping_disc"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = true,
+                    actionLabel = "swapping_disc"
+                )
+            }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown || !_uiState.value.isRunning) {
                     false
@@ -1678,26 +1827,30 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             // Either way the tray cycle must continue, so close the menu and resume.
             val _ = runCatching { EmulatorBridge.resume() }
             pausedForBackground = false
-            _uiState.value = _uiState.value.copy(
-                isPaused = false,
-                showMenu = false,
-                isActionInProgress = false,
-                actionLabel = null,
-                toastMessage = if (success) "disc_swap_success" else "disc_swap_failed"
-            )
+            _uiState.update {
+                it.copy(
+                    isPaused = false,
+                    showMenu = false,
+                    isActionInProgress = false,
+                    actionLabel = null,
+                    toastMessage = if (success) "disc_swap_success" else "disc_swap_failed"
+                )
+            }
             DiscordIntegration.setPaused(false)
             updateCrashContext(launchState = "running")
             delay(3000.milliseconds)
             val expectedToast = if (success) "disc_swap_success" else "disc_swap_failed"
             if (_uiState.value.toastMessage == expectedToast) {
-                _uiState.value = _uiState.value.copy(toastMessage = null)
+                _uiState.update { it.copy(toastMessage = null) }
             }
         }
     }
 
     private fun closeMenu() {
         pausedForBackground = false
-        _uiState.value = _uiState.value.copy(showMenu = false, isPaused = false)
+        _uiState.update { it.copy(showMenu = false, isPaused = false) }
+        UiTrace.menuVisible(false)
+        flushProfileWrites()
         DiscordIntegration.setPaused(false)
         updateCrashContext(launchState = "running")
         viewModelScope.launch(Dispatchers.IO) {
@@ -1708,24 +1861,19 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun toggleControlsVisibility() {
-        viewModelScope.launch {
-            val newValue = !_uiState.value.controlsVisible
-            persistInterfaceSetting("overlayShow", { it.copy(overlayShow = newValue) }) {
-                preferences.setOverlayShow(newValue)
-            }
+        val newValue = !_uiState.value.controlsVisible
+        mutateInterfaceSetting("overlayShow", { it.copy(overlayShow = newValue) }) {
+            preferences.setOverlayShow(newValue)
         }
     }
 
     fun saveCurrentGameSettingsProfile() {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value)
-        }
+        settingsWork.post { saveRuntimeProfileNow() }
     }
 
     fun resetCurrentGameSettingsProfile() {
-        viewModelScope.launch {
-            resetCurrentGameProfile()
-        }
+        // After the changes already queued, so none of them can bring the profile back.
+        settingsWork.post { resetCurrentGameProfile() }
     }
 
     /**
@@ -1736,76 +1884,73 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
      * made while the core is live without an active game profile still persists globally.
      */
     fun setCoreOption(key: String, value: String) {
-        viewModelScope.launch {
-            val gameKey = activePerGameKey()
-            if (gameKey == null) {
-                NativeApp.setCoreOption(key, value)
-                return@launch
-            }
-            NativeApp.applyCoreOption(key, value)
-            val existing = perGameSettingsRepository.get(gameKey)
-            val coreOptions = (existing?.coreOptions ?: emptyMap()) + (key to value)
-            val profile = existing?.copy(coreOptions = coreOptions)
-                ?: PerGameSettings(
-                    gameKey = gameKey,
-                    gameTitle = resolvePerGameTitle(_uiState.value),
-                    gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
-                    coreOptions = coreOptions,
-                    providedKeys = setOf("coreOptions")
+        val gameKey = activePerGameKey()
+        if (gameKey == null) {
+            settingsWork.post { withContext(Dispatchers.IO) { NativeApp.setCoreOption(key, value) } }
+            return
+        }
+        if (!PpssppCoreOptions.isManagedKey(key)) {
+            pendingPerGameCoreOptions = pendingPerGameCoreOptions + (key to value)
+        }
+        val published = pendingPerGameCoreOptions
+        _uiState.update { it.copy(gameSettingsProfileActive = true, perGameCoreOptions = published) }
+        UiTrace.settingsPublished()
+        settingsWork.post {
+            perGameSettingsRepository.transaction {
+                NativeApp.applyCoreOption(key, value)
+                if (activePerGameKey() != gameKey) return@transaction
+                val existing = perGameSettingsRepository.get(gameKey)
+                val coreOptions = existing?.coreOptions.orEmpty() + (key to value)
+                perGameSettingsRepository.saveDeferred(
+                    existing?.copy(
+                        coreOptions = coreOptions,
+                        providedKeys = existing.providedKeys?.plus("coreOptions")
+                    ) ?: PerGameSettings(
+                        gameKey = gameKey,
+                        gameTitle = resolvePerGameTitle(_uiState.value),
+                        gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
+                        coreOptions = coreOptions,
+                        providedKeys = setOf("coreOptions")
+                    )
                 )
-            perGameSettingsRepository.save(profile)
-            pendingPerGameCoreOptions =
-                coreOptions.filterKeys { !PpssppCoreOptions.isManagedKey(it) }
-            _uiState.value = _uiState.value.copy(
-                gameSettingsProfileActive = true,
-                perGameCoreOptions = pendingPerGameCoreOptions
-            )
+            }
         }
     }
 
     fun setOverlayScale(value: Int) {
-        viewModelScope.launch {
-            persistInterfaceSetting("overlayScale", { it.copy(overlayScale = value.coerceIn(50, 150)) }) {
-                preferences.setOverlayScale(value)
-            }
+        mutateInterfaceSetting("overlayScale", { it.copy(overlayScale = value.coerceIn(50, 150)) }) {
+            preferences.setOverlayScale(value)
         }
     }
 
     fun setOverlayOpacity(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(
-                AppPreferences.OVERLAY_OPACITY_MIN,
-                AppPreferences.OVERLAY_OPACITY_MAX
-            )
-            persistInterfaceSetting("overlayOpacity", { it.copy(overlayOpacity = normalized) }) {
-                preferences.setOverlayOpacity(value)
-            }
+        val normalized = value.coerceIn(
+            AppPreferences.OVERLAY_OPACITY_MIN,
+            AppPreferences.OVERLAY_OPACITY_MAX
+        )
+        mutateInterfaceSetting("overlayOpacity", { it.copy(overlayOpacity = normalized) }) {
+            preferences.setOverlayOpacity(value)
         }
     }
 
     fun setHideOverlayOnGamepad(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("hideOverlayOnGamepad", { it.copy(hideOverlayOnGamepad = enabled) }) {
-                preferences.setHideOverlayOnGamepad(enabled)
-            }
+        mutateInterfaceSetting("hideOverlayOnGamepad", { it.copy(hideOverlayOnGamepad = enabled) }) {
+            preferences.setHideOverlayOnGamepad(enabled)
         }
     }
 
     fun setKeepScreenOn(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("keepScreenOn", { it.copy(keepScreenOn = enabled) }) {
-                preferences.setKeepScreenOn(enabled)
-            }
+        mutateInterfaceSetting("keepScreenOn", { it.copy(keepScreenOn = enabled) }) {
+            preferences.setKeepScreenOn(enabled)
         }
     }
 
     fun setStickScale(value: Int) {
-        viewModelScope.launch {
-            val scaledValue = value.coerceIn(
-                AppPreferences.OVERLAY_CONTROL_SCALE_MIN,
-                AppPreferences.OVERLAY_CONTROL_SCALE_MAX
-            )
-            val current = _uiState.value
+        val scaledValue = value.coerceIn(
+            AppPreferences.OVERLAY_CONTROL_SCALE_MIN,
+            AppPreferences.OVERLAY_CONTROL_SCALE_MAX
+        )
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             listOf("left_stick", "right_stick").forEach { id ->
                 val existing = updatedLayouts[id]
@@ -1813,62 +1958,48 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     updatedLayouts[id] = existing.copy(scale = scaledValue)
                 }
             }
-            persistTouchControlsLayout(
-                current.copy(
-                    stickScale = scaledValue,
-                    controlLayouts = updatedLayouts
-                )
+            current.copy(
+                stickScale = scaledValue,
+                controlLayouts = updatedLayouts
             )
         }
     }
 
     fun setLeftStickSensitivity(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(50, 200)
-            persistInterfaceSetting("leftStickSensitivity", { it.copy(leftStickSensitivity = normalized) }) {
-                preferences.setLeftStickSensitivity(normalized)
-            }
+        val normalized = value.coerceIn(50, 200)
+        mutateInterfaceSetting("leftStickSensitivity", { it.copy(leftStickSensitivity = normalized) }) {
+            preferences.setLeftStickSensitivity(normalized)
         }
     }
 
     fun setRightStickSensitivity(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(50, 200)
-            persistInterfaceSetting("rightStickSensitivity", { it.copy(rightStickSensitivity = normalized) }) {
-                preferences.setRightStickSensitivity(normalized)
-            }
+        val normalized = value.coerceIn(50, 200)
+        mutateInterfaceSetting("rightStickSensitivity", { it.copy(rightStickSensitivity = normalized) }) {
+            preferences.setRightStickSensitivity(normalized)
         }
     }
 
     fun setInvertLeftStick(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("invertLeftStick", { it.copy(invertLeftStick = enabled) }) {
-                preferences.setInvertLeftStick(enabled)
-            }
+        mutateInterfaceSetting("invertLeftStick", { it.copy(invertLeftStick = enabled) }) {
+            preferences.setInvertLeftStick(enabled)
         }
     }
 
     fun setInvertRightStick(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("invertRightStick", { it.copy(invertRightStick = enabled) }) {
-                preferences.setInvertRightStick(enabled)
-            }
+        mutateInterfaceSetting("invertRightStick", { it.copy(invertRightStick = enabled) }) {
+            preferences.setInvertRightStick(enabled)
         }
     }
 
     fun setInvertLeftStickHorizontal(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("invertLeftStickHorizontal", { it.copy(invertLeftStickHorizontal = enabled) }) {
-                preferences.setInvertLeftStickHorizontal(enabled)
-            }
+        mutateInterfaceSetting("invertLeftStickHorizontal", { it.copy(invertLeftStickHorizontal = enabled) }) {
+            preferences.setInvertLeftStickHorizontal(enabled)
         }
     }
 
     fun setInvertRightStickHorizontal(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("invertRightStickHorizontal", { it.copy(invertRightStickHorizontal = enabled) }) {
-                preferences.setInvertRightStickHorizontal(enabled)
-            }
+        mutateInterfaceSetting("invertRightStickHorizontal", { it.copy(invertRightStickHorizontal = enabled) }) {
+            preferences.setInvertRightStickHorizontal(enabled)
         }
     }
 
@@ -1876,7 +2007,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val normalized = value.coerceIn(0, 35)
             preferences.setGamepadStickDeadzone(normalized)
-            _uiState.value = _uiState.value.copy(gamepadStickDeadzone = normalized)
+            _uiState.update { it.copy(gamepadStickDeadzone = normalized) }
         }
     }
 
@@ -1884,7 +2015,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
             preferences.setGamepadLeftStickSensitivity(normalized)
-            _uiState.value = _uiState.value.copy(gamepadLeftStickSensitivity = normalized)
+            _uiState.update { it.copy(gamepadLeftStickSensitivity = normalized) }
         }
     }
 
@@ -1892,68 +2023,62 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
             preferences.setGamepadRightStickSensitivity(normalized)
-            _uiState.value = _uiState.value.copy(gamepadRightStickSensitivity = normalized)
+            _uiState.update { it.copy(gamepadRightStickSensitivity = normalized) }
         }
     }
 
     fun setGamepadLeftStickNegativeDeadzone(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickNegativeDeadzone = normalized)) {
-                preferences.setGamepadLeftStickNegativeDeadzone(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadLeftStickNegativeDeadzone(normalized) }
+            ) { it.copy(gamepadLeftStickNegativeDeadzone = normalized) }
+        )
     }
 
     fun setGamepadRightStickNegativeDeadzone(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickNegativeDeadzone = normalized)) {
-                preferences.setGamepadRightStickNegativeDeadzone(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadRightStickNegativeDeadzone(normalized) }
+            ) { it.copy(gamepadRightStickNegativeDeadzone = normalized) }
+        )
     }
 
     fun setGamepadLeftStickAntiDeadzone(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickAntiDeadzone = normalized)) {
-                preferences.setGamepadLeftStickAntiDeadzone(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadLeftStickAntiDeadzone(normalized) }
+            ) { it.copy(gamepadLeftStickAntiDeadzone = normalized) }
+        )
     }
 
     fun setGamepadRightStickAntiDeadzone(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickAntiDeadzone = normalized)) {
-                preferences.setGamepadRightStickAntiDeadzone(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadRightStickAntiDeadzone(normalized) }
+            ) { it.copy(gamepadRightStickAntiDeadzone = normalized) }
+        )
     }
 
     fun setGamepadLeftStickCurve(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadLeftStickCurve = normalized)) {
-                preferences.setGamepadLeftStickCurve(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadLeftStickCurve(normalized) }
+            ) { it.copy(gamepadLeftStickCurve = normalized) }
+        )
     }
 
     fun setGamepadRightStickCurve(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
-            val finalState = persistRuntimeState(_uiState.value.copy(gamepadRightStickCurve = normalized)) {
-                preferences.setGamepadRightStickCurve(normalized)
-            }
-            syncGamepadStickTuning(finalState)
-        }
+        val normalized = value.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+        syncGamepadStickTuning(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadRightStickCurve(normalized) }
+            ) { it.copy(gamepadRightStickCurve = normalized) }
+        )
     }
 
     /**
@@ -1978,63 +2103,51 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setGamepadRightStickUpToR2(enabled: Boolean) {
-        viewModelScope.launch {
-            val newState = _uiState.value.copy(gamepadRightStickUpToR2 = enabled)
-            persistRuntimeState(newState) {
-                preferences.setGamepadRightStickUpToR2(enabled)
-            }
-            syncGamepadRightStickTriggerMapping(newState)
-        }
+        syncGamepadRightStickTriggerMapping(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadRightStickUpToR2(enabled) }
+            ) { it.copy(gamepadRightStickUpToR2 = enabled) }
+        )
     }
 
     fun setGamepadRightStickDownToL2(enabled: Boolean) {
-        viewModelScope.launch {
-            val newState = _uiState.value.copy(gamepadRightStickDownToL2 = enabled)
-            persistRuntimeState(newState) {
-                preferences.setGamepadRightStickDownToL2(enabled)
-            }
-            syncGamepadRightStickTriggerMapping(newState)
-        }
+        syncGamepadRightStickTriggerMapping(
+            mutateRuntimeSettings(
+                persistGlobal = { preferences.setGamepadRightStickDownToL2(enabled) }
+            ) { it.copy(gamepadRightStickDownToL2 = enabled) }
+        )
     }
 
     fun setTouchscreenRightStick(enabled: Boolean) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(touchscreenRightStick = enabled)) {
-                preferences.setTouchscreenRightStick(enabled)
-            }
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setTouchscreenRightStick(enabled) }
+        ) { it.copy(touchscreenRightStick = enabled) }
     }
 
     fun setTouchscreenRightStickSensitivity(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(
-                AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN,
-                AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX
-            )
-            persistRuntimeState(_uiState.value.copy(touchscreenRightStickSensitivity = normalized)) {
-                preferences.setTouchscreenRightStickSensitivity(normalized)
-            }
-        }
+        val normalized = value.coerceIn(
+            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN,
+            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX
+        )
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setTouchscreenRightStickSensitivity(normalized) }
+        ) { it.copy(touchscreenRightStickSensitivity = normalized) }
     }
 
     fun setTouchscreenLeftStick(enabled: Boolean) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(touchscreenLeftStick = enabled)) {
-                preferences.setTouchscreenLeftStick(enabled)
-            }
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setTouchscreenLeftStick(enabled) }
+        ) { it.copy(touchscreenLeftStick = enabled) }
     }
 
     fun setTouchscreenLeftStickSensitivity(value: Int) {
-        viewModelScope.launch {
-            val normalized = value.coerceIn(
-                AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN,
-                AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX
-            )
-            persistRuntimeState(_uiState.value.copy(touchscreenLeftStickSensitivity = normalized)) {
-                preferences.setTouchscreenLeftStickSensitivity(normalized)
-            }
-        }
+        val normalized = value.coerceIn(
+            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN,
+            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX
+        )
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setTouchscreenLeftStickSensitivity(normalized) }
+        ) { it.copy(touchscreenLeftStickSensitivity = normalized) }
     }
 
     fun setGamepadBindingsByPad(bindingsByPad: Map<Int, Map<String, Int>>) {
@@ -2059,70 +2172,64 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setKeyboardMouseSettings(settings: KeyboardMouseSettings?) {
-        viewModelScope.launch {
-            val gameKey = activePerGameKey() ?: return@launch
-            val existing = withContext(Dispatchers.IO) { perGameSettingsRepository.get(gameKey) }
-            val base = existing ?: PerGameSettings(
-                gameKey = gameKey,
-                gameTitle = resolvePerGameTitle(_uiState.value),
-                gameSerial = currentGameSerial.takeIf { it.isNotBlank() }
-            )
-            withContext(Dispatchers.IO) {
-                perGameSettingsRepository.save(base.withKeyboardMouseSettings(settings))
+        val gameKey = activePerGameKey() ?: return
+        settingsWork.post {
+            perGameSettingsRepository.transaction {
+                if (activePerGameKey() != gameKey) return@transaction
+                val base = perGameSettingsRepository.get(gameKey) ?: PerGameSettings(
+                    gameKey = gameKey,
+                    gameTitle = resolvePerGameTitle(_uiState.value),
+                    gameSerial = currentGameSerial.takeIf { it.isNotBlank() }
+                )
+                perGameSettingsRepository.saveDeferred(base.withKeyboardMouseSettings(settings))
             }
             refreshKeyboardMouseOverride()
         }
     }
 
     fun toggleLeftInputMode() {
-        viewModelScope.launch {
-            val current = _uiState.value
-            // Keep the DualShock: switching to the D-pad only stops stick input,
-            // it must not demote the port to a digital pad.
-            NativeApp.setPadAnalogMode(0, true)
-
+        // Keep the DualShock: switching to the D-pad only stops stick input,
+        // it must not demote the port to a digital pad.
+        settingsWork.post { withContext(Dispatchers.IO) { NativeApp.setPadAnalogMode(0, true) } }
+        mutateTouchControlsLayout { current ->
             val profile = current.toTouchControlsLayoutProfile()
-            val toggled = profile.toggleStick(current.stickToggleTarget, current.isPs1Game)
-            persistTouchControlsLayout(current.withTouchControlsLayout(toggled))
+            current.withTouchControlsLayout(profile.toggleStick(current.stickToggleTarget, current.isPs1Game))
         }
     }
 
     fun setStickToggleTarget(target: Int) {
         val normalized = AppPreferences.normalizeStickToggleTarget(target)
-        _uiState.value = _uiState.value.copy(stickToggleTarget = normalized)
+        _uiState.update { it.copy(stickToggleTarget = normalized) }
         viewModelScope.launch {
             preferences.setStickToggleTarget(normalized)
         }
     }
 
     fun updateTouchControlOffset(controlId: String, offset: Pair<Float, Float>) {
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
             updatedLayouts[controlId] = control.copy(offset = offset)
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun updateTouchControlOffsets(offsets: Map<String, Pair<Float, Float>>) {
         if (offsets.isEmpty()) return
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             offsets.forEach { (controlId, offset) ->
                 val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
                 updatedLayouts[controlId] = control.copy(offset = offset)
             }
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun updateTouchControlScale(controlId: String, scale: Int) {
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
@@ -2132,24 +2239,22 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     AppPreferences.OVERLAY_CONTROL_SCALE_MAX
                 )
             )
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun updateTouchControlWidthScale(controlId: String, widthScale: Int) {
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
             updatedLayouts[controlId] = control.copy(widthScale = widthScale.coerceIn(100, 240))
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun updateTouchControlOpacity(controlId: String, opacity: Int) {
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
@@ -2159,219 +2264,198 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     AppPreferences.OVERLAY_CONTROL_OPACITY_MAX
                 )
             )
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun setTouchControlVisible(controlId: String, visible: Boolean) {
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
             updatedLayouts[controlId] = control.copy(visible = visible)
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     fun setTouchStickSurfaceMode(controlId: String, enabled: Boolean) {
         if (controlId != "left_stick" && controlId != "right_stick") return
-        viewModelScope.launch {
-            val current = _uiState.value
+        mutateTouchControlsLayout { current ->
             val updatedLayouts = current.controlLayouts.toMutableMap()
             val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
             val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
             updatedLayouts[controlId] = control.copy(surfaceOnly = enabled)
-            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+            current.copy(controlLayouts = updatedLayouts)
         }
     }
 
     /** Replaces the whole layout of the current scope (editor undo/redo and saved layouts). */
     fun restoreTouchControlsLayout(layouts: Map<String, OverlayControlLayout>, library: CustomTouchControlLibrary) {
-        viewModelScope.launch {
-            persistTouchControlsLayout(_uiState.value.copy(controlLayouts = layouts))
-            val sanitized = library.sanitized()
-            if (sanitized != _uiState.value.customTouchControls) setCustomTouchControls(sanitized)
-        }
+        mutateTouchControlsLayout { it.copy(controlLayouts = layouts) }
+        val sanitized = library.sanitized()
+        if (sanitized != _uiState.value.customTouchControls) setCustomTouchControls(sanitized)
     }
 
     fun resetTouchControlsLayout() {
-        viewModelScope.launch {
-            resetTouchControlsLayoutForCurrentScope()
-        }
+        settingsWork.post { resetTouchControlsLayoutForCurrentScope() }
     }
 
     fun setCustomTouchControls(library: CustomTouchControlLibrary) {
-        viewModelScope.launch {
-            val sanitized = library.sanitized()
-            val gameKey = activePerGameKey()
-            if (gameKey != null) {
-                withContext(Dispatchers.IO) {
-                    val existing = perGameSettingsRepository.get(gameKey)
-                    perGameSettingsRepository.save(
-                        existing.withCustomTouchControls(
-                            gameKey = gameKey,
-                            gameTitle = resolvePerGameTitle(_uiState.value),
-                            gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
-                            library = sanitized
-                        )
+        val sanitized = library.sanitized()
+        val gameKey = activePerGameKey()
+        currentCustomTouchControlsProfile = sanitized.takeIf { gameKey != null }
+        _uiState.update {
+            it.copy(
+                customTouchControls = sanitized,
+                gameSettingsProfileActive = it.gameSettingsProfileActive || gameKey != null
+            )
+        }
+        if (gameKey == null) {
+            postGlobalWrite { preferences.setCustomTouchControls(sanitized) }
+            return
+        }
+        settingsWork.post {
+            perGameSettingsRepository.transaction {
+                if (activePerGameKey() != gameKey) return@transaction
+                perGameSettingsRepository.saveDeferred(
+                    perGameSettingsRepository.get(gameKey).withCustomTouchControls(
+                        gameKey = gameKey,
+                        gameTitle = resolvePerGameTitle(_uiState.value),
+                        gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
+                        library = sanitized
                     )
-                }
-                currentCustomTouchControlsProfile = sanitized
-                _uiState.value = _uiState.value.copy(
-                    customTouchControls = sanitized,
-                    gameSettingsProfileActive = true
                 )
-            } else {
-                currentCustomTouchControlsProfile = null
-                preferences.setCustomTouchControls(sanitized)
-                _uiState.value = _uiState.value.copy(customTouchControls = sanitized)
             }
         }
     }
 
     fun toggleFpsVisibility() {
-        viewModelScope.launch {
-            val newValue = !_uiState.value.showFps
-            persistRuntimeState(_uiState.value.copy(showFps = newValue)) {
-                preferences.setShowFps(newValue)
-            }
-        }
+        val newValue = !_uiState.value.showFps
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setShowFps(newValue) }
+        ) { it.copy(showFps = newValue) }
     }
 
     fun setFpsOverlayMode(mode: Int) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(fpsOverlayMode = mode)) {
-                preferences.setFpsOverlayMode(mode)
-            }
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setFpsOverlayMode(mode) }
+        ) { it.copy(fpsOverlayMode = mode) }
     }
 
     fun setFpsOverlayCorner(corner: Int) {
-        viewModelScope.launch {
-            persistInterfaceSetting("fpsOverlayCorner", { it.copy(fpsOverlayCorner = corner) }) {
-                preferences.setFpsOverlayCorner(corner)
-            }
+        mutateInterfaceSetting("fpsOverlayCorner", { it.copy(fpsOverlayCorner = corner) }) {
+            preferences.setFpsOverlayCorner(corner)
         }
     }
 
     fun setRenderer(renderer: Int) {
-        viewModelScope.launch {
-            if (!EmulatorBridge.setRenderer(renderer)) return@launch
-            val newState = markPerformancePresetCustom(_uiState.value).copy(renderer = renderer)
-            persistRuntimeState(newState) {
-                preferences.setPerformancePreset(PerformancePresets.CUSTOM)
-                preferences.setRenderer(renderer)
+        settingsWork.post {
+            // Shown only once the core took it: a renderer that failed to start is not selected.
+            if (EmulatorBridge.setRenderer(renderer)) {
+                mutateRuntimeSettings(
+                    persistGlobal = {
+                        preferences.setPerformancePreset(PerformancePresets.CUSTOM)
+                        preferences.setRenderer(renderer)
+                    }
+                ) { markPerformancePresetCustom(it).copy(renderer = renderer) }
             }
-            updateCrashContext()
         }
     }
 
     fun setUpscale(upscale: Float) {
-        viewModelScope.launch {
-            val normalizedUpscale = normalizeUpscale(upscale)
-            // The in-game selector only offers Native/2x; keep the profile's
-            // enhanced-resolution flag aligned with it.
-            val newState = markPerformancePresetCustom(_uiState.value).copy(upscale = normalizedUpscale)
-            persistRuntimeState(newState) {
+        val normalizedUpscale = normalizeUpscale(upscale)
+        mutateRuntimeSettings(
+            persistGlobal = {
                 preferences.setPerformancePreset(PerformancePresets.CUSTOM)
                 preferences.setUpscaleMultiplier(normalizedUpscale)
-            }
-            EmulatorBridge.setUpscaleMultiplier(normalizedUpscale)
-            updateCrashContext()
-        }
+            },
+            apply = { EmulatorBridge.setUpscaleMultiplier(normalizedUpscale) }
+        ) { markPerformancePresetCustom(it).copy(upscale = normalizedUpscale) }
     }
 
     fun setAspectRatio(value: Int) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(aspectRatio = value)) {
-                preferences.setAspectRatio(value)
-            }
-            EmulatorBridge.setAspectRatio(value)
-            updateCrashContext()
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setAspectRatio(value) },
+            apply = { EmulatorBridge.setAspectRatio(value) }
+        ) { it.copy(aspectRatio = value) }
     }
 
     fun setLocalMultiplayerMode(value: Int) {
-        viewModelScope.launch {
-            val normalized = AppPreferences.LOCAL_MULTIPLAYER_OFF
-            persistRuntimeState(_uiState.value.copy(localMultiplayerMode = normalized)) {
-                preferences.setLocalMultiplayerMode(normalized)
-            }
-            EmulatorBridge.setLocalMultiplayerMode(normalized)
-            updateCrashContext()
-        }
+        val normalized = AppPreferences.LOCAL_MULTIPLAYER_OFF
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setLocalMultiplayerMode(normalized) },
+            apply = { EmulatorBridge.setLocalMultiplayerMode(normalized) }
+        ) { it.copy(localMultiplayerMode = normalized) }
     }
 
     fun setFpsOverlayScale(scale: Int) {
-        viewModelScope.launch {
-            persistInterfaceSetting("fpsOverlayScale", { it.copy(fpsOverlayScale = scale) }) {
-                preferences.setFpsOverlayScale(scale)
-            }
+        mutateInterfaceSetting("fpsOverlayScale", { it.copy(fpsOverlayScale = scale) }) {
+            preferences.setFpsOverlayScale(scale)
         }
     }
 
     fun setFpsOverlayMetrics(metrics: Int) {
-        viewModelScope.launch {
-            persistInterfaceSetting("fpsOverlayMetrics", { it.copy(fpsOverlayMetrics = metrics) }) {
-                preferences.setFpsOverlayMetrics(metrics)
-            }
+        mutateInterfaceSetting("fpsOverlayMetrics", { it.copy(fpsOverlayMetrics = metrics) }) {
+            preferences.setFpsOverlayMetrics(metrics)
         }
     }
 
     fun setEnableCheats(enabled: Boolean) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(enableCheats = enabled)) {
-                preferences.setEnableCheats(enabled)
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setEnableCheats(enabled) },
+            apply = {
+                EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", enabled.toString())
+                withContext(Dispatchers.IO) { syncCheatsForCurrentGame() }
             }
-            EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", enabled.toString())
-            withContext(Dispatchers.IO) {
-                syncCheatsForCurrentGame()
-            }
-            updateCrashContext()
-        }
+        ) { it.copy(enableCheats = enabled) }
     }
 
     fun setCheatEnabled(blockId: String, enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentState = _uiState.value
-            val gameKey = currentState.cheatsGameKey ?: return@launch
-            val updatedBlocks = currentState.availableCheats.map { block ->
-                if (block.id == blockId) block.copy(enabled = enabled) else block
+        val gameKey = _uiState.value.cheatsGameKey ?: return
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setEnableCheats(true) },
+            apply = {
+                withContext(Dispatchers.IO) {
+                    // Only these IDs are written, so toggles made in the cheat manager
+                    // (which share the same state file) are preserved.
+                    cheatRepository.setBlockEnabled(gameKey, blockId, enabled)
+                    syncCheatsForCurrentGame(gameKey)
+                }
+                EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
             }
-            // Only this ID is written, so toggles made in the cheat manager
-            // (which share the same state file) are preserved.
-            cheatRepository.setBlockEnabled(gameKey, blockId, enabled)
-            persistRuntimeState(_uiState.value.copy(
-                availableCheats = updatedBlocks,
+        ) { state ->
+            state.copy(
+                availableCheats = state.availableCheats.map { block ->
+                    if (block.id == blockId) block.copy(enabled = enabled) else block
+                },
                 enableCheats = true
-            )) {
-                preferences.setEnableCheats(true)
-            }
-            syncCheatsForCurrentGame(gameKey)
-            EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
+            )
         }
     }
 
     /** Enables or disables every cheat in a group (category) at once. */
     fun setCheatGroupEnabled(blockIds: Collection<String>, enabled: Boolean) {
         if (blockIds.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentState = _uiState.value
-            val gameKey = currentState.cheatsGameKey ?: return@launch
-            val idSet = blockIds.toSet()
-            val updatedBlocks = currentState.availableCheats.map { block ->
-                if (block.id in idSet) block.copy(enabled = enabled) else block
+        val gameKey = _uiState.value.cheatsGameKey ?: return
+        val idSet = blockIds.toSet()
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setEnableCheats(true) },
+            apply = {
+                withContext(Dispatchers.IO) {
+                    // Only these IDs are written, so toggles made in the cheat manager
+                    // (which share the same state file) are preserved.
+                    cheatRepository.setBlocksEnabled(gameKey, idSet, enabled)
+                    syncCheatsForCurrentGame(gameKey)
+                }
+                EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
             }
-            cheatRepository.setBlocksEnabled(gameKey, idSet, enabled)
-            persistRuntimeState(_uiState.value.copy(
-                availableCheats = updatedBlocks,
+        ) { state ->
+            state.copy(
+                availableCheats = state.availableCheats.map { block ->
+                    if (block.id in idSet) block.copy(enabled = enabled) else block
+                },
                 enableCheats = true
-            )) {
-                preferences.setEnableCheats(true)
-            }
-            syncCheatsForCurrentGame(gameKey)
-            EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
+            )
         }
     }
 
@@ -2381,25 +2465,22 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
      * so the newly checked blocks actually reach the core.
      */
     fun setAllCheatsEnabled(enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentState = _uiState.value
-            val gameKey = currentState.cheatsGameKey ?: return@launch
-            if (currentState.availableCheats.isEmpty()) return@launch
-            val updatedBlocks = currentState.availableCheats.map { block -> block.copy(enabled = enabled) }
-            cheatRepository.setBlocksEnabled(
-                gameKey = gameKey,
-                blockIds = currentState.availableCheats.map { it.id },
-                enabled = enabled
-            )
-            if (enabled) {
-                persistRuntimeState(currentState.copy(availableCheats = updatedBlocks, enableCheats = true)) {
-                    preferences.setEnableCheats(true)
-                }
-                EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
-            } else {
-                _uiState.value = currentState.copy(availableCheats = updatedBlocks)
+        val current = _uiState.value
+        val gameKey = current.cheatsGameKey ?: return
+        val blockIds = current.availableCheats.map { it.id }
+        if (enabled) {
+            setCheatGroupEnabled(blockIds, true)
+            return
+        }
+        if (blockIds.isEmpty()) return
+        _uiState.update { state ->
+            state.copy(availableCheats = state.availableCheats.map { it.copy(enabled = false) })
+        }
+        settingsWork.post {
+            withContext(Dispatchers.IO) {
+                cheatRepository.setBlocksEnabled(gameKey = gameKey, blockIds = blockIds, enabled = false)
+                syncCheatsForCurrentGame(gameKey)
             }
-            syncCheatsForCurrentGame(gameKey)
         }
     }
 
@@ -2431,10 +2512,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             serial = serial,
             crc = crc.takeIf { it.isNotBlank() }
         ) ?: return
-        _uiState.value = _uiState.value.copy(
-            cheatsGameKey = config.gameKey,
-            availableCheats = config.blocks
-        )
+        _uiState.update {
+            it.copy(
+                cheatsGameKey = config.gameKey,
+                availableCheats = config.blocks
+            )
+        }
     }
 
     /**
@@ -2574,10 +2657,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private suspend fun finishCheatPackInstall(packId: String?) {
         _cheatPackBrowser.update { it.finishInstall(packId) }
         runCatching {
-            persistRuntimeState(_uiState.value.copy(enableCheats = true)) {
-                preferences.setEnableCheats(true)
+            withContext(Dispatchers.Main.immediate) {
+                mutateRuntimeSettings(
+                    persistGlobal = { preferences.setEnableCheats(true) },
+                    apply = { EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true") }
+                ) { it.copy(enableCheats = true) }
             }
-            EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", "true")
         }.onFailure { Log.w(TAG, "Could not enable cheats after installing a pack", it) }
         refreshCheatsState()
         withContext(Dispatchers.IO) { syncCheatsForCurrentGame() }
@@ -2747,7 +2832,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         // do not create one just for returning to the default.
                         val hasProfile = perGameSettingsRepository.get(gameKey) != null
                         if (hasProfile || update.overrideEnabled != null) {
-                            persistRuntimeState(_uiState.value, shaderChainUpdate = update)
+                            saveRuntimeProfileNow(shaderChainUpdate = update)
                         }
                     } else {
                         // BIOS-only sessions have no per-game profile. The
@@ -2997,18 +3082,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 if (before.activeScope == GpuDriverScope.Game && gameKey != null) {
                     if (useGlobalForGame) {
                         if (gameOverride) {
-                            persistRuntimeState(
-                                _uiState.value,
-                                gpuDriverUpdate = GpuDriverProfileUpdate.UseGlobal
-                            )
+                            saveRuntimeProfileNow(gpuDriverUpdate = GpuDriverProfileUpdate.UseGlobal)
                         }
                         gameOverride = false
                         gamePath = null
                     } else {
-                        persistRuntimeState(
-                            _uiState.value,
-                            gpuDriverUpdate = GpuDriverProfileUpdate.Override(path)
-                        )
+                        saveRuntimeProfileNow(gpuDriverUpdate = GpuDriverProfileUpdate.Override(path))
                         gameOverride = true
                         gamePath = path
                     }
@@ -3065,47 +3144,33 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setFrameLimitEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            persistRuntimeState(_uiState.value.copy(frameLimitEnabled = enabled)) {
-                preferences.setFrameLimitEnabled(enabled)
-            }
-            EmulatorBridge.setFrameLimitEnabled(enabled)
-            updateCrashContext()
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setFrameLimitEnabled(enabled) },
+            apply = { EmulatorBridge.setFrameLimitEnabled(enabled) }
+        ) { it.copy(frameLimitEnabled = enabled) }
     }
 
     fun setTargetFps(value: Int) {
-        viewModelScope.launch {
-            val clamped = if (value <= 0) 0 else value.coerceIn(20, 120)
-            persistRuntimeState(_uiState.value.copy(targetFps = clamped)) {
-                preferences.setTargetFps(clamped)
-            }
-            EmulatorBridge.setTargetFps(clamped, _uiState.value.ntscFramerate, _uiState.value.palFramerate)
-            updateCrashContext()
-        }
+        val clamped = if (value <= 0) 0 else value.coerceIn(20, 120)
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setTargetFps(clamped) },
+            apply = { EmulatorBridge.setTargetFps(clamped, it.ntscFramerate, it.palFramerate) }
+        ) { it.copy(targetFps = clamped) }
     }
 
     fun setAudioVolume(value: Int) {
-        viewModelScope.launch {
-            val clamped = value.coerceIn(AudioDefaults.VOLUME_MIN, AudioDefaults.VOLUME_MAX)
-            val newState = _uiState.value.copy(audioVolume = clamped)
-            persistRuntimeState(newState) {
-                preferences.setAudioVolume(clamped)
-            }
-            EmulatorBridge.setSetting("EmuCoreA/Audio", "Volume", "int", clamped.toString())
-            updateCrashContext()
-        }
+        val clamped = value.coerceIn(AudioDefaults.VOLUME_MIN, AudioDefaults.VOLUME_MAX)
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setAudioVolume(clamped) },
+            apply = { EmulatorBridge.setSetting("EmuCoreA/Audio", "Volume", "int", clamped.toString()) }
+        ) { it.copy(audioVolume = clamped) }
     }
 
     fun setAudioMuted(muted: Boolean) {
-        viewModelScope.launch {
-            val newState = _uiState.value.copy(audioMuted = muted)
-            persistRuntimeState(newState) {
-                preferences.setAudioMuted(muted)
-            }
-            EmulatorBridge.setSetting("EmuCoreA/Audio", "Mute", "bool", muted.toString())
-            updateCrashContext()
-        }
+        mutateRuntimeSettings(
+            persistGlobal = { preferences.setAudioMuted(muted) },
+            apply = { EmulatorBridge.setSetting("EmuCoreA/Audio", "Mute", "bool", muted.toString()) }
+        ) { it.copy(audioMuted = muted) }
     }
 
     private fun markPerformancePresetCustom(state: EmulationUiState): EmulationUiState {
@@ -3117,11 +3182,14 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun applyOverlayLayoutSnapshot(snapshot: OverlayLayoutSnapshot) {
+        if (pendingGlobalSettingWrites > 0) return
         globalInterfaceSettings = globalInterfaceSettings.withOverlayLayoutSnapshot(snapshot).sanitized()
-        val overlayState = _uiState.value.withOverlayLayoutSnapshot(snapshot)
-        _uiState.value = applyInterfaceSettings(
-            currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
-        )
+        _uiState.update { current ->
+            val overlayState = current.withOverlayLayoutSnapshot(snapshot)
+            applyInterfaceSettings(
+                currentTouchControlsLayoutProfile?.let { overlayState.withTouchControlsLayout(it) } ?: overlayState
+            )
+        }
     }
 
     private fun EmulationUiState.withOverlayLayoutSnapshot(snapshot: OverlayLayoutSnapshot): EmulationUiState {
@@ -3214,32 +3282,36 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             ?: "Unknown Game"
     }
 
-    private suspend fun persistGlobalTouchControlsLayout(state: EmulationUiState) {
-        preferences.saveTouchControlsLayout(state.toTouchControlsLayoutProfile())
-    }
-
-    private suspend fun persistTouchControlsLayout(updatedState: EmulationUiState): EmulationUiState {
+    /**
+     * One change of the on-screen layout: on screen at once, saved behind (the running game's
+     * profile, or the app-wide layout without a game). Main thread only.
+     */
+    private fun mutateTouchControlsLayout(transform: (EmulationUiState) -> EmulationUiState) {
         val gameKey = activePerGameKey()
-        return if (gameKey != null) {
-            val layout = updatedState.toTouchControlsLayoutProfile()
-            val existing = perGameSettingsRepository.get(gameKey)
-            perGameSettingsRepository.save(
-                existing.withTouchControlsLayout(
-                    gameKey = gameKey,
-                    gameTitle = resolvePerGameTitle(updatedState),
-                    gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
-                    layout = layout
-                )
-            )
-            currentTouchControlsLayoutProfile = layout
-            val finalState = updatedState.copy(gameSettingsProfileActive = true)
-            _uiState.value = finalState
-            finalState
-        } else {
-            persistGlobalTouchControlsLayout(updatedState)
+        val published = _uiState.updateAndGet { current ->
+            val next = transform(current)
+            if (gameKey != null) next.copy(gameSettingsProfileActive = true) else next
+        }
+        val layout = published.toTouchControlsLayoutProfile()
+        UiTrace.settingsPublished()
+        if (gameKey == null) {
             currentTouchControlsLayoutProfile = null
-            _uiState.value = updatedState
-            updatedState
+            postGlobalWrite { preferences.saveTouchControlsLayout(layout) }
+            return
+        }
+        currentTouchControlsLayoutProfile = layout
+        settingsWork.post {
+            perGameSettingsRepository.transaction {
+                if (activePerGameKey() != gameKey) return@transaction
+                perGameSettingsRepository.saveDeferred(
+                    perGameSettingsRepository.get(gameKey).withTouchControlsLayout(
+                        gameKey = gameKey,
+                        gameTitle = resolvePerGameTitle(_uiState.value),
+                        gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
+                        layout = layout
+                    )
+                )
+            }
         }
     }
 
@@ -3249,178 +3321,197 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             currentTouchControlsLayoutProfile = null
             currentCustomTouchControlsProfile = null
             preferences.resetControlsLayout()
-            _uiState.value = _uiState.value
-                .withOverlayLayoutSnapshot(preferences.overlayLayoutSnapshot.first())
-                .copy(customTouchControls = preferences.customTouchControls.first())
-                .let { applyInterfaceSettings(it) }
+            val snapshot = preferences.overlayLayoutSnapshot.first()
+            val customControls = preferences.customTouchControls.first()
+            _uiState.update {
+                applyInterfaceSettings(
+                    it.withOverlayLayoutSnapshot(snapshot).copy(customTouchControls = customControls)
+                )
+            }
             return
         }
 
-        val existing = perGameSettingsRepository.get(gameKey)
         // Reset to the built-in defaults for this game; dropping the override would
         // silently inherit the customized global layout.
         val resetLayout = TouchControlsLayoutProfile()
-        perGameSettingsRepository.save(
-            existing.withTouchControlsLayout(
-                gameKey = gameKey,
-                gameTitle = resolvePerGameTitle(_uiState.value),
-                gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
-                layout = resetLayout
-            )
-        )
+        val existing = perGameSettingsRepository.transaction {
+            perGameSettingsRepository.get(gameKey).also { profile ->
+                perGameSettingsRepository.saveDeferred(
+                    profile.withTouchControlsLayout(
+                        gameKey = gameKey,
+                        gameTitle = resolvePerGameTitle(_uiState.value),
+                        gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
+                        layout = resetLayout
+                    )
+                )
+            }
+        }
 
         currentTouchControlsLayoutProfile = resetLayout
         currentCustomTouchControlsProfile = existing?.customTouchControls
-        _uiState.value = _uiState.value
-            .withOverlayLayoutSnapshot(preferences.overlayLayoutSnapshot.first())
-            .withTouchControlsLayout(resetLayout)
-            .copy(
-                customTouchControls = currentCustomTouchControlsProfile
-                    ?: preferences.customTouchControls.first(),
-                gameSettingsProfileActive = true
+        val snapshot = preferences.overlayLayoutSnapshot.first()
+        val customControls = existing?.customTouchControls ?: preferences.customTouchControls.first()
+        _uiState.update {
+            applyInterfaceSettings(
+                it.withOverlayLayoutSnapshot(snapshot)
+                    .withTouchControlsLayout(resetLayout)
+                    .copy(customTouchControls = customControls, gameSettingsProfileActive = true)
             )
-            .let { applyInterfaceSettings(it) }
-    }
-
-    private suspend fun persistRuntimeState(
-        updatedState: EmulationUiState,
-        shaderChainUpdate: ShaderChainUpdate? = null,
-        gpuDriverUpdate: GpuDriverProfileUpdate? = null,
-        persistGlobal: suspend () -> Unit = {}
-    ): EmulationUiState {
-        val gameKey = activePerGameKey()
-        return if (gameKey != null) {
-            val existingProfile = perGameSettingsRepository.get(gameKey)
-            val touchControlsLayout = existingProfile?.touchControlsLayout ?: currentTouchControlsLayoutProfile
-            val customTouchControls = existingProfile?.customTouchControls
-                ?: currentCustomTouchControlsProfile
-            val runtimeProfile = updatedState.toPerGameSettings(
-                gameKey = gameKey,
-                gameTitle = resolvePerGameTitle(updatedState),
-                gameSerial = currentGameSerial.takeIf { it.isNotBlank() }
-            )
-            val visualStyleOverride = existingProfile?.touchControlVisualStyle
-                ?: runtimeProfile.touchControlVisualStyle
-            val pressEffectOverride = existingProfile?.touchControlPressEffect
-                ?: runtimeProfile.touchControlPressEffect
-            val driverOverrideKeys = when {
-                existingProfile == null -> emptySet()
-                existingProfile.providedKeys == null -> PER_GAME_GPU_DRIVER_KEYS
-                else -> existingProfile.providedKeys.intersect(PER_GAME_GPU_DRIVER_KEYS)
-            }
-            val visualOverrideKeys = buildSet {
-                if (visualStyleOverride != null) add("touchControlVisualStyle")
-                if (pressEffectOverride != null) add("touchControlPressEffect")
-            }
-            val audioOverrideKeys = existingProfile?.let { profile ->
-                if (profile.providedKeys == null) {
-                    PER_GAME_AUDIO_KEYS
-                } else {
-                    profile.providedKeys.intersect(PER_GAME_AUDIO_KEYS)
-                }
-            }.orEmpty()
-            val providedKeys = when {
-                runtimeProfile.providedKeys == null -> null
-                else -> buildSet<String> {
-                    addAll(runtimeProfile.providedKeys)
-                    addAll(visualOverrideKeys)
-                    addAll(driverOverrideKeys)
-                    addAll(audioOverrideKeys)
-                    if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
-                    if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
-                    if ((existingProfile?.keyboardMouse ?: runtimeProfile.keyboardMouse) != null) {
-                        add("keyboardMouse")
-                    }
-                    if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
-                }
-            }
-            // Shader fields are absent from EmulationUiState, so an unrelated
-            // in-game change preserves the stored selection. A shader action
-            // passes its new override explicitly and claims the matching keys.
-            val resolvedShaderOverrideEnabled = if (shaderChainUpdate != null) {
-                shaderChainUpdate.overrideEnabled
-            } else {
-                existingProfile?.shaderChainOverrideEnabled
-            }
-            val resolvedShaderPreset = if (shaderChainUpdate != null) {
-                shaderChainUpdate.preset
-            } else {
-                existingProfile?.shaderChainPreset.orEmpty()
-            }
-            val finalProvidedKeys = if (shaderChainUpdate != null && providedKeys != null) {
-                val shaderKeys = setOf("shaderChainOverrideEnabled", "shaderChainPreset")
-                val base = providedKeys - shaderKeys
-                if (shaderChainUpdate.overrideEnabled != null) base + shaderKeys else base
-            } else {
-                providedKeys
-            }
-            perGameSettingsRepository.save(
-                runtimeProfile.copy(
-                    keyboardMouse = existingProfile?.keyboardMouse ?: runtimeProfile.keyboardMouse,
-                    touchControlsLayout = touchControlsLayout,
-                    customTouchControls = customTouchControls,
-                    touchControlVisualStyle = visualStyleOverride,
-                    touchControlPressEffect = pressEffectOverride,
-                    coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
-                    interfaceSettings = existingProfile?.interfaceSettings,
-                    gpuDriverType = existingProfile?.gpuDriverType ?: runtimeProfile.gpuDriverType,
-                    customDriverPath = existingProfile?.customDriverPath ?: runtimeProfile.customDriverPath,
-                    mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
-                    shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
-                    shaderChainPreset = resolvedShaderPreset,
-                    audioVolume = if ("audioVolume" in audioOverrideKeys) {
-                        existingProfile?.audioVolume ?: runtimeProfile.audioVolume
-                    } else {
-                        runtimeProfile.audioVolume
-                    },
-                    audioMuted = if ("audioMuted" in audioOverrideKeys) {
-                        existingProfile?.audioMuted ?: runtimeProfile.audioMuted
-                    } else {
-                        runtimeProfile.audioMuted
-                    },
-                    audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
-                        existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
-                    } else {
-                        runtimeProfile.audioOutputLatencyMs
-                    },
-                    audioMinimalOutputLatency = if ("audioMinimalOutputLatency" in audioOverrideKeys) {
-                        existingProfile?.audioMinimalOutputLatency ?: runtimeProfile.audioMinimalOutputLatency
-                    } else {
-                        runtimeProfile.audioMinimalOutputLatency
-                    },
-                    providedKeys = finalProvidedKeys
-                ).withGpuDriverUpdate(gpuDriverUpdate)
-            )
-            val finalState = updatedState.copy(gameSettingsProfileActive = true)
-            _uiState.value = finalState
-            syncNativePerformanceOverlayState(finalState)
-            finalState
-        } else {
-            persistGlobal()
-            _uiState.value = updatedState
-            syncNativePerformanceOverlayState(updatedState)
-            updatedState
         }
     }
 
-    private fun syncCurrentGameProfileMetadata() {
+    /** The running game's profile as [updatedState] and the stored profile make it. */
+    private suspend fun buildRuntimeProfile(
+        gameKey: String,
+        updatedState: EmulationUiState,
+        existingProfile: PerGameSettings?,
+        shaderChainUpdate: ShaderChainUpdate? = null,
+        gpuDriverUpdate: GpuDriverProfileUpdate? = null
+    ): PerGameSettings {
+        val touchControlsLayout = existingProfile?.touchControlsLayout ?: currentTouchControlsLayoutProfile
+        val customTouchControls = existingProfile?.customTouchControls
+            ?: currentCustomTouchControlsProfile
+        val runtimeProfile = updatedState.toPerGameSettings(
+            gameKey = gameKey,
+            gameTitle = resolvePerGameTitle(updatedState),
+            gameSerial = currentGameSerial.takeIf { it.isNotBlank() }
+        )
+        val visualStyleOverride = existingProfile?.touchControlVisualStyle
+            ?: runtimeProfile.touchControlVisualStyle
+        val pressEffectOverride = existingProfile?.touchControlPressEffect
+            ?: runtimeProfile.touchControlPressEffect
+        val driverOverrideKeys = when {
+            existingProfile == null -> emptySet()
+            existingProfile.providedKeys == null -> PER_GAME_GPU_DRIVER_KEYS
+            else -> existingProfile.providedKeys.intersect(PER_GAME_GPU_DRIVER_KEYS)
+        }
+        val visualOverrideKeys = buildSet {
+            if (visualStyleOverride != null) add("touchControlVisualStyle")
+            if (pressEffectOverride != null) add("touchControlPressEffect")
+        }
+        val audioOverrideKeys = existingProfile?.let { profile ->
+            if (profile.providedKeys == null) {
+                PER_GAME_AUDIO_KEYS
+            } else {
+                profile.providedKeys.intersect(PER_GAME_AUDIO_KEYS)
+            }
+        }.orEmpty()
+        val providedKeys = when {
+            runtimeProfile.providedKeys == null -> null
+            else -> buildSet<String> {
+                addAll(runtimeProfile.providedKeys)
+                addAll(visualOverrideKeys)
+                addAll(driverOverrideKeys)
+                addAll(audioOverrideKeys)
+                if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
+                if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
+                if ((existingProfile?.keyboardMouse ?: runtimeProfile.keyboardMouse) != null) {
+                    add("keyboardMouse")
+                }
+                if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
+            }
+        }
+        // Shader fields are absent from EmulationUiState, so an unrelated
+        // in-game change preserves the stored selection. A shader action
+        // passes its new override explicitly and claims the matching keys.
+        val resolvedShaderOverrideEnabled = if (shaderChainUpdate != null) {
+            shaderChainUpdate.overrideEnabled
+        } else {
+            existingProfile?.shaderChainOverrideEnabled
+        }
+        val resolvedShaderPreset = if (shaderChainUpdate != null) {
+            shaderChainUpdate.preset
+        } else {
+            existingProfile?.shaderChainPreset.orEmpty()
+        }
+        val finalProvidedKeys = if (shaderChainUpdate != null && providedKeys != null) {
+            val shaderKeys = setOf("shaderChainOverrideEnabled", "shaderChainPreset")
+            val base = providedKeys - shaderKeys
+            if (shaderChainUpdate.overrideEnabled != null) base + shaderKeys else base
+        } else {
+            providedKeys
+        }
+        return runtimeProfile.copy(
+            keyboardMouse = existingProfile?.keyboardMouse ?: runtimeProfile.keyboardMouse,
+            touchControlsLayout = touchControlsLayout,
+            customTouchControls = customTouchControls,
+            touchControlVisualStyle = visualStyleOverride,
+            touchControlPressEffect = pressEffectOverride,
+            coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
+            interfaceSettings = existingProfile?.interfaceSettings,
+            gpuDriverType = existingProfile?.gpuDriverType ?: runtimeProfile.gpuDriverType,
+            customDriverPath = existingProfile?.customDriverPath ?: runtimeProfile.customDriverPath,
+            mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
+            shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
+            shaderChainPreset = resolvedShaderPreset,
+            audioVolume = if ("audioVolume" in audioOverrideKeys) {
+                existingProfile?.audioVolume ?: runtimeProfile.audioVolume
+            } else {
+                runtimeProfile.audioVolume
+            },
+            audioMuted = if ("audioMuted" in audioOverrideKeys) {
+                existingProfile?.audioMuted ?: runtimeProfile.audioMuted
+            } else {
+                runtimeProfile.audioMuted
+            },
+            audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
+                existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
+            } else {
+                runtimeProfile.audioOutputLatencyMs
+            },
+            audioMinimalOutputLatency = if ("audioMinimalOutputLatency" in audioOverrideKeys) {
+                existingProfile?.audioMinimalOutputLatency ?: runtimeProfile.audioMinimalOutputLatency
+            } else {
+                runtimeProfile.audioMinimalOutputLatency
+            },
+            providedKeys = finalProvidedKeys
+        ).withGpuDriverUpdate(gpuDriverUpdate)
+    }
+
+    /**
+     * Saves the running game's profile at once (not write-behind), built from the newest state.
+     * For the paths that must know the write succeeded (shader chain, GPU driver) and the
+     * explicit "save profile". Without a game there is nothing to save.
+     */
+    private suspend fun saveRuntimeProfileNow(
+        shaderChainUpdate: ShaderChainUpdate? = null,
+        gpuDriverUpdate: GpuDriverProfileUpdate? = null
+    ) {
         val gameKey = activePerGameKey() ?: return
-        val profile = perGameSettingsRepository.get(gameKey) ?: return
-        val resolvedTitle = resolvePerGameTitle(_uiState.value)
-        val serial = currentGameSerial.takeIf { it.isNotBlank() }
-        if (profile.gameTitle != resolvedTitle || profile.gameSerial != serial) {
+        perGameSettingsRepository.transaction {
             perGameSettingsRepository.save(
-                profile.copy(
-                    gameTitle = resolvedTitle,
-                    gameSerial = serial
+                buildRuntimeProfile(
+                    gameKey = gameKey,
+                    updatedState = _uiState.value,
+                    existingProfile = perGameSettingsRepository.get(gameKey),
+                    shaderChainUpdate = shaderChainUpdate,
+                    gpuDriverUpdate = gpuDriverUpdate
                 )
             )
         }
+        _uiState.update { it.copy(gameSettingsProfileActive = true) }
     }
 
-    private fun resetCurrentGameProfile() {
+    private suspend fun syncCurrentGameProfileMetadata() {
         val gameKey = activePerGameKey() ?: return
-        perGameSettingsRepository.delete(gameKey)
+        perGameSettingsRepository.transaction {
+            val profile = perGameSettingsRepository.get(gameKey) ?: return@transaction
+            val resolvedTitle = resolvePerGameTitle(_uiState.value)
+            val serial = currentGameSerial.takeIf { it.isNotBlank() }
+            if (profile.gameTitle != resolvedTitle || profile.gameSerial != serial) {
+                perGameSettingsRepository.save(
+                    profile.copy(
+                        gameTitle = resolvedTitle,
+                        gameSerial = serial
+                    )
+                )
+            }
+        }
+    }
+
+    private suspend fun resetCurrentGameProfile() {
+        val gameKey = activePerGameKey() ?: return
+        perGameSettingsRepository.transaction { perGameSettingsRepository.delete(gameKey) }
         currentTouchControlsLayoutProfile = null
         currentCustomTouchControlsProfile = null
         setInterfaceSettingsProfile(null)
@@ -3433,51 +3524,51 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             NativeApp.getCoreOption(key)?.let { baseValue -> NativeApp.applyCoreOption(key, baseValue) }
         }
         pendingPerGameCoreOptions = emptyMap()
-        _uiState.value = _uiState.value.copy(
-            gameSettingsProfileActive = false,
-            perGameCoreOptions = emptyMap(),
-            gamepadBindingsByPad = emptyMap()
-        )
-        viewModelScope.launch {
-            val settings = preferences.settingsSnapshot.first()
-            globalInterfaceSettings = preferences.readInterfaceSettings()
-            _uiState.value = _uiState.value
-                .withOverlayLayoutSnapshot(preferences.overlayLayoutSnapshot.first())
-                .withInterfaceSettings(globalInterfaceSettings)
-                .copy(
-                    touchControlVisualStyle = settings.touchControlVisualStyle,
-                    touchControlPressEffect = settings.touchControlPressEffect,
-                    customTouchControls = settings.customTouchControls,
-                    gameSettingsProfileActive = false,
-                    perGameCoreOptions = emptyMap(),
-                    gamepadStickDeadzone = settings.gamepadStickDeadzone,
-                    gamepadLeftStickSensitivity = settings.gamepadLeftStickSensitivity,
-                    gamepadRightStickSensitivity = settings.gamepadRightStickSensitivity,
-                    gamepadLeftStickNegativeDeadzone = settings.gamepadLeftStickNegativeDeadzone,
-                    gamepadRightStickNegativeDeadzone = settings.gamepadRightStickNegativeDeadzone,
-                    gamepadLeftStickAntiDeadzone = settings.gamepadLeftStickAntiDeadzone,
-                    gamepadRightStickAntiDeadzone = settings.gamepadRightStickAntiDeadzone,
-                    gamepadLeftStickCurve = settings.gamepadLeftStickCurve,
-                    gamepadRightStickCurve = settings.gamepadRightStickCurve
-                )
-            withContext(Dispatchers.IO) {
-                refreshShaderBrowserSelection()
-                // Profile reset removes the game shader override, so the live
-                // core must immediately fall back to the app-wide selection.
-                val shaderSelection = _shaderBrowser.value.selection
-                EmulatorBridge.setSetting(
-                    "EmuCoreA/GS",
-                    "ShaderChainEnabled",
-                    "bool",
-                    shaderSelection.effectiveEnabled.toString()
-                )
-                EmulatorBridge.setSetting(
-                    "EmuCoreA/GS",
-                    "ShaderChainPreset",
-                    "string",
-                    shaderSelection.effectivePreset
-                )
-            }
+        _uiState.update {
+            it.copy(
+                gameSettingsProfileActive = false,
+                perGameCoreOptions = emptyMap(),
+                gamepadBindingsByPad = emptyMap()
+            )
+        }
+        val settings = preferences.settingsSnapshot.first()
+        globalInterfaceSettings = preferences.readInterfaceSettings()
+        val overlaySnapshot = preferences.overlayLayoutSnapshot.first()
+        _uiState.update {
+            it.withOverlayLayoutSnapshot(overlaySnapshot).withInterfaceSettings(globalInterfaceSettings).copy(
+                touchControlVisualStyle = settings.touchControlVisualStyle,
+                touchControlPressEffect = settings.touchControlPressEffect,
+                customTouchControls = settings.customTouchControls,
+                gameSettingsProfileActive = false,
+                perGameCoreOptions = emptyMap(),
+                gamepadStickDeadzone = settings.gamepadStickDeadzone,
+                gamepadLeftStickSensitivity = settings.gamepadLeftStickSensitivity,
+                gamepadRightStickSensitivity = settings.gamepadRightStickSensitivity,
+                gamepadLeftStickNegativeDeadzone = settings.gamepadLeftStickNegativeDeadzone,
+                gamepadRightStickNegativeDeadzone = settings.gamepadRightStickNegativeDeadzone,
+                gamepadLeftStickAntiDeadzone = settings.gamepadLeftStickAntiDeadzone,
+                gamepadRightStickAntiDeadzone = settings.gamepadRightStickAntiDeadzone,
+                gamepadLeftStickCurve = settings.gamepadLeftStickCurve,
+                gamepadRightStickCurve = settings.gamepadRightStickCurve
+            )
+        }
+        withContext(Dispatchers.IO) {
+            refreshShaderBrowserSelection()
+            // Profile reset removes the game shader override, so the live
+            // core must immediately fall back to the app-wide selection.
+            val shaderSelection = _shaderBrowser.value.selection
+            EmulatorBridge.setSetting(
+                "EmuCoreA/GS",
+                "ShaderChainEnabled",
+                "bool",
+                shaderSelection.effectiveEnabled.toString()
+            )
+            EmulatorBridge.setSetting(
+                "EmuCoreA/GS",
+                "ShaderChainPreset",
+                "string",
+                shaderSelection.effectivePreset
+            )
         }
     }
 
@@ -3798,7 +3889,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     ) {
         if (currentGameIsPs1) {
             // CWCheat codes would write PSP addresses into POPS's memory: never apply any.
-            _uiState.value = _uiState.value.copy(cheatsGameKey = null, availableCheats = emptyList(), cheatsUnsupportedPs1 = true)
+            _uiState.update { it.copy(cheatsGameKey = null, availableCheats = emptyList(), cheatsUnsupportedPs1 = true) }
             NativeApp.clearCheats()
             return
         }
@@ -3809,11 +3900,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             serial = serial,
             crc = crc
         )
-        _uiState.value = _uiState.value.copy(
-            cheatsGameKey = config?.gameKey,
-            availableCheats = config?.blocks.orEmpty(),
-            cheatsUnsupportedPs1 = false
-        )
+        _uiState.update {
+            it.copy(
+                cheatsGameKey = config?.gameKey,
+                availableCheats = config?.blocks.orEmpty(),
+                cheatsUnsupportedPs1 = false
+            )
+        }
         if (config != null && cheatsEnabled) {
             cheatRepository.syncActiveCheats(config.gameKey, serial, crc)
         }
@@ -3862,7 +3955,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setSlot(slot: Int) {
-        _uiState.value = _uiState.value.copy(currentSlot = normalizeManualSaveSlot(slot))
+        _uiState.update { it.copy(currentSlot = normalizeManualSaveSlot(slot)) }
         refreshSaveStateMetadata()
     }
 
@@ -3871,62 +3964,54 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private fun normalizeManualSaveSlot(slot: Int): Int = slot.coerceIn(1, 10)
 
     fun setAutoSaveEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            persistInterfaceSetting("autoSaveEnabled", { it.copy(autoSaveEnabled = enabled) }) {
-                preferences.setAutoSaveEnabled(enabled)
-            }
+        mutateInterfaceSetting("autoSaveEnabled", { it.copy(autoSaveEnabled = enabled) }) {
+            preferences.setAutoSaveEnabled(enabled)
         }
     }
 
     fun setAutoSaveIntervalMinutes(value: Int) {
-        viewModelScope.launch {
-            persistInterfaceSetting("autoSaveIntervalMinutes", { it.copy(autoSaveIntervalMinutes = value.coerceIn(1, 999)) }) {
-                preferences.setAutoSaveIntervalMinutes(value)
-            }
+        mutateInterfaceSetting("autoSaveIntervalMinutes", { it.copy(autoSaveIntervalMinutes = value.coerceIn(1, 999)) }) {
+            preferences.setAutoSaveIntervalMinutes(value)
         }
     }
 
     fun setAutoSaveOnExit(enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val updated = _uiState.value.copy(autoSaveOnExit = enabled)
-            persistRuntimeState(updated)
-        }
+        mutateRuntimeSettings { it.copy(autoSaveOnExit = enabled) }
     }
 
     fun setAutoLoadOnStart(enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val updated = _uiState.value.copy(autoLoadOnStart = enabled)
-            persistRuntimeState(updated)
-        }
+        mutateRuntimeSettings { it.copy(autoLoadOnStart = enabled) }
     }
 
+    /** Slot times and pictures. Off the main thread: the path may need the serial from the game image. */
     private fun refreshSaveStateMetadata() {
+        savePreviewJob?.cancel()
         val path = currentGamePath
         if (path.isNullOrBlank()) {
-            savePreviewJob?.cancel()
-            _uiState.value = _uiState.value.copy(
-                currentSlotLastModified = 0L,
-                currentSlotPreviewPath = null,
-                autoSaveLastModified = 0L,
-                autoSavePreviewPath = null
-            )
+            _uiState.update {
+                it.copy(
+                    currentSlotLastModified = 0L,
+                    currentSlotPreviewPath = null,
+                    autoSaveLastModified = 0L,
+                    autoSavePreviewPath = null
+                )
+            }
             return
         }
 
-        val currentSlotFile = resolveSaveStateFile(path, _uiState.value.currentSlot)
-            ?.takeIf { it.exists() }
-        val autoSaveFile = resolveSaveStateFile(path, AUTO_SAVE_SLOT)
-            ?.takeIf { it.exists() }
-        _uiState.value = _uiState.value.copy(
-            currentSlotLastModified = currentSlotFile?.lastModified() ?: 0L,
-            autoSaveLastModified = autoSaveFile?.lastModified() ?: 0L
-        )
-        refreshSaveStatePreviews(currentSlotFile, autoSaveFile)
-    }
-
-    private fun refreshSaveStatePreviews(currentSlotFile: File?, autoSaveFile: File?) {
-        savePreviewJob?.cancel()
+        val slot = _uiState.value.currentSlot
         savePreviewJob = viewModelScope.launch(Dispatchers.IO) {
+            val currentSlotFile = resolveSaveStateFile(path, slot)?.takeIf { it.exists() }
+            val autoSaveFile = resolveSaveStateFile(path, AUTO_SAVE_SLOT)?.takeIf { it.exists() }
+            val currentModified = currentSlotFile?.lastModified() ?: 0L
+            val autoSaveModified = autoSaveFile?.lastModified() ?: 0L
+            ensureActive()
+            _uiState.update {
+                if (it.currentSlot != slot) it else it.copy(
+                    currentSlotLastModified = currentModified,
+                    autoSaveLastModified = autoSaveModified
+                )
+            }
             val currentPreview = currentSlotFile?.let { file ->
                 runCatching { saveStateRepository.getPreviewImagePath(file) }.getOrNull()
             }
@@ -3935,10 +4020,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 runCatching { saveStateRepository.getPreviewImagePath(file) }.getOrNull()
             }
             ensureActive()
-            _uiState.value = _uiState.value.copy(
-                currentSlotPreviewPath = currentPreview,
-                autoSavePreviewPath = autoSavePreview
-            )
+            _uiState.update {
+                if (it.currentSlot != slot) it else it.copy(
+                    currentSlotPreviewPath = currentPreview,
+                    autoSavePreviewPath = autoSavePreview
+                )
+            }
         }
     }
 
@@ -4016,10 +4103,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch(Dispatchers.IO) {
             val path = currentGamePath
             val previousModified = path?.let { saveStateLastModified(it, slot) } ?: 0L
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = true,
-                actionLabel = "saving"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = true,
+                    actionLabel = "saving"
+                )
+            }
             val scheduled = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4031,26 +4120,30 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val success = scheduled && path != null && waitForSaveStateUpdate(path, slot, previousModified)
             AppAnalytics.logSaveStateAction(action = "save", automatic = false, success = success)
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = false,
-                actionLabel = null,
-                toastMessage = if (success) "saved" else "save_failed"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = false,
+                    actionLabel = null,
+                    toastMessage = if (success) "saved" else "save_failed"
+                )
+            }
             // Refresh even on failure: whatever is on disk is the truth, and a
             // silent failure used to leave the slot looking empty.
             refreshSaveStateMetadata()
             delay(2000.milliseconds)
-            _uiState.value = _uiState.value.copy(toastMessage = null)
+            _uiState.update { it.copy(toastMessage = null) }
         }
     }
 
     fun quickLoad() {
         val slot = _uiState.value.currentSlot
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = true,
-                actionLabel = "loading"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = true,
+                    actionLabel = "loading"
+                )
+            }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4061,22 +4154,26 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             AppAnalytics.logSaveStateAction(action = "load", automatic = false, success = success)
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = false,
-                actionLabel = null,
-                toastMessage = if (success) "loaded" else "load_failed"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = false,
+                    actionLabel = null,
+                    toastMessage = if (success) "loaded" else "load_failed"
+                )
+            }
             delay(2000.milliseconds)
-            _uiState.value = _uiState.value.copy(toastMessage = null)
+            _uiState.update { it.copy(toastMessage = null) }
         }
     }
 
     fun loadAutoSave() {
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = true,
-                actionLabel = "loading"
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = true,
+                    actionLabel = "loading"
+                )
+            }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4087,13 +4184,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             AppAnalytics.logSaveStateAction(action = "load", automatic = true, success = success)
-            _uiState.value = _uiState.value.copy(
-                isActionInProgress = false,
-                actionLabel = null,
-                toastMessage = if (success) "loaded" else null
-            )
+            _uiState.update {
+                it.copy(
+                    isActionInProgress = false,
+                    actionLabel = null,
+                    toastMessage = if (success) "loaded" else null
+                )
+            }
             delay(2000.milliseconds)
-            _uiState.value = _uiState.value.copy(toastMessage = null)
+            _uiState.update { it.copy(toastMessage = null) }
         }
     }
 
@@ -4102,11 +4201,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (!_uiState.value.autoLoadOnStart || saveStateLastModified(path, AUTO_SAVE_SLOT) <= 0L) {
             return false
         }
-        _uiState.value = _uiState.value.copy(
-            isActionInProgress = true,
-            actionLabel = "loading",
-            statusMessage = "status_loading_state"
-        )
+        _uiState.update {
+            it.copy(
+                isActionInProgress = true,
+                actionLabel = "loading",
+                statusMessage = "status_loading_state"
+            )
+        }
         val success = lifecycleMutex.withLock {
             if (isShuttingDown || !_uiState.value.isRunning) {
                 false
@@ -4119,19 +4220,21 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
         AppAnalytics.logSaveStateAction(action = "load", automatic = true, success = success)
-        _uiState.value = _uiState.value.copy(
-            isActionInProgress = false,
-            actionLabel = null,
-            statusMessage = if (success) "status_running" else null,
-            toastMessage = if (success) "loaded" else "load_failed"
-        )
+        _uiState.update {
+            it.copy(
+                isActionInProgress = false,
+                actionLabel = null,
+                statusMessage = if (success) "status_running" else null,
+                toastMessage = if (success) "loaded" else "load_failed"
+            )
+        }
         refreshSaveStateMetadata()
         delay(2000.milliseconds)
         if (_uiState.value.statusMessage == "status_running") {
-            _uiState.value = _uiState.value.copy(statusMessage = null)
+            _uiState.update { it.copy(statusMessage = null) }
         }
         if (_uiState.value.toastMessage == "loaded" || _uiState.value.toastMessage == "load_failed") {
-            _uiState.value = _uiState.value.copy(toastMessage = null)
+            _uiState.update { it.copy(toastMessage = null) }
         }
         return success
     }
@@ -4161,6 +4264,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     fun onHostBackgrounded() {
         // Process death in the background must not lose the minute since the last heartbeat.
         playTimeSessionTracker.flush(_uiState.value.activePlayTimeMs)
+        flushProfileWrites()
         viewModelScope.launch(Dispatchers.IO) {
             lifecycleMutex.withLock {
                 val state = _uiState.value
@@ -4170,7 +4274,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 try {
                     EmulatorBridge.pause()
                     pausedForBackground = true
-                    _uiState.value = state.copy(isPaused = true)
+                    _uiState.update { it.copy(isPaused = true) }
                     DiscordIntegration.setPaused(true)
                     syncPendingPlayTime(forceCloud = false)
                     updateCrashContext(launchState = "paused")
@@ -4195,7 +4299,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 try {
                     EmulatorBridge.resume()
                     pausedForBackground = false
-                    _uiState.value = state.copy(isPaused = false)
+                    _uiState.update { it.copy(isPaused = false) }
                     DiscordIntegration.setPaused(false)
                     updateCrashContext(launchState = "running")
                 } catch (_: Exception) { }
@@ -4204,6 +4308,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private suspend fun performShutdown() {
+        // While the game is still current: a queued change must reach its profile.
+        drainSettingsWork()
         lifecycleMutex.withLock {
             if (!_uiState.value.isRunning && !_uiState.value.isStarting &&
                 !EmulatorBridge.isVmActive() && EmulatorBridge.runtimeFailure.value == null) return
@@ -4232,18 +4338,20 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         waitTime += 50
                     }
                 } catch (_: Exception) { }
-                _uiState.value = _uiState.value.copy(
-                    isRunning = false,
-                    isStarting = false,
-                    isPaused = false,
-                    showMenu = false,
-                    isActionInProgress = false,
-                    actionLabel = null,
-                    fps = "0",
-                    performanceOverlayText = "",
-                    speedPercent = 100f,
-                    statusMessage = null
-                )
+                _uiState.update {
+                    it.copy(
+                        isRunning = false,
+                        isStarting = false,
+                        isPaused = false,
+                        showMenu = false,
+                        isActionInProgress = false,
+                        actionLabel = null,
+                        fps = "0",
+                        performanceOverlayText = "",
+                        speedPercent = 100f,
+                        statusMessage = null
+                    )
+                }
                 syncNativePerformanceOverlayState(_uiState.value)
                 clearCrashContext()
                 RetroAchievementsRepository.get(getApplication()).onGameStopped()
@@ -4347,6 +4455,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     EmulatorBridge.shutdown()
                 }
             }
+        }
+        // Changes still queued are saved after the screen is gone, then the queue ends.
+        settingsScope.launch {
+            drainSettingsWork()
+            settingsScope.cancel()
         }
     }
 }

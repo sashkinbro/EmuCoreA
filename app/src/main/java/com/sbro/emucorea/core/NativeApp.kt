@@ -69,6 +69,8 @@ object NativeApp {
     }
     @JvmStatic fun setSaveStateIdentityPath(path: String?) {
         saveStateIdentityPath = path?.takeIf(String::isNotBlank)
+        // A new launch: the file behind a known path may have been replaced.
+        embeddedSerials.clear()
     }
     @JvmStatic fun getGameTitle(path: String): String? {
         val fallback = if (path.startsWith("content://")) {
@@ -634,10 +636,17 @@ object NativeApp {
         }
     }
 
+    /**
+     * Serials read from the game image, by path: each read opens the image, and the save-state
+     * path needs one every time the menu opens. A failed read is not remembered: the save would
+     * then be looked for under another name.
+     */
+    private val embeddedSerials = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     private fun extractPspSerial(value: String): String? {
-        val embedded = contextRef?.get()?.let { context ->
+        val embedded = embeddedSerials[value] ?: contextRef?.get()?.let { context ->
             runCatching { PspGameMetadataReader.read(context, value)?.serial }.getOrNull()
-        }
+        }?.also { embeddedSerials[value] = it }
         val normalized = (embedded ?: value).uppercase(java.util.Locale.ROOT)
         val match = Regex("\\b([A-Z]{4})[-_. ]?(\\d{5})\\b").find(normalized) ?: return null
         return "${match.groupValues[1]}-${match.groupValues[2]}"
