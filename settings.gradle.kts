@@ -27,3 +27,4 @@ include(":app")
 include(":core-native")
 include(":native-ui:android")
 include(":native-ui:preview")
+if (file("baselineprofile").isDirectory) include(":baselineprofile") // local tool, not in git

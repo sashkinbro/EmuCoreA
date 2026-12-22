@@ -86,3 +86,4 @@ firestore.indexes.json
 *.db-shm
 *.db-wal
 /release/
+/baselineprofile/

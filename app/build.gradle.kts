@@ -184,6 +184,15 @@ android {
     }
 }
 
+// Which composables can skip and which parameters are unstable. Off by default;
+// `./gradlew :app:compileDebugKotlin -PcomposeReports=true` writes it to app/build/compose_compiler.
+composeCompiler {
+    if (providers.gradleProperty("composeReports").orNull == "true") {
+        reportsDestination = layout.buildDirectory.dir("compose_compiler")
+        metricsDestination = layout.buildDirectory.dir("compose_compiler")
+    }
+}
+
 dependencies {
     // Compose BOM constraints apply to both the app and its instrumentation tests.
     val composeBom = platform(libs.androidx.compose.bom)
@@ -196,6 +205,8 @@ dependencies {
     implementation(libs.google.identity)
     implementation(libs.google.auth)
     implementation(libs.androidx.core.ktx)
+    // Installs src/main/baseline-prof.txt where no store compiles it ahead of time.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

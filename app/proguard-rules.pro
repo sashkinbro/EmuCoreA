@@ -51,12 +51,9 @@
 -keep class com.discord.socialsdk.** { *; }
 
 # --- Persisted enums --------------------------------------------------------
-# Enum constant names are written to DataStore/JSON (drawer items, game menu
-# tabs/sections, texture download status) and matched by name on the next
-# launch, so they must not be renamed by R8.
--keepclassmembers enum com.sbro.emucorea.** {
-    *;
-}
+# Enum constants are stored by Enum.name and matched by it on the next launch. That name is a string
+# in the class, which R8 never rewrites, and the default rules keep values() and valueOf(), so no
+# rule of our own is needed. Keeping every member of every enum only stopped R8 from optimizing them.
 
 # --- kotlinx.serialization --------------------------------------------------
 # Persisted JSON models and typed Navigation routes decode through generated
