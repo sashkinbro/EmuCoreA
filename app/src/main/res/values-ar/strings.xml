@@ -1730,7 +1730,6 @@
     <string name="profile_top_games_period_week">الأسبوع</string>
     <string name="profile_top_games_period_month">الشهر</string>
     <string name="profile_top_games_label_games">لعبة</string>
-    <string name="profile_top_games_label_hours">ساعة</string>
     <string name="profile_top_games_label_players">لاعب</string>
     <string name="profile_top_games_players_format">%1$s لاعب</string>
     <string name="profile_top_games_your_time_format">وقتك: %1$s</string>

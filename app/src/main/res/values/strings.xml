@@ -1751,7 +1751,6 @@
     <string name="profile_top_games_period_week">Week</string>
     <string name="profile_top_games_period_month">Month</string>
     <string name="profile_top_games_label_games">games</string>
-    <string name="profile_top_games_label_hours">hours</string>
     <string name="profile_top_games_label_players">players</string>
     <string name="profile_top_games_players_format">%1$s players</string>
     <string name="profile_top_games_your_time_format">Your time: %1$s</string>

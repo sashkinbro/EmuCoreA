@@ -155,11 +155,14 @@ internal fun ProfileTopGamesHeader(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = topGamesUpdatedAtLabel(updatedAtMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    // No summary has been read yet (not published, or the load failed): claim nothing.
+                    if (updatedAtMs > 0L) {
+                        Text(
+                            text = topGamesUpdatedAtLabel(updatedAtMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 IconButton(
                     onClick = {
@@ -251,7 +254,7 @@ internal fun ProfileTopGamesHeader(
                 )
                 TopGamesTotal(
                     value = formatTopDuration(totalPlayTimeMs),
-                    label = stringResource(R.string.profile_top_games_label_hours),
+                    label = stringResource(R.string.profile_total_time),
                     modifier = Modifier.weight(1f)
                 )
                 TopGamesTotal(
@@ -888,7 +891,6 @@ private fun sortIcon(sort: TopGamesSort): ImageVector = when (sort) {
 
 @Composable
 private fun topGamesUpdatedAtLabel(updatedAtMs: Long): String {
-    if (updatedAtMs <= 0L) return stringResource(R.string.profile_top_games_updated_just_now)
     val elapsedMs = (System.currentTimeMillis() - updatedAtMs).coerceAtLeast(0L)
     val minutes = elapsedMs / 60_000L
     val hours = elapsedMs / 3_600_000L

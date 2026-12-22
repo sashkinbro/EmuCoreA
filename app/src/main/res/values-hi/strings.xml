@@ -1722,7 +1722,6 @@
     <string name="profile_top_games_period_week">सप्ताह</string>
     <string name="profile_top_games_period_month">महीना</string>
     <string name="profile_top_games_label_games">गेम्स</string>
-    <string name="profile_top_games_label_hours">घंटे</string>
     <string name="profile_top_games_label_players">खिलाड़ी</string>
     <string name="profile_top_games_players_format">%1$s खिलाड़ी</string>
     <string name="profile_top_games_your_time_format">आपका समय: %1$s</string>

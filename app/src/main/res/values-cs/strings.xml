@@ -1743,7 +1743,6 @@
     <string name="profile_top_games_period_week">Týden</string>
     <string name="profile_top_games_period_month">Měsíc</string>
     <string name="profile_top_games_label_games">her</string>
-    <string name="profile_top_games_label_hours">hodin</string>
     <string name="profile_top_games_label_players">hráčů</string>
     <string name="profile_top_games_players_format">%1$s hráčů</string>
     <string name="profile_top_games_your_time_format">Tvůj čas: %1$s</string>

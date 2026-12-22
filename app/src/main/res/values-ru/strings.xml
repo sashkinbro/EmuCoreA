@@ -1726,7 +1726,6 @@
     <string name="profile_top_games_period_week">Неделя</string>
     <string name="profile_top_games_period_month">Месяц</string>
     <string name="profile_top_games_label_games">игр</string>
-    <string name="profile_top_games_label_hours">часов</string>
     <string name="profile_top_games_label_players">игроков</string>
     <string name="profile_top_games_players_format">%1$s игроков</string>
     <string name="profile_top_games_your_time_format">Твоё время: %1$s</string>

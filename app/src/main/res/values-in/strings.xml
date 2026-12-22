@@ -1736,7 +1736,6 @@
     <string name="profile_top_games_period_week">Minggu</string>
     <string name="profile_top_games_period_month">Bulan</string>
     <string name="profile_top_games_label_games">game</string>
-    <string name="profile_top_games_label_hours">jam</string>
     <string name="profile_top_games_label_players">pemain</string>
     <string name="profile_top_games_players_format">%1$s pemain</string>
     <string name="profile_top_games_your_time_format">Waktu Anda: %1$s</string>

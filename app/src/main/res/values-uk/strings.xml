@@ -1733,7 +1733,6 @@
     <string name="profile_top_games_period_week">Тиждень</string>
     <string name="profile_top_games_period_month">Місяць</string>
     <string name="profile_top_games_label_games">ігор</string>
-    <string name="profile_top_games_label_hours">годин</string>
     <string name="profile_top_games_label_players">гравців</string>
     <string name="profile_top_games_players_format">%1$s гравців</string>
     <string name="profile_top_games_your_time_format">Твій час: %1$s</string>

@@ -1722,7 +1722,6 @@
     <string name="profile_top_games_period_week">Hafta</string>
     <string name="profile_top_games_period_month">Ay</string>
     <string name="profile_top_games_label_games">oyun</string>
-    <string name="profile_top_games_label_hours">saat</string>
     <string name="profile_top_games_label_players">oyuncu</string>
     <string name="profile_top_games_players_format">%1$s oyuncu</string>
     <string name="profile_top_games_your_time_format">Senin süren: %1$s</string>

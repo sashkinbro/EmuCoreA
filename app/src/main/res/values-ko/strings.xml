@@ -1721,7 +1721,6 @@
     <string name="profile_top_games_period_week">주간</string>
     <string name="profile_top_games_period_month">월간</string>
     <string name="profile_top_games_label_games">게임</string>
-    <string name="profile_top_games_label_hours">시간</string>
     <string name="profile_top_games_label_players">플레이어</string>
     <string name="profile_top_games_players_format">플레이어 %1$s명</string>
     <string name="profile_top_games_your_time_format">내 플레이 시간: %1$s</string>

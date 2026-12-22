@@ -1737,7 +1737,6 @@
     <string name="profile_top_games_period_week">هفته</string>
     <string name="profile_top_games_period_month">ماه</string>
     <string name="profile_top_games_label_games">بازی</string>
-    <string name="profile_top_games_label_hours">ساعت</string>
     <string name="profile_top_games_label_players">بازیکن</string>
     <string name="profile_top_games_players_format">%1$s بازیکن</string>
     <string name="profile_top_games_your_time_format">زمان شما: %1$s</string>
