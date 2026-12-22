@@ -113,7 +113,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -539,6 +541,7 @@ fun EmulationScreen(
     val overlayPadIndex = touchPadIndex ?: 0
     val currentOverlayPadIndex by rememberUpdatedState(overlayPadIndex)
     val currentActivePlayTimeMs by rememberUpdatedState(uiState.activePlayTimeMs)
+    val gyroStickSent = remember { PadKeyEmitCache() }
     val gyroController = remember(context) {
         AndroidGyroscopeInput(context) { emittedMode, x, y ->
             val targetRightStick = emittedMode == AppPreferences.GYRO_MODE_AIM
@@ -549,6 +552,7 @@ fun EmulationScreen(
                 rightKey = if (targetRightStick) PadKey.RIGHT_STICK_RIGHT else PadKey.LEFT_STICK_RIGHT,
                 downKey = if (targetRightStick) PadKey.RIGHT_STICK_DOWN else PadKey.LEFT_STICK_DOWN,
                 leftKey = if (targetRightStick) PadKey.RIGHT_STICK_LEFT else PadKey.LEFT_STICK_LEFT,
+                sent = gyroStickSent,
                 onPadInput = { key, range, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed) }
             )
         }
@@ -1078,6 +1082,7 @@ fun EmulationScreen(
             )
         }
 
+        val companionStickSent = remember { PadKeyEmitCache() }
         SecondDisplayHost(
             session = secondDisplaySession,
             active = uiState.isRunning,
@@ -1113,6 +1118,7 @@ fun EmulationScreen(
                         x = x, y = y,
                         upKey = PadKey.RIGHT_STICK_UP, rightKey = PadKey.RIGHT_STICK_RIGHT,
                         downKey = PadKey.RIGHT_STICK_DOWN, leftKey = PadKey.RIGHT_STICK_LEFT,
+                        sent = companionStickSent,
                         onPadInput = { key, range, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed) }
                     )
                 },
@@ -1134,7 +1140,6 @@ fun EmulationScreen(
                         padIndex = currentOverlayPadIndex,
                         uiState = uiState,
                         scaleFactor = uiState.overlayScale / 100f,
-                        alpha = 1f,
                         onToggleLeftInputMode = viewModel::toggleLeftInputMode,
                         onPadInput = viewModel::onPadInput,
                         showPlayerLabel = false
@@ -1586,11 +1591,16 @@ fun EmulationScreen(
                 }
             }
         }
-        val dimFactor by animateFloatAsState(
+        // Read only inside draw lambdas (never here), so dimming and waking redraw the controls
+        // without recomposing this screen on every animation frame.
+        val dimFactorState = animateFloatAsState(
             targetValue = if (overlayIdle) dimOpacity / 100f else 1f,
             animationSpec = tween(durationMillis = if (overlayIdle) 600 else 120),
             label = "overlay_auto_dim"
         )
+        val handleDimFactor: () -> Float = remember(shouldShowOverlay) {
+            if (shouldShowOverlay) { { dimFactorState.value } } else { { 1f } }
+        }
         val gameMenuEdgeHandle by controlPreferences.gameMenuEdgeHandle.collectAsState(initial = true)
         val gameMenuHandleStyle by controlPreferences.gameMenuHandleStyle.collectAsState(initial = AppPreferences.GAME_MENU_HANDLE_STYLE_PILL)
         val gameMenuHandleSize by controlPreferences.gameMenuHandleSize.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_SIZE)
@@ -1694,7 +1704,7 @@ fun EmulationScreen(
                     skin = gameMenuHandleSkin
                 ),
                 position = gameMenuHandlePosition,
-                dimFactor = if (shouldShowOverlay) dimFactor else 1f,
+                dimFactor = handleDimFactor,
                 contentDescription = stringResource(R.string.game_menu_edge_handle_open),
                 onInteraction = { lastOverlayTouchNanos.longValue = System.nanoTime() },
                 onPositionCommit = { fraction -> scope.launch { controlPreferences.setGameMenuHandlePosition(fraction) } },
@@ -1717,8 +1727,12 @@ fun EmulationScreen(
         // On-screen controls
         if (shouldShowOverlay && !uiState.showMenu && !showControlsEditor) {
             val scaleFactor = uiState.overlayScale / 100f
-            val alpha = uiState.overlayOpacity / 100f * dimFactor
+            val overlayOpacity = uiState.overlayOpacity / 100f
+            // Applied by each control in its own small layer (LocalOverlayAlpha) instead of one
+            // screen-sized offscreen layer over the game.
+            val overlayAlpha: () -> Float = remember(overlayOpacity) { { overlayOpacity * dimFactorState.value } }
             // Observes touches on the overlay without consuming them, to wake it from idle dimming.
+            // Single player and local multiplayer alike.
             val overlayActivity = Modifier.pointerInput(autoDimSeconds) {
                 if (autoDimSeconds <= 0) return@pointerInput
                 awaitPointerEventScope {
@@ -1735,15 +1749,15 @@ fun EmulationScreen(
             CompositionLocalProvider(
                 LocalLayoutDirection provides LayoutDirection.Ltr,
                 com.sbro.emucorea.ui.common.LocalControlSkin provides com.sbro.emucorea.ui.common.rememberAppliedControlSkin(),
-                LocalTouchStickFeel provides touchStickFeel
+                LocalTouchStickFeel provides touchStickFeel,
+                com.sbro.emucorea.ui.common.LocalOverlayAlpha provides overlayAlpha
             ) {
                 if (uiState.localMultiplayerMode == AppPreferences.LOCAL_MULTIPLAYER_OFF) {
                     OnScreenControls(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(20f)
-                        .then(overlayActivity)
-                        .graphicsLayer(alpha = alpha),
+                        .then(overlayActivity),
                     scaleFactor = scaleFactor,
                     stickScaleFactor = uiState.stickScale / 100f,
                     leftStickSensitivity = uiState.leftStickSensitivity / 100f,
@@ -1793,11 +1807,11 @@ fun EmulationScreen(
                     LocalMultiplayerTouchControls(
                         modifier = Modifier
                             .fillMaxSize()
-                            .zIndex(20f),
+                            .zIndex(20f)
+                            .then(overlayActivity),
                         mode = uiState.localMultiplayerMode,
                         uiState = uiState,
                         scaleFactor = scaleFactor,
-                        alpha = alpha,
                         onToggleLeftInputMode = viewModel::toggleLeftInputMode,
                         onPadInput = viewModel::onPadInput
                     )
@@ -2333,7 +2347,6 @@ private fun LocalMultiplayerTouchControls(
     mode: Int,
     uiState: EmulationUiState,
     scaleFactor: Float,
-    alpha: Float,
     onToggleLeftInputMode: () -> Unit,
     onPadInput: (Int, Int, Int, Boolean) -> Unit
 ) {
@@ -2347,7 +2360,6 @@ private fun LocalMultiplayerTouchControls(
                 padIndex = firstPad,
                 uiState = uiState,
                 scaleFactor = scaleFactor * 0.58f,
-                alpha = alpha,
                 onToggleLeftInputMode = onToggleLeftInputMode,
                 onPadInput = onPadInput
             )
@@ -2362,7 +2374,6 @@ private fun LocalMultiplayerTouchControls(
                 padIndex = secondPad,
                 uiState = uiState,
                 scaleFactor = scaleFactor * 0.58f,
-                alpha = alpha,
                 onToggleLeftInputMode = onToggleLeftInputMode,
                 onPadInput = onPadInput
             )
@@ -2374,7 +2385,6 @@ private fun LocalMultiplayerTouchControls(
                 padIndex = firstPad,
                 uiState = uiState,
                 scaleFactor = scaleFactor * 0.50f,
-                alpha = alpha,
                 onToggleLeftInputMode = onToggleLeftInputMode,
                 onPadInput = onPadInput
             )
@@ -2384,7 +2394,6 @@ private fun LocalMultiplayerTouchControls(
                 padIndex = secondPad,
                 uiState = uiState,
                 scaleFactor = scaleFactor * 0.50f,
-                alpha = alpha,
                 onToggleLeftInputMode = onToggleLeftInputMode,
                 onPadInput = onPadInput
             )
@@ -2406,16 +2415,13 @@ private fun LocalMultiplayerTouchZone(
     padIndex: Int,
     uiState: EmulationUiState,
     scaleFactor: Float,
-    alpha: Float,
     onToggleLeftInputMode: () -> Unit,
     onPadInput: (Int, Int, Int, Boolean) -> Unit,
     showPlayerLabel: Boolean = true
 ) {
     Box(modifier = modifier) {
         OnScreenControls(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(alpha = alpha),
+            modifier = Modifier.fillMaxSize(),
             scaleFactor = scaleFactor,
             stickScaleFactor = uiState.stickScale / 100f,
             leftStickSensitivity = uiState.leftStickSensitivity / 100f,
@@ -2830,6 +2836,7 @@ private fun OnScreenControls(
 
         layout.leftStick?.takeIf { it.visible }?.let { stick ->
             val panelWidth = stickPanelWidth(stick)
+            val leftStickSent = remember { PadKeyEmitCache() }
             VectorAnalogStick(
                 deadZone = LocalTouchStickFeel.current.deadzone,
                 floating = LocalTouchStickFeel.current.floatingLeft,
@@ -2849,6 +2856,7 @@ private fun OnScreenControls(
                         rightKey = PadKey.LEFT_STICK_RIGHT,
                         downKey = PadKey.LEFT_STICK_DOWN,
                         leftKey = PadKey.LEFT_STICK_LEFT,
+                        sent = leftStickSent,
                         onPadInput = onPadInput
                     )
                 },
@@ -2860,6 +2868,7 @@ private fun OnScreenControls(
 
         layout.rightStick?.takeIf { it.visible }?.let { stick ->
             val panelWidth = stickPanelWidth(stick)
+            val rightStickSent = remember { PadKeyEmitCache() }
             VectorAnalogStick(
                 deadZone = LocalTouchStickFeel.current.deadzone,
                 floating = LocalTouchStickFeel.current.floatingRight,
@@ -2876,6 +2885,7 @@ private fun OnScreenControls(
                         x = if (invertRightStickHorizontal) -x else x,
                         y = if (invertRightStick) -y else y,
                         sensitivity = rightStickSensitivity,
+                        sent = rightStickSent,
                         onPadInput = onPadInput
                     )
                 },
@@ -2919,6 +2929,8 @@ internal fun TouchButtonGroup(
     val currentInvertRightStickHorizontal by rememberUpdatedState(invertRightStickHorizontal)
     val currentInvertLeftStick by rememberUpdatedState(invertLeftStick)
     val currentInvertLeftStickHorizontal by rememberUpdatedState(invertLeftStickHorizontal)
+    val leftGestureSent = remember { PadKeyEmitCache() }
+    val rightGestureSent = remember { PadKeyEmitCache() }
     // One independent pointer per gesture stick so both can be dragged at the same time.
     var leftGesturePointerId by remember { mutableStateOf<Long?>(null) }
     var rightGesturePointerId by remember { mutableStateOf<Long?>(null) }
@@ -2965,7 +2977,7 @@ internal fun TouchButtonGroup(
     val buttonInput = remember(layoutKey, density) {
         val pressHandlers = mutableMapOf<String, (Boolean) -> Unit>()
         TouchButtonInput(
-            hitTargets = { x, y -> touchButtonTargetsAt(rects, x, y) },
+            hitTargets = TouchButtonHitIndex(rects)::targetsAt,
             isTapToHold = { id ->
                 specById[id]?.let { it.tapToHold && it.onPressChange != null } == true
             },
@@ -2996,6 +3008,7 @@ internal fun TouchButtonGroup(
                     x = 0f,
                     y = 0f,
                     sensitivity = currentTouchscreenLeftStickSensitivity,
+                    sent = leftGestureSent,
                     onPadInput = currentOnPadInput
                 )
                 leftGesturePointerId = null
@@ -3005,6 +3018,7 @@ internal fun TouchButtonGroup(
                     x = 0f,
                     y = 0f,
                     sensitivity = currentTouchscreenRightStickSensitivity,
+                    sent = rightGestureSent,
                     onPadInput = currentOnPadInput
                 )
                 rightGesturePointerId = null
@@ -3088,6 +3102,7 @@ internal fun TouchButtonGroup(
                                                 x = if (currentInvertLeftStickHorizontal) -value.x else value.x,
                                                 y = if (currentInvertLeftStick) -value.y else value.y,
                                                 sensitivity = currentTouchscreenLeftStickSensitivity,
+                                                sent = leftGestureSent,
                                                 onPadInput = currentOnPadInput
                                             )
                                             change.consume()
@@ -3101,6 +3116,7 @@ internal fun TouchButtonGroup(
                                                 x = if (currentInvertRightStickHorizontal) -value.x else value.x,
                                                 y = if (currentInvertRightStick) -value.y else value.y,
                                                 sensitivity = currentTouchscreenRightStickSensitivity,
+                                                sent = rightGestureSent,
                                                 onPadInput = currentOnPadInput
                                             )
                                             change.consume()
@@ -3137,31 +3153,49 @@ internal fun TouchButtonGroup(
                         (spec.y.roundToPx() - groupRect.top.roundToInt())
                     )
                 }
-            val pressed = spec.id in pressedTargets
-            val vectorDrawable = spec.customControl
-                ?.takeIf { it.usesVectorStyle }
-                ?.let { actionDrawableRes(it.actionId) }
-            if (spec.customControl != null && vectorDrawable == null) {
-                CustomControlVisual(
-                    control = spec.customControl,
-                    pressed = pressed,
-                    modifier = controlModifier.size(spec.width, spec.height)
-                )
-            } else {
-                VectorOverlayButton(
-                    drawableRes = vectorDrawable ?: requireNotNull(spec.drawableRes),
-                    width = spec.width,
-                    height = spec.height,
-                    shape = spec.shape,
-                    alpha = spec.opacity,
-                    interactive = false,
-                    pressed = pressed,
-                    visualStyle = visualStyle,
-                    pressEffect = pressEffect,
-                    modifier = controlModifier
-                )
-            }
+            // Each button follows only its own pressed state: a press recomposes that button, not
+            // the group with every other button in it.
+            val pressed = remember(spec.id) { derivedStateOf { spec.id in pressedTargets } }
+            TouchButtonVisual(
+                spec = spec,
+                pressed = pressed,
+                visualStyle = visualStyle,
+                pressEffect = pressEffect,
+                modifier = controlModifier
+            )
         }
+    }
+}
+
+@Composable
+private fun TouchButtonVisual(
+    spec: TouchButtonSpec,
+    pressed: State<Boolean>,
+    visualStyle: TouchControlVisualStyle,
+    pressEffect: TouchControlPressEffect,
+    modifier: Modifier
+) {
+    val vectorDrawable = spec.customControl
+        ?.takeIf { it.usesVectorStyle }
+        ?.let { actionDrawableRes(it.actionId) }
+    if (spec.customControl != null && vectorDrawable == null) {
+        CustomControlVisual(
+            control = spec.customControl,
+            pressed = pressed.value,
+            modifier = modifier.size(spec.width, spec.height)
+        )
+    } else {
+        VectorOverlayButton(
+            drawableRes = vectorDrawable ?: requireNotNull(spec.drawableRes),
+            width = spec.width,
+            height = spec.height,
+            shape = spec.shape,
+            alpha = spec.opacity,
+            pressed = pressed.value,
+            visualStyle = visualStyle,
+            pressEffect = pressEffect,
+            modifier = modifier
+        )
     }
 }
 
@@ -3169,6 +3203,7 @@ private fun updateAnalogStick(
     x: Float, y: Float,
     sensitivity: Float = 1f,
     upKey: Int, rightKey: Int, downKey: Int, leftKey: Int,
+    sent: PadKeyEmitCache,
     onPadInput: (Int, Int, Boolean) -> Unit
 ) {
     val feel = TouchStickFeel.current
@@ -3179,16 +3214,18 @@ private fun updateAnalogStick(
     val left = ((-scaledX).coerceAtLeast(0f) * 255f).roundToInt()
     val down = (scaledY.coerceAtLeast(0f) * 255f).roundToInt()
     val up = ((-scaledY).coerceAtLeast(0f) * 255f).roundToInt()
-    onPadInput(upKey, up, up > 0)
-    onPadInput(rightKey, right, right > 0)
-    onPadInput(downKey, down, down > 0)
-    onPadInput(leftKey, left, left > 0)
+    val centre = sent.returnsToCentre(up == 0 && right == 0 && down == 0 && left == 0)
+    sent.emit(upKey, up, onPadInput, force = centre)
+    sent.emit(rightKey, right, onPadInput, force = centre)
+    sent.emit(downKey, down, onPadInput, force = centre)
+    sent.emit(leftKey, left, onPadInput, force = centre)
 }
 
-private fun updateRightAnalogStick(
+internal fun updateRightAnalogStick(
     x: Float,
     y: Float,
     sensitivity: Float = 1f,
+    sent: PadKeyEmitCache,
     onPadInput: (Int, Int, Boolean) -> Unit
 ) {
     updateAnalogStick(
@@ -3199,14 +3236,16 @@ private fun updateRightAnalogStick(
         rightKey = PadKey.RIGHT_STICK_RIGHT,
         downKey = PadKey.RIGHT_STICK_DOWN,
         leftKey = PadKey.RIGHT_STICK_LEFT,
+        sent = sent,
         onPadInput = onPadInput
     )
 }
 
-private fun updateLeftAnalogStick(
+internal fun updateLeftAnalogStick(
     x: Float,
     y: Float,
     sensitivity: Float = 1f,
+    sent: PadKeyEmitCache,
     onPadInput: (Int, Int, Boolean) -> Unit
 ) {
     updateAnalogStick(
@@ -3217,6 +3256,7 @@ private fun updateLeftAnalogStick(
         rightKey = PadKey.LEFT_STICK_RIGHT,
         downKey = PadKey.LEFT_STICK_DOWN,
         leftKey = PadKey.LEFT_STICK_LEFT,
+        sent = sent,
         onPadInput = onPadInput
     )
 }

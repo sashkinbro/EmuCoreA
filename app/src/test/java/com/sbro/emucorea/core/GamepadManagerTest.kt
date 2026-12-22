@@ -1,5 +1,12 @@
 package com.sbro.emucorea.core
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.AfterClass
+import org.junit.BeforeClass
 import android.view.KeyEvent
 import com.sbro.emucorea.data.GamepadBindingRules
 import org.junit.Assert.assertEquals

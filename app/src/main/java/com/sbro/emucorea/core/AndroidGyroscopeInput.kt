@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
 import android.view.Surface
 import android.view.WindowManager
 import kotlin.math.PI
@@ -29,6 +31,7 @@ class AndroidGyroscopeInput(
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val windowManager = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var activeSensor: Sensor? = null
+    private var thread: HandlerThread? = null
     private var mode = 0
     private var sensitivity = 1f
     private var smoothing = 0.45f
@@ -47,6 +50,7 @@ class AndroidGyroscopeInput(
     private val remappedRotationMatrix = FloatArray(9)
     private val orientationValues = FloatArray(3)
 
+    @Synchronized
     fun start(mode: Int, sensitivityPercent: Int, smoothingPercent: Int, invertX: Boolean, invertY: Boolean): Boolean {
         stop()
         this.mode = mode
@@ -66,12 +70,22 @@ class AndroidGyroscopeInput(
             else -> null
         }
         val sensor = activeSensor ?: return false
-        return sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+        // Its own thread: a sample goes straight to the core and must not wait for (or delay) a frame.
+        val sampler = HandlerThread("GyroInput").also { it.start() }
+        thread = sampler
+        val registered = sensorManager.registerListener(
+            this, sensor, SensorManager.SENSOR_DELAY_GAME, Handler(sampler.looper)
+        )
+        if (!registered) stop()
+        return registered
     }
 
+    @Synchronized
     fun stop() {
         activeSensor?.let { sensorManager.unregisterListener(this, it) }
         activeSensor = null
+        thread?.quitSafely()
+        thread = null
         hasSteeringCenter = false
         filteredX = 0f
         filteredY = 0f
@@ -79,7 +93,10 @@ class AndroidGyroscopeInput(
         onAnalog(mode, 0f, 0f)
     }
 
+    /** Locked against [stop], so no late sample can tilt the stick after it was centred. */
+    @Synchronized
     override fun onSensorChanged(event: SensorEvent) {
+        if (activeSensor == null) return
         val validSample = when (mode) {
             1 -> readAimValues(event)
             2 -> readSteeringValues(event)

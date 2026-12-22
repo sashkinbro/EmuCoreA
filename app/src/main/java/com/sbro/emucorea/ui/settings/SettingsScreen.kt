@@ -2908,7 +2908,6 @@ private fun CustomizationSettingsTab(
                         height = 44.dp,
                         visualStyle = uiState.touchControlVisualStyle,
                         pressEffect = uiState.touchControlPressEffect,
-                        interactive = false
                     )
                     VectorOverlayButton(
                         drawableRes = R.drawable.ic_controller_cross_button,
@@ -2917,7 +2916,6 @@ private fun CustomizationSettingsTab(
                         visualStyle = uiState.touchControlVisualStyle,
                         pressEffect = uiState.touchControlPressEffect,
                         pressed = true,
-                        interactive = false
                     )
                 }
             }
