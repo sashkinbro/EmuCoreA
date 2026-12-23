@@ -510,15 +510,16 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+        val chooseGameFolder = {
+            if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
+            else folderPicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
+        }
         if (uiState.isBootstrapping || uiState.isLoading) {
             LoadingState()
         } else if (!uiState.gameFolderSet) {
             EmptyState(
                 gamesReady = uiState.gameFolderSet,
-                onFolderClick = {
-                    if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
-                    else folderPicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
-                },
+                onFolderClick = chooseGameFolder,
                 topInset = topInset
             )
         } else {
@@ -670,7 +671,10 @@ fun HomeScreen(
 
                             if (uiState.games.isEmpty() && uiState.dlcGames.isEmpty()) {
                                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                                    NoGamesState()
+                                    NoGamesState(
+                                        searching = uiState.searchQuery.isNotBlank(),
+                                        onFolderClick = chooseGameFolder
+                                    )
                                 }
                             } else {
                                 if (uiState.recentGames.isNotEmpty()) {
@@ -1529,7 +1533,7 @@ private fun StatusCard(
 }
 
 @Composable
-internal fun NoGamesState() {
+internal fun NoGamesState(searching: Boolean, onFolderClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1542,22 +1546,43 @@ internal fun NoGamesState() {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = if (searching) Icons.Rounded.Search else Icons.Rounded.SportsEsports,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
             )
             Text(
-                text = stringResource(R.string.home_empty_search_title),
+                text = stringResource(if (searching) R.string.home_empty_search_title else R.string.home_empty_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = stringResource(R.string.home_empty_search_subtitle),
+                text = stringResource(
+                    if (searching) R.string.home_empty_search_subtitle else R.string.home_empty_subtitle
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            // The chosen folders have no games: another one can be added right here.
+            if (!searching) {
+                FilledTonalButton(
+                    shape = neonButtonShape(),
+                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    onClick = onFolderClick
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FolderOpen,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.onboarding_games_title))
+                }
+            }
         }
     }
 }

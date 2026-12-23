@@ -29,7 +29,10 @@ data class OnboardingUiState(
     val gamePaths: List<String> = emptyList(),
     val emulatorDataPath: String? = null,
     val sdCardDataPath: String? = null,
-    val gamePathValid: Boolean = false,
+    /** A chosen folder opens. It may have no games yet: they can be added later, so this is enough to go on. */
+    val gameFolderReady: Boolean = false,
+    /** A game was found in the chosen folders. */
+    val hasGames: Boolean = false,
     val canContinue: Boolean = false,
     val currentPage: Int = 0,
     val totalPages: Int = 5,
@@ -68,13 +71,15 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             }
             launch {
                 preferences.gamePaths.distinctUntilChanged().collect { paths ->
-                    val gamePathValid = withContext(Dispatchers.IO) {
-                        SetupValidator.hasCoreReadableGameFile(getApplication(), paths)
+                    val (gameFolderReady, hasGames) = withContext(Dispatchers.IO) {
+                        val ready = SetupValidator.isAnyGameFolderAccessible(getApplication(), paths)
+                        ready to (ready && SetupValidator.hasCoreReadableGameFile(getApplication(), paths))
                     }
                     updateState(
                         gamePath = paths.firstOrNull(),
                         gamePaths = paths,
-                        gamePathValid = gamePathValid
+                        gameFolderReady = gameFolderReady,
+                        hasGames = hasGames
                     )
                 }
             }
@@ -165,7 +170,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         gamePaths: List<String> = _uiState.value.gamePaths,
         emulatorDataPath: String? = _uiState.value.emulatorDataPath,
         sdCardDataPath: String? = _uiState.value.sdCardDataPath,
-        gamePathValid: Boolean = _uiState.value.gamePathValid,
+        gameFolderReady: Boolean = _uiState.value.gameFolderReady,
+        hasGames: Boolean = _uiState.value.hasGames,
         currentPage: Int = _uiState.value.currentPage,
         isProUnlocked: Boolean = _uiState.value.isProUnlocked,
         proPrice: String? = _uiState.value.proPrice,
@@ -181,8 +187,9 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             gamePaths = gamePaths,
             emulatorDataPath = emulatorDataPath,
             sdCardDataPath = sdCardDataPath,
-            gamePathValid = gamePathValid,
-            canContinue = gamePathValid,
+            gameFolderReady = gameFolderReady,
+            hasGames = hasGames,
+            canContinue = gameFolderReady,
             currentPage = currentPage.coerceIn(0, 4),
             totalPages = 5,
             isProUnlocked = isProUnlocked,
