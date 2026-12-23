@@ -29,7 +29,8 @@ class NoGamesStateTest {
         var clicks = 0
         compose.setContent { NoGamesState(searching = false, onFolderClick = { clicks++ }) }
         compose.onNodeWithText(app.getString(R.string.home_empty_title)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.onboarding_games_title)).performClick()
+        compose.onNodeWithText(app.getString(R.string.home_no_games_body)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.home_no_games_choose)).performClick()
         assertEquals(1, clicks)
     }
 
@@ -37,6 +38,6 @@ class NoGamesStateTest {
     fun aSearchWithoutResultsSaysSo() {
         compose.setContent { NoGamesState(searching = true, onFolderClick = {}) }
         compose.onNodeWithText(app.getString(R.string.home_empty_search_title)).assertIsDisplayed()
-        compose.onAllNodesWithText(app.getString(R.string.onboarding_games_title)).assertCountEquals(0)
+        compose.onAllNodesWithText(app.getString(R.string.home_no_games_choose)).assertCountEquals(0)
     }
 }

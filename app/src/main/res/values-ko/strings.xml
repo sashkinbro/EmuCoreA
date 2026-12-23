@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">게임을 찾을 수 없습니다</string>
     <string name="home_empty_subtitle">게임 폴더를 선택하여 라이브러리를 구성하세요.</string>
+    <string name="home_no_games_body">선택한 폴더에 지원되는 게임이 없습니다. 게임을 복사해 넣거나 다른 폴더를 선택하세요.</string>
+    <string name="home_no_games_choose">다른 폴더 선택</string>
     <string name="home_refresh">새로고침</string>
     <string name="home_library_options">라이브러리 옵션</string>
     <string name="home_show_dlc">DLC 표시</string>
@@ -378,6 +380,7 @@
     <string name="onboarding_subtitle">PSP 게임 폴더를 선택하고 파일 접근을 허용하세요.</string>
     <string name="onboarding_games_title">게임 폴더 선택</string>
     <string name="onboarding_games_desc">게임이 포함된 폴더를 선택하세요.</string>
+    <string name="onboarding_games_empty_desc">이 폴더에서 게임을 찾지 못했습니다. 계속 진행하고 나중에 게임을 추가하거나, 눌러서 다른 폴더를 선택할 수 있습니다.</string>
     <string name="onboarding_status_required">필요함</string>
     <string name="onboarding_status_ready">준비됨</string>
     <string name="onboarding_status_invalid_folder">폴더를 찾을 수 없음</string>

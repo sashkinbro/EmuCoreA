@@ -389,6 +389,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Back in the app with an empty library: games may have been copied into the folders meanwhile. */
+    fun rescanEmptyLibrary() {
+        if (!libraryInitialized || allGames.isNotEmpty() || currentLibraryPaths.isEmpty()) return
+        if (_uiState.value.isLoading || _uiState.value.isRefreshing) return
+        requestLibraryScan(currentLibraryPaths)
+    }
+
     fun refreshGames() {
         viewModelScope.launch {
             if (_uiState.value.isLoading || _uiState.value.isRefreshing) return@launch

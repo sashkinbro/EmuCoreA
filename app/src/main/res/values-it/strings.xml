@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">Nessun gioco trovato</string>
     <string name="home_empty_subtitle">Seleziona la cartella dei giochi per creare la tua libreria.</string>
+    <string name="home_no_games_body">Nelle cartelle scelte non ci sono giochi supportati. Copiaci dei giochi o scegli un\'altra cartella.</string>
+    <string name="home_no_games_choose">Scegli un\'altra cartella</string>
     <string name="home_refresh">Aggiorna</string>
     <string name="home_library_options">Opzioni della libreria</string>
     <string name="home_show_dlc">Mostra DLC</string>
@@ -349,6 +351,7 @@
     <string name="onboarding_subtitle">Scegli le cartelle dei giochi PSP e concedi accesso ai file.</string>
     <string name="onboarding_games_title">Scegli cartella giochi</string>
     <string name="onboarding_games_desc">Seleziona la cartella che contiene i tuoi giochi.</string>
+    <string name="onboarding_games_empty_desc">Nessun gioco trovato in questa cartella. Puoi continuare e aggiungere giochi più tardi, oppure toccare per scegliere un\'altra cartella.</string>
     <string name="onboarding_status_required">Richiesto</string>
     <string name="onboarding_status_ready">Pronto</string>
     <string name="onboarding_status_invalid_folder">Cartella non trovata</string>

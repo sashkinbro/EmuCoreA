@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">لم يتم العثور على ألعاب</string>
     <string name="home_empty_subtitle">اختر مجلد الألعاب الخاص بك لإنشاء مكتبتك.</string>
+    <string name="home_no_games_body">لا توجد ألعاب مدعومة في المجلدات المختارة. انسخ الألعاب إليها أو اختر مجلدًا آخر.</string>
+    <string name="home_no_games_choose">اختيار مجلد آخر</string>
     <string name="home_refresh">تحديث</string>
     <string name="home_library_options">خيارات المكتبة</string>
     <string name="home_show_dlc">إظهار DLC</string>
@@ -378,6 +380,7 @@
     <string name="onboarding_subtitle">اختر مجلدات ألعاب PSP وامنح إذن الوصول إلى الملفات.</string>
     <string name="onboarding_games_title">اختر مجلد الألعاب</string>
     <string name="onboarding_games_desc">حدد المجلد الذي يحتوي على ألعابك.</string>
+    <string name="onboarding_games_empty_desc">لم يتم العثور على ألعاب في هذا المجلد. يمكنك المتابعة وإضافة الألعاب لاحقًا، أو النقر لاختيار مجلد آخر.</string>
     <string name="onboarding_status_required">مطلوب</string>
     <string name="onboarding_status_ready">جاهز</string>
     <string name="onboarding_status_invalid_folder">لم يتم العثور على المجلد</string>

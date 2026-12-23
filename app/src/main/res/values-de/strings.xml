@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">Keine Spiele gefunden</string>
     <string name="home_empty_subtitle">Wähle deinen Spieleordner, um deine Bibliothek aufzubauen.</string>
+    <string name="home_no_games_body">In den gewählten Ordnern sind keine unterstützten Spiele. Kopiere Spiele dorthin oder wähle einen anderen Ordner.</string>
+    <string name="home_no_games_choose">Anderen Ordner wählen</string>
     <string name="home_refresh">Aktualisieren</string>
     <string name="home_library_options">Bibliotheksoptionen</string>
     <string name="home_show_dlc">DLC anzeigen</string>
@@ -243,6 +245,7 @@
     <string name="onboarding_subtitle">Wähle deine PSP-Spielordner und erlaube den Dateizugriff.</string>
     <string name="onboarding_games_title">Spieleordner auswählen</string>
     <string name="onboarding_games_desc">Wähle den Ordner aus, der deine Spiele enthält.</string>
+    <string name="onboarding_games_empty_desc">In diesem Ordner wurden keine Spiele gefunden. Du kannst fortfahren und später Spiele hinzufügen oder tippen, um einen anderen Ordner zu wählen.</string>
     <string name="onboarding_status_required">Erforderlich</string>
     <string name="onboarding_status_ready">Bereit</string>
     <string name="onboarding_status_invalid_folder">Ordner nicht gefunden</string>

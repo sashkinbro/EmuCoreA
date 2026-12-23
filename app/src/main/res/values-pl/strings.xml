@@ -12,6 +12,8 @@
     <!-- Home Screen -->
     <string name="home_empty_title">Nie znaleziono gier</string>
     <string name="home_empty_subtitle">Dodaj foldery z grami, aby zbudować swoją bibliotekę.</string>
+    <string name="home_no_games_body">W wybranych folderach nie ma obsługiwanych gier. Skopiuj tam gry lub wybierz inny folder.</string>
+    <string name="home_no_games_choose">Wybierz inny folder</string>
     <string name="home_refresh">Odśwież</string>
     <string name="home_library_options">Opcje biblioteki</string>
     <string name="home_show_dlc">Pokaż DLC</string>
@@ -510,6 +512,7 @@
     <string name="onboarding_subtitle">Wybierz foldery gier PSP i zezwól na dostęp do plików.</string>
     <string name="onboarding_games_title">Dodaj foldery z grami</string>
     <string name="onboarding_games_desc">Dodaj jeden lub więcej folderów zawierających Twoje gry.</string>
+    <string name="onboarding_games_empty_desc">W tym folderze nie znaleziono gier. Możesz kontynuować i dodać gry później albo dotknąć, aby wybrać inny folder.</string>
     <string name="onboarding_games_selected_count">Wybrano folderów: %1$d. Dotknij, aby dodać kolejny.</string>
     <string name="onboarding_status_required">Wymagane</string>
     <string name="onboarding_status_ready">Gotowe</string>

@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">ゲームが見つかりません</string>
     <string name="home_empty_subtitle">ライブラリを作成するには、ゲームフォルダを選択してください。</string>
+    <string name="home_no_games_body">選択したフォルダに対応するゲームがありません。ゲームをコピーするか、別のフォルダを選択してください。</string>
+    <string name="home_no_games_choose">別のフォルダを選択</string>
     <string name="home_refresh">更新</string>
     <string name="home_library_options">ライブラリのオプション</string>
     <string name="home_show_dlc">DLCを表示</string>
@@ -378,6 +380,7 @@
     <string name="onboarding_subtitle">PSP ゲームのフォルダーを選び、ファイルへのアクセスを許可してください。</string>
     <string name="onboarding_games_title">ゲームフォルダを選択</string>
     <string name="onboarding_games_desc">ゲームが含まれているフォルダを選択します。</string>
+    <string name="onboarding_games_empty_desc">このフォルダにゲームが見つかりませんでした。このまま続けて後でゲームを追加するか、タップして別のフォルダを選択できます。</string>
     <string name="onboarding_status_required">必須</string>
     <string name="onboarding_status_ready">準備完了</string>
     <string name="onboarding_status_invalid_folder">フォルダが見つかりません</string>

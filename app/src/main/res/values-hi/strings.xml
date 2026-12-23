@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">कोई गेम नहीं मिला</string>
     <string name="home_empty_subtitle">अपनी लाइब्रेरी बनाने के लिए अपने गेम्स का फ़ोल्डर चुनें।</string>
+    <string name="home_no_games_body">चुने गए फ़ोल्डरों में कोई समर्थित गेम नहीं है। वहाँ गेम कॉपी करें या दूसरा फ़ोल्डर चुनें।</string>
+    <string name="home_no_games_choose">दूसरा फ़ोल्डर चुनें</string>
     <string name="home_refresh">रिफ्रेश करें</string>
     <string name="home_library_options">लाइब्रेरी विकल्प</string>
     <string name="home_show_dlc">DLC दिखाएं</string>
@@ -349,6 +351,7 @@
     <string name="onboarding_subtitle">अपने PSP गेम फ़ोल्डर चुनें और फ़ाइल एक्सेस की अनुमति दें।</string>
     <string name="onboarding_games_title">गेम्स फ़ोल्डर चुनें</string>
     <string name="onboarding_games_desc">वह फ़ोल्डर चुनें जिसमें आपके गेम्स हैं।</string>
+    <string name="onboarding_games_empty_desc">इस फ़ोल्डर में कोई गेम नहीं मिला। आप आगे बढ़कर गेम बाद में जोड़ सकते हैं, या टैप करके दूसरा फ़ोल्डर चुन सकते हैं।</string>
     <string name="onboarding_status_required">आवश्यक</string>
     <string name="onboarding_status_ready">तैयार</string>
     <string name="onboarding_status_invalid_folder">फ़ोल्डर नहीं मिला</string>

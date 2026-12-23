@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">Игры не найдены</string>
     <string name="home_empty_subtitle">Выберите папку с играми, чтобы создать свою библиотеку.</string>
+    <string name="home_no_games_body">В выбранных папках нет поддерживаемых игр. Скопируйте игры туда или выберите другую папку.</string>
+    <string name="home_no_games_choose">Выбрать другую папку</string>
     <string name="home_refresh">Обновить</string>
     <string name="home_library_options">Параметры библиотеки</string>
     <string name="home_show_dlc">Показывать DLC</string>
@@ -243,6 +245,7 @@
     <string name="onboarding_subtitle">Выберите папки с играми PSP и разрешите доступ к файлам.</string>
     <string name="onboarding_games_title">Выберите папку с играми</string>
     <string name="onboarding_games_desc">Выберите папку, которая содержит ваши игры.</string>
+    <string name="onboarding_games_empty_desc">В этой папке игры не найдены. Можно продолжить и добавить игры позже или нажать и выбрать другую папку.</string>
     <string name="onboarding_status_required">Обязательно</string>
     <string name="onboarding_status_ready">Готово</string>
     <string name="onboarding_status_invalid_folder">Папка не найдена</string>

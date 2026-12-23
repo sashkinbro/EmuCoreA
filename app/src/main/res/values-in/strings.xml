@@ -12,6 +12,8 @@
     <!-- Home Screen -->
     <string name="home_empty_title">Tidak ada game ditemukan</string>
     <string name="home_empty_subtitle">Pilih folder game Anda untuk membangun pustaka.</string>
+    <string name="home_no_games_body">Tidak ada game yang didukung di folder yang dipilih. Salin game ke sana atau pilih folder lain.</string>
+    <string name="home_no_games_choose">Pilih folder lain</string>
     <string name="home_refresh">Segarkan</string>
     <string name="home_library_options">Opsi pustaka</string>
     <string name="home_show_dlc">Tampilkan DLC</string>
@@ -489,6 +491,7 @@
     <string name="onboarding_subtitle">Pilih folder game PSP Anda dan izinkan akses berkas.</string>
     <string name="onboarding_games_title">Pilih folder game</string>
     <string name="onboarding_games_desc">Pilih folder yang berisi game Anda.</string>
+    <string name="onboarding_games_empty_desc">Tidak ada game di folder ini. Anda dapat melanjutkan dan menambahkan game nanti, atau ketuk untuk memilih folder lain.</string>
     <string name="onboarding_status_required">Wajib</string>
     <string name="onboarding_status_ready">Siap</string>
     <string name="onboarding_status_custom_folder">Folder kustom dipilih</string>

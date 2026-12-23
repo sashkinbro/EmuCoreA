@@ -10,6 +10,8 @@
 
     <string name="home_empty_title">No se encontraron juegos</string>
     <string name="home_empty_subtitle">Selecciona tu carpeta de juegos para crear tu biblioteca.</string>
+    <string name="home_no_games_body">No hay juegos compatibles en las carpetas elegidas. Copia juegos en ellas o elige otra carpeta.</string>
+    <string name="home_no_games_choose">Elegir otra carpeta</string>
     <string name="home_refresh">Actualizar</string>
     <string name="home_library_options">Opciones de la biblioteca</string>
     <string name="home_show_dlc">Mostrar DLC</string>
@@ -243,6 +245,7 @@
     <string name="onboarding_subtitle">Elige tus carpetas de juegos PSP y concede acceso a los archivos.</string>
     <string name="onboarding_games_title">Elegir carpeta de juegos</string>
     <string name="onboarding_games_desc">Selecciona la carpeta que contiene tus juegos.</string>
+    <string name="onboarding_games_empty_desc">No se encontraron juegos en esta carpeta. Puedes continuar y añadir juegos más tarde, o tocar para elegir otra carpeta.</string>
     <string name="onboarding_status_required">Requerido</string>
     <string name="onboarding_status_ready">Listo</string>
     <string name="onboarding_status_invalid_folder">Carpeta no encontrada</string>
