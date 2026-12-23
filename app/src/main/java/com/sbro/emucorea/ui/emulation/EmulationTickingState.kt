@@ -15,6 +15,7 @@ internal fun EmulationUiState.withoutTickingValues(): EmulationUiState = copy(
     activePlayTimeMs = 0L,
     fps = "",
     speedPercent = 0f,
+    speedLevel = EmulationSpeedLevel.Full,
     performanceOverlayText = "",
     performanceOverlayHeader = "",
     toastMessage = null

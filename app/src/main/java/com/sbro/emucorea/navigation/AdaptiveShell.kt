@@ -1,5 +1,6 @@
 package com.sbro.emucorea.navigation
 
+import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
 import android.annotation.SuppressLint
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
@@ -85,7 +86,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
@@ -435,6 +439,7 @@ private fun CompactAdaptiveShell(
                 }
             }
         }
+        ProvideGamepadFirstFocus(requester = selectedDrawerItemFocusRequester, enabled = drawerState.isOpen)
         ProvideGamepadMenuAction(
             enabled = drawerInteractionEnabled,
             onMenu = {
@@ -965,7 +970,17 @@ private fun SideNavigation(
     CompositionLocalProvider(LocalDrawerVisualStyle provides drawerVisualStyle) {
         if (wrapInSurface) {
             Surface(
-                modifier = Modifier.fillMaxHeight(),
+                // Beside the page, so only sideways: up and down from the page must not end up here.
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .focusProperties {
+                        onEnter = {
+                            if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
+                                cancelFocusChange()
+                            }
+                        }
+                    }
+                    .focusGroup(),
                 shape = when (drawerVisualStyle) {
                     DrawerVisualStyle.COMPACT -> neonShape(14.dp)
                     DrawerVisualStyle.GLASS -> neonShape(36.dp)

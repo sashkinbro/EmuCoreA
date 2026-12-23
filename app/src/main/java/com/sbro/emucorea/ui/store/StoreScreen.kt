@@ -76,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -641,13 +642,14 @@ private fun StoreFeaturedCarousel(
 ) {
     val pagerState: PagerState = rememberPagerState(pageCount = { items.size })
     val motion = rememberMotionEnabled()
-    // Auto-advance pauses while a finger is down on the carousel.
+    // Auto-advance pauses while a finger is down on the carousel or the gamepad is on one of its cards.
     var held by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     LaunchedEffect(items.size, motion) {
         if (items.size > 1) {
             while (true) {
                 delay(5000)
-                if (!held && !pagerState.isScrollInProgress) {
+                if (!held && !focused && !pagerState.isScrollInProgress) {
                     val next = (pagerState.currentPage + 1) % items.size
                     if (motion) pagerState.animateScrollToPage(next, animationSpec = tween(650, easing = FastOutSlowInEasing))
                     else pagerState.scrollToPage(next)
@@ -663,7 +665,7 @@ private fun StoreFeaturedCarousel(
             color = MaterialTheme.colorScheme.onBackground
         )
         BoxWithConstraints(
-            Modifier.pointerInput(Unit) {
+            Modifier.onFocusChanged { focused = it.hasFocus }.pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)

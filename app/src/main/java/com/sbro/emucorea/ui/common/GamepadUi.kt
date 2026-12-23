@@ -1,5 +1,9 @@
 package com.sbro.emucorea.ui.common
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -44,12 +48,41 @@ enum class GamepadFocusHighlightMode {
     Always
 }
 
+/** With touch alone nothing moves the focus on purpose, so it is not shown. */
+@Composable
+internal fun showsGamepadFocus(): Boolean {
+    val gamepads by GamepadManager.connectedGamepadCountState.collectAsState()
+    val keyboardMouse by KeyboardMouseManager.connection.collectAsState()
+    return gamepads > 0 || keyboardMouse.keyboardConnected || LocalTvUiEnvironment.current.enabled
+}
+
+/** A stop for the gamepad on plain text: a soft field behind it lights up, nothing moves or gets cut. */
+fun Modifier.focusableText(): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val highlight = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val shown = focused && showsGamepadFocus()
+    drawBehind {
+        if (shown) {
+            val room = 8.dp.toPx()
+            drawRoundRect(
+                color = highlight,
+                topLeft = Offset(-room, 0f),
+                size = Size(size.width + room * 2, size.height),
+                cornerRadius = CornerRadius(room)
+            )
+        }
+    }.focusable(interactionSource = interactionSource)
+}
+
 fun Modifier.gamepadFocusableCard(
     enabled: Boolean = true,
     showIdleBorder: Boolean = true,
     shape: Shape? = null,
     interactionSource: MutableInteractionSource? = null,
     addFocusTarget: Boolean = true,
+    /** Off for a card that fills a clipping container: grown, its frame would be cut off at the edges. */
+    grow: Boolean = true,
     focusHighlightMode: GamepadFocusHighlightMode = GamepadFocusHighlightMode.ConnectedGamepadOnly
 ): Modifier = composed {
     val effectiveShape = shape ?: neonShape(18.dp)
@@ -65,7 +98,7 @@ fun Modifier.gamepadFocusableCard(
             tvUiEnabled
     )
     val scale by animateFloatAsState(
-        targetValue = if (shouldShowFocusHighlight && !tvUiEnabled) 1.02f else 1f,
+        targetValue = if (shouldShowFocusHighlight && grow && !tvUiEnabled) 1.02f else 1f,
         label = "gamepadFocusScale"
     )
     val focusBorder = when {
@@ -129,6 +162,7 @@ fun RequestFocusOnResume(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    ProvideGamepadFirstFocus(focusRequester, enabled)
     DisposableEffect(lifecycleOwner, focusRequester, enabled) {
         if (!enabled) {
             onDispose { }

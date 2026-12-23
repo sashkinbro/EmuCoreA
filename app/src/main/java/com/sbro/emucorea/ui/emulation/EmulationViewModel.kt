@@ -240,6 +240,7 @@ data class EmulationUiState(
     val performanceOverlayText: String = "",
     val performanceOverlayHeader: String = "",
     val speedPercent: Float = 100f,
+    val speedLevel: EmulationSpeedLevel = EmulationSpeedLevel.Full,
     val toastMessage: String? = null,
     val statusMessage: String? = null,
     val currentSlot: Int = 1,
@@ -1211,7 +1212,14 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             performanceGpuName
         )
         val fpsText = "%.1f".format(fps)
-        _uiState.update { it.copy(performanceOverlayText = overlayText, fps = fpsText, speedPercent = speedPercent) }
+        _uiState.update {
+            it.copy(
+                performanceOverlayText = overlayText,
+                fps = fpsText,
+                speedPercent = speedPercent,
+                speedLevel = emulationSpeedLevel(speedPercent, it.speedLevel)
+            )
+        }
     }
 
     fun startEmulation(
@@ -4378,6 +4386,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         fps = "0",
                         performanceOverlayText = "",
                         speedPercent = 100f,
+                        speedLevel = EmulationSpeedLevel.Full,
                         statusMessage = null
                     )
                 }

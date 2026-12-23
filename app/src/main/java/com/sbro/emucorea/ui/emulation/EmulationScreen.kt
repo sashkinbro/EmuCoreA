@@ -1,6 +1,9 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
@@ -905,6 +908,9 @@ fun EmulationScreen(
             ?: TouchStickFeel(floatingLeftStick, floatingRightStick, touchStickDeadzone, touchStickResponse, touchStickSnap8)
     }
     SideEffect { TouchStickFeel.current = touchStickFeel }
+    // Here, not in the overlay: the overlay goes away for the menu and the controls editor, and would
+    // load the skin again, first showing the ordinary controls, each time it comes back.
+    val controlSkin = com.sbro.emucorea.ui.common.rememberAppliedControlSkin()
     val hotkeysEnabled by controlPreferences.gamepadHotkeysEnabled.collectAsState(initial = false)
     val hotkeys by controlPreferences.gamepadHotkeys.collectAsState(initial = AppPreferences.DEFAULT_HOTKEYS)
     LaunchedEffect(hotkeysEnabled, hotkeys) { GamepadManager.setHotkeys(hotkeysEnabled, hotkeys) }
@@ -1136,9 +1142,9 @@ fun EmulationScreen(
                 slotsRevision = uiState.currentSlotLastModified
             ),
             gamepad = {
-                CompositionLocalProvider(
+                if (controlSkin.loaded) CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Ltr,
-                    com.sbro.emucorea.ui.common.LocalControlSkin provides com.sbro.emucorea.ui.common.rememberAppliedControlSkin(),
+                    com.sbro.emucorea.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                     LocalTouchStickFeel provides touchStickFeel
                 ) {
                     SecondDisplayTouchZone(
@@ -1553,11 +1559,12 @@ fun EmulationScreen(
             if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
                 SimpleFpsCounter(
                     fps = liveState.value.fps,
+                    speedLevel = liveState.value.speedLevel,
                     fontScale = uiState.fpsOverlayScale / 100f
                 )
             } else {
                 SystemPerformanceHud(
-                    speedPercent = liveState.value.speedPercent,
+                    speedLevel = liveState.value.speedLevel,
                     text = liveState.value.performanceOverlayText,
                     fixedHeaderLine = liveState.value.performanceOverlayHeader,
                     isRightCorner = uiState.fpsOverlayCorner.isRightOverlayCorner(),
@@ -1727,7 +1734,7 @@ fun EmulationScreen(
         }
 
         // On-screen controls
-        if (shouldShowOverlay && !uiState.showMenu && !showControlsEditor) {
+        if (shouldShowOverlay && !uiState.showMenu && !showControlsEditor && controlSkin.loaded) {
             val scaleFactor = uiState.overlayScale / 100f
             val overlayOpacity = uiState.overlayOpacity / 100f
             // Applied by each control in its own small layer (LocalOverlayAlpha) instead of one
@@ -1750,7 +1757,7 @@ fun EmulationScreen(
             // stay aligned in Arabic, Persian, and every other RTL language.
             CompositionLocalProvider(
                 LocalLayoutDirection provides LayoutDirection.Ltr,
-                com.sbro.emucorea.ui.common.LocalControlSkin provides com.sbro.emucorea.ui.common.rememberAppliedControlSkin(),
+                com.sbro.emucorea.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                 LocalTouchStickFeel provides touchStickFeel,
                 com.sbro.emucorea.ui.common.LocalOverlayAlpha provides overlayAlpha
             ) {
@@ -1849,6 +1856,7 @@ fun EmulationScreen(
         }
 
         if (showControlsEditor) {
+            CompositionLocalProvider(com.sbro.emucorea.ui.common.LocalControlSkin provides controlSkin.bitmaps) {
             ControlsEditorScreen(
                 state = uiState.toControlsEditorState(),
                 onBackClick = { showControlsEditor = false },
@@ -1868,6 +1876,7 @@ fun EmulationScreen(
                 onCustomControlsChange = viewModel::setCustomTouchControls,
                 onRestoreLayout = viewModel::restoreTouchControlsLayout
             )
+            }
         }
 
         // Game menu open/close sound (no-op unless enabled in Settings -> Customization).
@@ -3326,9 +3335,15 @@ private fun EmulationSidebarMenu(
         EmulationMenuTab.Graphics -> graphicsScrollState
         EmulationMenuTab.Achievements -> achievementsScrollState
     }
+    val inputModeManager = LocalInputModeManager.current
+    LaunchedEffect(Unit) {
+        // The press that opened the menu went to the emulator, so Android may still be in touch mode.
+        if (GamepadManager.isGamepadConnected()) inputModeManager.requestInputMode(InputMode.Keyboard)
+    }
     LaunchedEffect(selectedMenuTab) {
         railFocusRequesters[selectedMenuTab]?.requestFocus()
     }
+    ProvideGamepadFirstFocus(railFocusRequesters.getValue(selectedMenuTab))
     // Cheats can be toggled or installed from the cheat manager; re-read the
     // installed list every time the tab is opened so both stay in sync. The
     // pack catalog is fetched at the same time (cached by the repository).
@@ -3805,6 +3820,7 @@ private fun EmulationSidebarMenu(
                                     text = stringResource(R.string.game_settings_overlay_reset),
                                     onClick = onResetGameSettingsProfile,
                                     enabled = !uiState.isActionInProgress && uiState.gameSettingsProfileActive,
+                                    unavailable = !uiState.gameSettingsProfileActive,
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
                                 )
                             }
@@ -4143,6 +4159,7 @@ private fun EmulationSidebarMenu(
                             text = stringResource(R.string.settings_gamepad_mapping_title),
                             onClick = onOpenGamepadMapping,
                             enabled = gamepadConnected,
+                            unavailable = !gamepadConnected,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f)
                         )
 
@@ -5281,7 +5298,11 @@ private fun SettingsToggle(
                     helpText = helpText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.weight(1f),
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
+                    }
                 )
             }
             Switch(
@@ -5914,6 +5935,7 @@ private fun TransportStatusOverlay(mode: EmulationTransportMode) {
 @Composable
 private fun SimpleFpsCounter(
     fps: String,
+    speedLevel: EmulationSpeedLevel,
     fontScale: Float
 ) {
     val safeScale = fontScale.coerceIn(0.75f, 2f)
@@ -5950,10 +5972,10 @@ private fun SimpleFpsCounter(
                     fontSize = 14.sp * safeScale,
                     lineHeight = 18.sp * safeScale
                 ),
-                color = if (fps.replace(',', '.').toFloatOrNull()?.let { it >= 55f } == true) {
-                    Color(0xFF50D9A0)
-                } else {
-                    Color(0xFFFFB85C)
+                color = when (speedLevel) {
+                    EmulationSpeedLevel.Low -> Color(0xFFFF5A5A)
+                    EmulationSpeedLevel.Reduced -> Color(0xFFFFB85C)
+                    else -> Color(0xFF50D9A0)
                 }
             )
         }
@@ -5962,7 +5984,7 @@ private fun SimpleFpsCounter(
 
 @Composable
 private fun SystemPerformanceHud(
-    speedPercent: Float,
+    speedLevel: EmulationSpeedLevel,
     text: String,
     fixedHeaderLine: String,
     isRightCorner: Boolean = false,
@@ -5984,7 +6006,7 @@ private fun SystemPerformanceHud(
     ) {
         mainLines.forEach { line ->
             Text(
-                text = buildPerformanceAnnotatedText(line, speedPercent),
+                text = remember(line, speedLevel) { buildPerformanceAnnotatedText(line, speedLevel) },
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = FontFamily.Monospace,
@@ -6009,7 +6031,7 @@ private fun SystemPerformanceHud(
             }
             bottomLines.forEach { line ->
                 Text(
-                    text = buildPerformanceAnnotatedText(line, speedPercent),
+                    text = remember(line, speedLevel) { buildPerformanceAnnotatedText(line, speedLevel) },
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = FontFamily.Monospace,
@@ -6032,13 +6054,13 @@ private fun SystemPerformanceHud(
     }
 }
 
-private fun buildPerformanceAnnotatedText(text: String, speedPercent: Float): AnnotatedString {
-    val speedColor = when {
-        speedPercent < 90f -> Color(0xFFFF5A5A)
-        speedPercent < 99f -> Color(0xFFFFC04D)
-        speedPercent <= 101f -> Color(0xFF7CFF7C)
-        speedPercent <= 110f -> Color(0xFF9BE870)
-        else -> Color(0xFF59D2FF)
+private fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpeedLevel): AnnotatedString {
+    val speedColor = when (speedLevel) {
+        EmulationSpeedLevel.Low -> Color(0xFFFF5A5A)
+        EmulationSpeedLevel.Reduced -> Color(0xFFFFC04D)
+        EmulationSpeedLevel.Full -> Color(0xFF7CFF7C)
+        EmulationSpeedLevel.Fast -> Color(0xFF9BE870)
+        EmulationSpeedLevel.Turbo -> Color(0xFF59D2FF)
     }
     return buildAnnotatedString {
         append(text)
@@ -6238,7 +6260,7 @@ private fun LiveSliderRow(
                     color = if (enabled) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -6276,6 +6298,9 @@ private fun LiveSliderRow(
     }
 }
 
+/** Text and icons of a row that cannot be used now, such as gamepad options without a gamepad. */
+private const val UNAVAILABLE_CONTENT_ALPHA = 0.48f
+
 @Composable
 private fun MenuButton(
     modifier: Modifier = Modifier,
@@ -6285,6 +6310,8 @@ private fun MenuButton(
     isDestructive: Boolean = false,
     gradientColors: List<Color>? = null,
     enabled: Boolean = true,
+    /** Drawn faded. Not the same as disabled: buttons are also disabled for the moment of a save, and must not flicker. */
+    unavailable: Boolean = false,
     showProgress: Boolean = false,
     containerColor: Color? = null,
     border: BorderStroke? = null
@@ -6332,6 +6359,7 @@ private fun MenuButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = when {
+                    unavailable -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
                     gradientColors != null -> gradientColors.first()
                     isDestructive -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.primary
@@ -6343,7 +6371,11 @@ private fun MenuButton(
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                    color = when {
+                        unavailable -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
+                        isDestructive -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
             if (showProgress) {

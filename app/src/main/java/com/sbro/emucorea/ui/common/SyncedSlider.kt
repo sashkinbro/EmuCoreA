@@ -1,5 +1,13 @@
 package com.sbro.emucorea.ui.common
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.annotation.IntRange
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,14 +57,30 @@ fun SyncedSlider(
 ) {
     val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
     state.value = value
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val step by rememberUpdatedState { right: Boolean ->
+        if (enabled) {
+            val size = (valueRange.endInclusive - valueRange.start) / if (steps > 0) steps + 1 else GAMEPAD_STEPS
+            onValueChange((value + if (right != rightToLeft) size else -size).coerceIn(valueRange))
+            onValueChangeFinished?.invoke()
+        }
+    }
+    val gamepad = remember { Any() }
+    var focused by remember { mutableStateOf(false) }
+    if (focused) DisposableEffect(gamepad) {
+        GamepadUiInputRouter.registerSlider(gamepad) { right -> step(right) }
+        onDispose { GamepadUiInputRouter.unregisterSlider(gamepad) }
+    }
+    val watch = Modifier.onFocusEvent { focused = it.isFocused }
+    val shownFocused = focused && showsGamepadFocus()
     if (LocalThemeExtras.current.shapeStyle == ThemeShapeStyle.ROUNDED) {
         Slider(
             state = state,
             onValueChange = onValueChange,
-            modifier = modifier,
+            modifier = modifier.then(watch),
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
-            colors = colors,
+            colors = if (shownFocused) colors.copy(thumbColor = MaterialTheme.colorScheme.onSurface) else colors,
             interactionSource = interactionSource
         )
         return
@@ -69,7 +93,7 @@ fun SyncedSlider(
     Slider(
         state = state,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.then(watch),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
@@ -79,7 +103,7 @@ fun SyncedSlider(
                 Modifier
                     .size(width = 14.dp, height = 26.dp)
                     .clip(thumbShape)
-                    .background(active, thumbShape)
+                    .background(if (shownFocused) scheme.onSurface else active, thumbShape)
                     .border(1.dp, edge, thumbShape)
             )
         },
@@ -98,3 +122,6 @@ fun SyncedSlider(
         }
     )
 }
+
+/** Presses that take a slider without steps of its own from one end to the other. */
+private const val GAMEPAD_STEPS = 50
