@@ -458,7 +458,8 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedTab, shouldRequestGamepadFocus) {
-        if (shouldRequestGamepadFocus) {
+        // A search result puts the focus on its own row; the tab's button would scroll back to the top.
+        if (shouldRequestGamepadFocus && searchJump?.key == null) {
             selectedTabFocusRequester.requestFocus()
         }
     }
@@ -589,7 +590,7 @@ fun SettingsScreen(
     val openSearchEntry: (SettingsSearchEntry) -> Unit = remember(settingsTabEnv) {
         { entry ->
             val key = entry.key?.let { settingsJumpTarget(outlineSettings(settingsTabEnv, entry.tab), it)?.value }
-            searchJump = SettingsJump(entry.tab, key, entry.title)
+            searchJump = SettingsJump(entry.tab, key, entry.title, settingsListState)
             selectedTab = entry.tab
             closeSearch()
         }

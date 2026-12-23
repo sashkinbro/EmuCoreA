@@ -3,6 +3,7 @@ package com.sbro.emucorea.ui.settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
@@ -70,6 +72,7 @@ import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.style.Surface
 import kotlinx.coroutines.delay
 import com.sbro.emucorea.ui.theme.style.IconButton
+import kotlinx.coroutines.launch
 
 /** The search box in the settings top bar: ready to type in as soon as it opens. */
 @Composable
@@ -219,7 +222,7 @@ internal fun SettingsSearchEmpty() {
  * shows itself; if none does (an option that is off leads to another), the row [key] is shown.
  */
 @Stable
-internal class SettingsJump(val tab: SettingsTab, val key: String?, val title: String) {
+internal class SettingsJump(val tab: SettingsTab, val key: String?, val title: String, val list: LazyListState) {
     var active by mutableStateOf(true)
         private set
     var taken = false
@@ -252,9 +255,7 @@ internal fun Modifier.settingsJumpAnchor(title: String, inset: Dp = 0.dp): Modif
     val jump = LocalSettingsJump.current
     if (jump == null || jump.title != title || !jump.active) return this
     if (!remember(jump) { jump.take() }) return this
-    val requester = remember(jump) { BringIntoViewRequester() }
-    LaunchedEffect(jump) { requester.bringIntoView() }
-    return bringIntoViewRequester(requester).settingsJumpHighlight(jump, neonShape(18.dp), inset)
+    return settingsJumpHighlight(jump, neonShape(18.dp), inset)
 }
 
 /** Two soft pulses over the option, and the focus on it for a gamepad or a keyboard. */
@@ -262,12 +263,17 @@ internal fun Modifier.settingsJumpAnchor(title: String, inset: Dp = 0.dp): Modif
 private fun Modifier.settingsJumpHighlight(jump: SettingsJump, shape: Shape, inset: Dp, isRow: Boolean = false): Modifier {
     val glow = remember(jump) { Animatable(0f) }
     val focus = remember(jump) { FocusRequester() }
+    val place = remember(jump) { BringIntoViewRequester() }
     val inputMode = LocalInputModeManager.current
     LaunchedEffect(jump) {
         withFrameNanos {}
         if (isRow && jump.taken) return@LaunchedEffect
         // With touch only a text field could take it, and the keyboard would open.
         if (inputMode.inputMode != InputMode.Touch) focus.requestFocus()
+        // The result had the focus and is gone, so Android gave it to the open tab's button. That is
+        // pinned: scrolling never brings it closer, and the list would run to its top after it.
+        jump.list.stopScroll()
+        if (!isRow) launch { place.bringIntoView() }
         glow.animateTo(1f, tween(220))
         glow.animateTo(0.35f, tween(260))
         glow.animateTo(1f, tween(260))
@@ -276,7 +282,7 @@ private fun Modifier.settingsJumpHighlight(jump: SettingsJump, shape: Shape, ins
         jump.done()
     }
     val color = MaterialTheme.colorScheme.primary
-    return focusRequester(focus).drawWithContent {
+    return bringIntoViewRequester(place).focusRequester(focus).drawWithContent {
         drawContent()
         val strength = glow.value
         if (strength == 0f) return@drawWithContent

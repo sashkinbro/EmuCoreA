@@ -9,15 +9,20 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,8 +31,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import com.sbro.emucorea.R
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.ui.theme.EmuCoreATheme
 import java.time.Duration
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +54,8 @@ class SettingsScreenRowsTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var tab by mutableStateOf("general")
+    private var tv = false
+    private lateinit var inputMode: InputModeManager
 
     /** Lets background work (the settings, the search index) reach the screen, without endless animations. */
     private fun settle(times: Int = 4) = repeat(times) {
@@ -67,7 +76,12 @@ class SettingsScreenRowsTest {
         val viewModel = SettingsViewModel(app)
         rule.setContent {
             // Robolectric's activity has no display to ask about, so the screen gets the app's context.
-            CompositionLocalProvider(LocalContext provides app, LocalActivityResultRegistryOwner provides rule.activity) {
+            inputMode = LocalInputModeManager.current
+            CompositionLocalProvider(
+                LocalContext provides app,
+                LocalActivityResultRegistryOwner provides rule.activity,
+                LocalTvUiEnvironment provides LocalTvUiEnvironment.current.copy(enabled = tv)
+            ) {
                 EmuCoreATheme { key(tab) { SettingsScreen(initialTab = tab, onBackClick = {}, viewModel = viewModel) } }
             }
         }
@@ -112,5 +126,31 @@ class SettingsScreenRowsTest {
         settle(8)
         rule.onNode(hasSetTextAction()).assertDoesNotExist()
         assertTrue(rule.onAllNodes(hasText(app.getString(R.string.settings_gyro_aim))).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** A gamepad opens a result with the focus on it; the option then keeps both the focus and its place. */
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-mdpi")
+    fun aGamepadStaysOnTheFoundOption() {
+        tv = true
+        open()
+        rule.runOnUiThread { inputMode.requestInputMode(InputMode.Keyboard) }
+        val option = app.getString(R.string.settings_gyro_mode)
+        rule.onNodeWithContentDescription(app.getString(R.string.settings_search)).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        rule.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(option)) }
+        settle(8)
+        val result = rule.onAllNodes(hasText(option)).filter(hasClickAction()).filter(!hasSetTextAction()).onFirst()
+        result.performSemanticsAction(SemanticsActions.RequestFocus)
+        settle(2)
+        result.performSemanticsAction(SemanticsActions.OnClick)
+        fun place() = rule.onAllNodes(hasText(app.getString(R.string.settings_gyro_aim)))
+            .fetchSemanticsNodes().single().boundsInRoot
+        settle(1)
+        val opened = place()
+        settle(25)
+        rule.onNode(isFocused()).assert(hasText(option, substring = true))
+        assertTrue("the option is on the screen: $opened", opened.height > 0f)
+        assertEquals("the list has not moved", opened, place())
     }
 }
