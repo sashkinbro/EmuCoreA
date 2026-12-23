@@ -3,6 +3,7 @@ package com.sbro.emucorea.ui.settings
 import com.sbro.emucorea.ui.common.cardOutline
 import androidx.compose.foundation.border
 import com.sbro.emucorea.ui.common.focusFrame
+import com.sbro.emucorea.ui.common.focusText
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
 import android.net.Uri
@@ -1645,7 +1646,7 @@ private fun SelectionRow(
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.combinedClickable(
+            modifier = Modifier.focusText().combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = {},
@@ -1705,7 +1706,7 @@ private fun BitmaskSelectionRow(
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.combinedClickable(
+            modifier = Modifier.focusText().combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = {},
@@ -1826,6 +1827,7 @@ private fun SliderRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,

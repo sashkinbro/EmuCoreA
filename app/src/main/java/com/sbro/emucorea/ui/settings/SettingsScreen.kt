@@ -6,6 +6,7 @@ import androidx.compose.runtime.derivedStateOf
 import kotlinx.coroutines.delay
 import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.focusFrame
+import com.sbro.emucorea.ui.common.focusText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.layout.ContentScale
@@ -459,7 +460,8 @@ fun SettingsScreen(
 
     LaunchedEffect(selectedTab, shouldRequestGamepadFocus) {
         // A search result puts the focus on its own row; the tab's button would scroll back to the top.
-        if (shouldRequestGamepadFocus && searchJump?.key == null) {
+        // Asked again here: the gamepad may have been connected after the settings were opened.
+        if ((shouldRequestGamepadFocus || GamepadManager.isGamepadConnected()) && searchJump?.key == null) {
             selectedTabFocusRequester.requestFocus()
         }
     }
@@ -3220,6 +3222,7 @@ internal fun SliderItem(
                     Modifier
                 }
             )
+            .focusFrame(neonShape(18.dp))
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -4020,6 +4023,7 @@ internal fun ChoiceSection(
                         Modifier
                     }
                 )
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -4135,6 +4139,7 @@ private fun CoreStringChoiceSection(
                         Modifier
                     }
                 )
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -4209,6 +4214,7 @@ internal fun BitmaskChoiceSection(
                         Modifier
                     }
                 )
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
