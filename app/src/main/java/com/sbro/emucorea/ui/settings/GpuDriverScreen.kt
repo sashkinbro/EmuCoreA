@@ -36,9 +36,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Close
@@ -50,13 +48,14 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucorea.ui.theme.style.Surface
@@ -93,7 +92,6 @@ import com.sbro.emucorea.core.GpuDriverVendor
 import com.sbro.emucorea.core.RemoteGpuDriver
 import com.sbro.emucorea.core.SocGpuCatalog
 import com.sbro.emucorea.core.SnapdragonGpuProfile
-import com.sbro.emucorea.core.vendor
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenEnterTransition
 import com.sbro.emucorea.ui.common.appScreenPopExitTransition
@@ -102,7 +100,6 @@ import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucorea.ui.common.tvFocusGroup
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.neon.neonChipShape
@@ -490,16 +487,9 @@ private fun FilterChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(filters) { filter ->
-            val interactionSource = remember { MutableInteractionSource() }
             FilterChip(
-                modifier = Modifier.tvGamepadFocusableCard(
-                    shape = neonShape(16.dp),
-                    interactionSource = interactionSource,
-                    addFocusTarget = false
-                ),
                 selected = selected == filter,
                 onClick = { onSelected(filter) },
-                interactionSource = interactionSource,
                 colors = premiumFilterChipColors(),
                 label = { Text(if (filter == GPU_DRIVER_FILTER_ALL) stringResource(R.string.settings_gpu_driver_filter_all) else filter) }
             )
@@ -553,23 +543,16 @@ private fun HeaderIconButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(14.dp)
     Surface(
         modifier = Modifier
-            .size(40.dp)
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .size(40.dp),
         shape = shape,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         tonalElevation = 3.dp,
         shadowElevation = 5.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        interactionSource = interactionSource,
         onClick = onClick
     ) {
         Box(
@@ -689,20 +672,13 @@ private fun InstalledDriverRow(
     onSelect: () -> Unit,
     onRemove: (() -> Unit)?
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .fillMaxWidth(),
         shape = shape,
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)),
-        interactionSource = interactionSource,
         enabled = driver.isUsable,
         onClick = onSelect
     ) {
@@ -757,11 +733,7 @@ private fun RemoteDriverRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

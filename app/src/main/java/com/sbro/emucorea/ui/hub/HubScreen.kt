@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,49 +28,34 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.Checkbox
-import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import com.sbro.emucorea.ui.theme.style.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
@@ -109,14 +95,12 @@ import com.sbro.emucorea.data.hub.HubKind
 import com.sbro.emucorea.ui.common.ProvideGamepadShoulderActions
 import com.sbro.emucorea.ui.common.RequestFocusOnResume
 import com.sbro.emucorea.ui.common.StickyTabHeader
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.rememberStickyTabHeaderPinned
 import com.sbro.emucorea.ui.common.shimmer
 import com.sbro.emucorea.ui.common.stickyTabTopInset
 import com.sbro.emucorea.ui.common.tvFocusGroup
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.store.StoreViewModel
 import com.sbro.emucorea.ui.store.rememberStoreContentModel
@@ -580,11 +564,8 @@ internal fun HubScrollToTopButton(
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
-                .gamepadFocusableCard(
-                    shape = shape,
-                    interactionSource = interactionSource,
-                    addFocusTarget = false
-                )
+                .focusFrame(shape)
+                .border(cardOutline(), shape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), shape)
                 .clickable(
                     interactionSource = interactionSource,
@@ -632,9 +613,9 @@ private fun HubCard(item: HubItem, compact: Boolean, onOpen: () -> Unit, onToggl
             .widthIn(max = 560.dp)
             .fillMaxWidth()
             .focusedOnReturn(item)
-            .pressScale(interactionSource)
-            .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
+            .pressScale(interactionSource),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 1.dp,

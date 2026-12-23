@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.home
 
+import com.sbro.emucorea.ui.common.focusFrame
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -33,7 +34,7 @@ import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.ButtonDefaults
 import com.sbro.emucorea.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucorea.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
@@ -74,7 +75,6 @@ import com.sbro.emucorea.data.GameItem
 import com.sbro.emucorea.ui.common.GameCoverArt
 import com.sbro.emucorea.ui.common.GameCoverAspectRatio
 import com.sbro.emucorea.ui.common.RequestFocusOnResume
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -547,17 +547,12 @@ private fun ShelfCoverCard(
                     else -> false
                 }
             }
+            .focusFrame(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = debouncedClick,
                 onLongClick = { showMenu.value = true }
-            )
-            .gamepadFocusableCard(
-                showIdleBorder = false,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = Color.Transparent,

@@ -38,6 +38,7 @@ import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.QuickDockActionId
 import com.sbro.emucorea.data.QuickDockConfig
 import com.sbro.emucorea.data.QuickDockEntry
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.emulation.quickDockIcon
 import com.sbro.emucorea.ui.emulation.quickDockLabel
 import com.sbro.emucorea.ui.common.FadingLazyRow
@@ -214,6 +215,7 @@ private fun HandleStylePreview(
         Surface(
             modifier = Modifier
                 .size(width = 76.dp, height = 96.dp)
+                .focusFrame(shape, outlined = selected)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
             shape = shape,
             color = Color.Transparent,

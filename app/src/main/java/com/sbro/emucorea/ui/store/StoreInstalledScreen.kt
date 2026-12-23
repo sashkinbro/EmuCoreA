@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -49,7 +48,7 @@ import com.sbro.emucorea.data.store.StoreItem
 import com.sbro.emucorea.data.store.StoreKind
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
+import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.hub.pressScale
@@ -238,9 +237,9 @@ private fun InstalledRow(
     val remove = rememberDebouncedClick(onClick = onRemove)
     Surface(
         modifier = modifier
-            .pressScale(interactionSource)
-            .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
+            .pressScale(interactionSource),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 1.dp,

@@ -1,6 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
+import com.sbro.emucorea.ui.common.focusFrame
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
 import android.content.Context
@@ -191,13 +191,8 @@ internal fun HomeBackgroundCard(label: String, selected: Boolean, onClick: () ->
         modifier = Modifier
             .width(156.dp)
             .aspectRatio(16f / 9f)
-            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-            .gamepadFocusableCard(
-                showIdleBorder = false,
-                shape = neonShape(14.dp),
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .focusFrame(neonShape(14.dp), outlined = selected)
+            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick),
         shape = neonShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(

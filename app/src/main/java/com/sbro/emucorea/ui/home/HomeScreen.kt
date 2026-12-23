@@ -1,6 +1,15 @@
 package com.sbro.emucorea.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import com.sbro.emucorea.core.GamepadManager
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import com.sbro.emucorea.ui.common.FadingLazyRow
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
+import com.sbro.emucorea.ui.common.focusSilhouette
+import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
 import com.sbro.emucorea.ui.theme.LiveThemeBackground
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
@@ -11,7 +20,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseIn
@@ -22,9 +30,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,11 +59,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -89,14 +91,13 @@ import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
@@ -149,7 +150,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sbro.emucorea.R
-import com.sbro.emucorea.core.GamepadManager
 import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.core.TvUiMetrics
 import com.sbro.emucorea.core.availableProSupportOffers
@@ -166,7 +166,6 @@ import com.sbro.emucorea.ui.common.ProPromoVariant
 import com.sbro.emucorea.ui.common.ProSupportOptionsDialog
 import com.sbro.emucorea.ui.common.TvStoragePickerHost
 import com.sbro.emucorea.ui.common.TvStorageRequest
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.skipGamepadTextFieldFocus
@@ -641,7 +640,6 @@ fun HomeScreen(
                                     sectionTopSpacing = sectionTopSpacing,
                                     isRefreshing = uiState.isRefreshing,
                                     refreshEnabled = !uiState.isRefreshing,
-                                    isShelfView = false,
                                     standardViewMode = standardViewMode,
                                     sortOption = uiState.sortOption,
                                     showDlc = uiState.showDlc,
@@ -1017,7 +1015,6 @@ private fun HomeHeader(
     sectionTopSpacing: androidx.compose.ui.unit.Dp,
     isRefreshing: Boolean,
     refreshEnabled: Boolean,
-    isShelfView: Boolean,
     standardViewMode: HomeLibraryViewMode,
     sortOption: HomeSortOption,
     showDlc: Boolean,
@@ -1035,14 +1032,10 @@ private fun HomeHeader(
     }
     val libraryOptionsDescription = stringResource(R.string.home_library_options)
     val standardToggleIcon = when {
-        isShelfView && standardViewMode == HomeLibraryViewMode.LIST -> Icons.Rounded.ViewAgenda
-        isShelfView && standardViewMode == HomeLibraryViewMode.GRID -> Icons.Rounded.ViewModule
         standardViewMode == HomeLibraryViewMode.LIST -> Icons.Rounded.ViewModule
         else -> Icons.Rounded.ViewAgenda
     }
     val standardToggleDescription = when {
-        isShelfView && standardViewMode == HomeLibraryViewMode.LIST -> stringResource(R.string.home_view_list)
-        isShelfView && standardViewMode == HomeLibraryViewMode.GRID -> stringResource(R.string.home_view_grid)
         standardViewMode == HomeLibraryViewMode.LIST -> stringResource(R.string.home_view_grid)
         else -> stringResource(R.string.home_view_list)
     }
@@ -1087,15 +1080,11 @@ private fun HomeHeader(
                     Surface(
                         modifier = Modifier
                             .size(44.dp)
+                            .focusFrame(neonShape(14.dp))
                             .clickable(
                                 interactionSource = drawerInteractionSource,
                                 indication = null,
                                 onClick = rememberDebouncedClick(onClick = onMenuClick)
-                            )
-                            .gamepadFocusableCard(
-                                shape = neonShape(14.dp),
-                                interactionSource = drawerInteractionSource,
-                                addFocusTarget = false
                             ),
                         shape = neonShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.54f),
@@ -1227,12 +1216,8 @@ private fun HomeHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ViewCarousel,
-                            contentDescription = if (isShelfView) {
-                                stringResource(R.string.home_exit_shelf)
-                            } else {
-                                stringResource(R.string.home_view_shelf)
-                            },
-                            tint = if (isShelfView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            contentDescription = stringResource(R.string.home_view_shelf),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     HomeHeaderActionDivider()
@@ -1353,6 +1338,7 @@ private fun ScrollToTopButton(
 
         Box(
             modifier = Modifier
+                .focusFrame(shape)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
                 .clickable(
@@ -1624,19 +1610,15 @@ private fun RecentGameCard(
             modifier = focusModifier
                 .fillMaxWidth()
                 .graphicsLayer(scaleX = scale, scaleY = scale)
+                .then(if (is3dCover) Modifier.focusSilhouette() else Modifier.focusFrame(coverShape))
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = debouncedClick,
                     onLongClick = { showMenu = true }
-                )
-                .gamepadFocusableCard(
-                    showIdleBorder = !is3dCover,
-                    shape = coverShape,
-                    interactionSource = interactionSource,
-                    addFocusTarget = false
                 ),
             shape = coverShape,
+            border = if (is3dCover) null else cardOutline(),
             color = if (is3dCover) Color.Transparent else MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp
@@ -1762,17 +1744,12 @@ private fun GameCard(
             .fillMaxWidth()
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .animateContentSize()
+            .then(if (is3dCover) Modifier.focusSilhouette() else Modifier.focusFrame(coverShape))
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = debouncedClick,
                 onLongClick = { showMenu = true }
-            )
-            .gamepadFocusableCard(
-                    showIdleBorder = !is3dCover,
-                shape = coverShape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = coverShape,
         color = if (is3dCover) Color.Transparent else MaterialTheme.colorScheme.surface,
@@ -1881,18 +1858,15 @@ private fun GameListCard(
             .fillMaxWidth()
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .animateContentSize()
+            .focusFrame(neonShape(16.dp))
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = debouncedClick,
                 onLongClick = { showMenu = true }
-            )
-            .gamepadFocusableCard(
-                shape = neonShape(16.dp),
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = neonShape(16.dp),
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp

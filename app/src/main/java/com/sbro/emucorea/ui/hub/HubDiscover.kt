@@ -42,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -56,14 +55,13 @@ import com.sbro.emucorea.data.hub.HubItem
 import com.sbro.emucorea.data.hub.HubKind
 import com.sbro.emucorea.data.store.StoreItem
 import com.sbro.emucorea.data.store.StoreSnapshot
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.shimmer
 import com.sbro.emucorea.ui.store.StoreShelfCard
-import com.sbro.emucorea.ui.theme.neon.neonChipShape
 import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.style.Surface
-import com.sbro.emucorea.ui.theme.style.TextButton
 
 /** Content of the Discover shelves, derived once from the synced items. */
 internal class DiscoverFeed(
@@ -176,10 +174,10 @@ internal fun LazyGridScope.discoverContent(
             }
         }
     }
-    shelf(HubSection.NEWS, feed.news, compact, horizontalPadding, onOpenItem, onSeeAll)
-    shelf(HubSection.VIDEOS, feed.videos, compact, horizontalPadding, onOpenItem, onSeeAll)
-    shelf(HubSection.HISTORY, feed.history, compact, horizontalPadding, onOpenItem, onSeeAll)
-    shelf(HubSection.MANUALS, feed.manuals, compact, horizontalPadding, onOpenItem, onSeeAll)
+    shelf(HubSection.NEWS, feed.news, horizontalPadding, onOpenItem, onSeeAll)
+    shelf(HubSection.VIDEOS, feed.videos, horizontalPadding, onOpenItem, onSeeAll)
+    shelf(HubSection.HISTORY, feed.history, horizontalPadding, onOpenItem, onSeeAll)
+    shelf(HubSection.MANUALS, feed.manuals, horizontalPadding, onOpenItem, onSeeAll)
     if (storeItems.isNotEmpty()) {
         item(key = "shelf-store-header", span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.animateItem().enterRise("shelf-store-header", 4)) {
@@ -209,7 +207,6 @@ internal fun LazyGridScope.discoverContent(
 private fun LazyGridScope.shelf(
     section: HubSection,
     items: List<HubItem>,
-    compact: Boolean,
     horizontalPadding: Dp,
     onOpenItem: (HubItem) -> Unit,
     onSeeAll: (HubSection) -> Unit
@@ -292,6 +289,7 @@ internal fun ShelfHeader(
         )
         if (onSeeAll != null) Row(
             modifier = Modifier
+                .focusFrame(neonShape(999.dp))
                 .clip(neonShape(999.dp))
                 .background(tint.copy(alpha = 0.14f))
                 .clickable(onClick = onSeeAll)
@@ -325,9 +323,9 @@ private fun DiscoverHeroCard(item: HubItem, compact: Boolean, onOpen: () -> Unit
             .fillMaxWidth()
             .widthIn(max = 720.dp)
             .focusedOnReturn(item)
-            .pressScale(interactionSource)
-            .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
+            .pressScale(interactionSource),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 1.dp,
         shadowElevation = 2.dp,
@@ -405,9 +403,9 @@ private fun ArticleShelfCard(item: HubItem, onOpen: () -> Unit) {
         modifier = Modifier
             .width(200.dp)
             .focusedOnReturn(item)
-            .pressScale(interactionSource)
-            .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
+            .pressScale(interactionSource),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 1.dp,
         interactionSource = interactionSource,
@@ -448,9 +446,9 @@ private fun VideoShelfCard(item: HubItem, onOpen: () -> Unit) {
         modifier = Modifier
             .width(240.dp)
             .focusedOnReturn(item)
-            .pressScale(interactionSource)
-            .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
+            .pressScale(interactionSource),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 1.dp,
         interactionSource = interactionSource,

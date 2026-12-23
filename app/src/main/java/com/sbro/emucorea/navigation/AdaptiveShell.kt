@@ -4,13 +4,10 @@ import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
 import android.annotation.SuppressLint
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -66,9 +61,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
-import com.sbro.emucorea.ui.theme.style.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -1042,22 +1039,16 @@ private fun ShellItem(
         DrawerVisualStyle.CLASSIC -> neonShape(18.dp)
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val border = if (isFocused) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.95f))
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .activateDrawerItemOnGamepad(onClick)
+            .focusFrame(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
-            )
-            .focusable(interactionSource = interactionSource),
+            ),
         shape = shape,
         color = when {
             selected && style == DrawerVisualStyle.CONSOLE -> MaterialTheme.colorScheme.primaryContainer
@@ -1067,7 +1058,7 @@ private fun ShellItem(
             style == DrawerVisualStyle.CONSOLE -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
         },
-        border = border
+        border = cardOutline()
     ) {
         Row(
             modifier = Modifier

@@ -1,5 +1,7 @@
 package com.sbro.emucorea.ui.hub.detail
 
+import com.sbro.emucorea.ui.common.focusText
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
@@ -7,11 +9,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.focusGroup
 import com.sbro.emucorea.core.GamepadManager
 import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
-import com.sbro.emucorea.ui.common.focusableText
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.app.Application
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -37,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bookmark
@@ -45,19 +42,19 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WarningAmber
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.style.Button
 import com.sbro.emucorea.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -269,6 +266,7 @@ private fun HubArticleContent(
                             .widthIn(max = 760.dp)
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
+                            .focusFrame(neonShape(26.dp))
                             .clip(neonShape(26.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable {
@@ -513,17 +511,17 @@ private fun HubArticleBlock(
             text = block.string("text"),
             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().focusableText().padding(vertical = 9.dp)
+            modifier = Modifier.fillMaxWidth().focusText().focusable().padding(vertical = 9.dp)
         )
         "heading" -> Text(
             text = block.string("text"),
             style = if (block.int("level") >= 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().focusableText().padding(top = 22.dp, bottom = 7.dp)
+            modifier = Modifier.fillMaxWidth().focusText().focusable().padding(top = 22.dp, bottom = 7.dp)
         )
         "quote" -> Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).gamepadFocusableCard(showIdleBorder = false, shape = neonShape(18.dp)),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).focusFrame(neonShape(18.dp)).focusable(),
             shape = neonShape(18.dp),
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -538,7 +536,7 @@ private fun HubArticleBlock(
                 }
             }
         }
-        "list" -> Column(modifier = Modifier.fillMaxWidth().focusableText().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        "list" -> Column(modifier = Modifier.fillMaxWidth().focusText().focusable().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             block.array("items").forEach { element ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("\u2022", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
@@ -549,7 +547,7 @@ private fun HubArticleBlock(
         "callout" -> {
             val warning = block.string("style") == "warning"
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).gamepadFocusableCard(showIdleBorder = false, shape = neonShape(18.dp)),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).focusFrame(neonShape(18.dp)).focusable(),
                 shape = neonShape(18.dp),
                 color = if (warning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                 contentColor = if (warning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
@@ -569,6 +567,7 @@ private fun HubArticleBlock(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
+                            .focusFrame(neonShape(20.dp))
                             .clickable { onOpenImage(assetId) },
                         shape = neonShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -598,6 +597,7 @@ private fun HubArticleBlock(
                                 modifier = Modifier
                                     .width(300.dp)
                                     .aspectRatio(16f / 9f)
+                                    .focusFrame(neonShape(20.dp))
                                     .clickable { onOpenImage(assetId) },
                                 shape = neonShape(20.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh

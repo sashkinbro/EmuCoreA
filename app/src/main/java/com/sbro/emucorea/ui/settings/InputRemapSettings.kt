@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.TrackChanges
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import com.sbro.emucorea.ui.common.AppAlertDialog
 import com.sbro.emucorea.ui.common.SettingsStyledDialog
 import com.sbro.emucorea.ui.common.TitleWithHelp
 import com.sbro.emucorea.ui.theme.neon.neonShape
+import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.theme.neon.neonChipShape

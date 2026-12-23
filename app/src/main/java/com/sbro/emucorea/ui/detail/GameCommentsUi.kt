@@ -76,6 +76,7 @@ import com.sbro.emucorea.data.GameComment
 import com.sbro.emucorea.ui.common.BitmapPathImage
 import com.sbro.emucorea.ui.common.SettingsStyledDialog
 import com.sbro.emucorea.ui.common.SyncedOutlinedSecureTextField
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
 import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.style.Button
@@ -385,6 +386,7 @@ private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .focusFrame(CircleShape)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

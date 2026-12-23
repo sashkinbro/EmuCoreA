@@ -91,11 +91,7 @@ fun LibraryGamePicker(
                     modifier = Modifier
                         .width(236.dp)
                         .height(106.dp)
-                        .tvGamepadFocusableCard(
-                            shape = shape,
-                            interactionSource = interactionSource,
-                            addFocusTarget = false
-                        )
+                        .focusFrame(shape, outlined = selected)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Icon
@@ -47,7 +46,6 @@ import androidx.core.net.toUri
 import com.sbro.emucorea.R
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
-import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
 
 enum class TvStorageRequest {
@@ -90,7 +88,6 @@ fun TvStoragePickerHost(
     fun launch(source: TvStorageSource) {
         val intent = TvStorageAccess.createCompatiblePickerIntent(
             context = context,
-            request = request,
             volume = source.volume
         )
         val launchResult = intent?.let { pickerIntent ->
@@ -162,12 +159,6 @@ fun TvStoragePickerHost(
                                 } else {
                                     Modifier
                                 }
-                            )
-                            .gamepadFocusableCard(
-                                shape = neonShape(18.dp),
-                                interactionSource = interactionSource,
-                                addFocusTarget = false,
-                                focusHighlightMode = GamepadFocusHighlightMode.Always
                             ),
                         interactionSource = interactionSource
                     ) {
@@ -247,7 +238,6 @@ private object TvStorageAccess {
 
     fun createCompatiblePickerIntent(
         context: Context,
-        request: TvStorageRequest,
         volume: StorageVolume?
     ): Intent? {
         val candidates = pickerCandidates(context, volume)

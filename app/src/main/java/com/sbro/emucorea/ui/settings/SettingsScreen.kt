@@ -1,5 +1,7 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.layout.ContentScale
@@ -136,12 +138,12 @@ import com.sbro.emucorea.ui.store.StoreEntryButton
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucorea.ui.theme.style.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucorea.ui.theme.style.OutlinedButton
@@ -267,13 +269,11 @@ import com.sbro.emucorea.ui.common.VectorOverlayButton
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.common.calculateSideArtworkPreviewLayout
 import com.sbro.emucorea.ui.common.gamepadActionLabel
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucorea.ui.common.tvFocusGroup
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.customization.HomeBackgroundMedia
 import com.sbro.emucorea.ui.home.calculateHomeGridColumnCount
 import com.sbro.emucorea.ui.profile.CloudProfilesDialog
@@ -1919,11 +1919,6 @@ private fun SettingsContent(
                             items(listOf(0)) { padIndex ->
                                 val interactionSource = remember { MutableInteractionSource() }
                                 FilterChip(
-                                    modifier = Modifier.tvGamepadFocusableCard(
-                                        shape = neonShape(16.dp),
-                                        interactionSource = interactionSource,
-                                        addFocusTarget = false
-                                    ),
                                     shape = neonChipShape(),
                                     selected = selectedGamepadPadIndex == padIndex,
                                     onClick = { selectedGamepadPadIndex = padIndex },
@@ -3325,11 +3320,7 @@ private fun VisualStylePreviewCard(
         modifier = Modifier
             .width(176.dp)
             .height(132.dp)
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape, outlined = selected)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -3950,11 +3941,6 @@ private fun CustomControlsQuickSelector(
             ) { control ->
                 val interactionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = interactionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = control.enabled,
                     onClick = { onEnabledChange(control.id, !control.enabled) },
@@ -4062,12 +4048,6 @@ internal fun SettingsItem(
                 } else {
                     Modifier
                 }
-            )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -4340,13 +4320,9 @@ private fun GamepadBindingRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current)
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
         interactionSource = interactionSource,
         onClick = onBindClick
@@ -4436,12 +4412,7 @@ internal fun ToggleItem(
                     Modifier
                 }
             )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -4548,12 +4519,7 @@ private fun ActionItem(
                     Modifier
                 }
             )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -4561,6 +4527,7 @@ private fun ActionItem(
                 onClick = onClick
             ),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
     ) {
         Row(
@@ -5243,12 +5210,7 @@ private fun ShaderPresetCategoryCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .fillMaxWidth()
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .fillMaxWidth(),
         shape = shape,
         interactionSource = interactionSource,
         color = if (selected) {
@@ -5317,12 +5279,7 @@ private fun ShaderPresetDialogOption(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
-            .fillMaxWidth()
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .fillMaxWidth(),
         shape = shape,
         interactionSource = interactionSource,
         color = if (selected) {
@@ -5404,12 +5361,7 @@ private fun SideArtworkPicker(
                     onClick = { onSelect(value) },
                     modifier = Modifier
                         .width(156.dp)
-                        .aspectRatio(16f / 9f)
-                        .tvGamepadFocusableCard(
-                            shape = neonShape(14.dp),
-                            interactionSource = interactionSource,
-                            addFocusTarget = false
-                        ),
+                        .aspectRatio(16f / 9f),
                     shape = neonShape(14.dp),
                     color = Color.Black,
                     interactionSource = interactionSource,
@@ -5514,11 +5466,6 @@ internal fun ChoiceSection(
             items(options) { (value, label) ->
                 val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelect(value) },
@@ -5638,11 +5585,6 @@ private fun CoreStringChoiceSection(
             items(options) { (value, label) ->
                 val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelect(value) },
@@ -5717,11 +5659,6 @@ private fun BitmaskChoiceSection(
             items(options) { (metric, label) ->
                 val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = PerformanceOverlayMetrics.isEnabled(selectedMask, metric),
                     onClick = { onToggle(metric) },
@@ -5946,11 +5883,6 @@ private fun GamepadAssignmentChip(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     FilterChip(
-        modifier = Modifier.tvGamepadFocusableCard(
-            shape = neonShape(16.dp),
-            interactionSource = interactionSource,
-            addFocusTarget = false
-        ),
         shape = neonChipShape(),
         selected = selected,
         onClick = onClick,
@@ -6023,13 +5955,9 @@ private fun LanguageOptionCard(
     val shape = neonShape(20.dp)
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .fillMaxWidth(),
         shape = shape,
+        border = cardOutline(),
         color = if (selected) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         } else {

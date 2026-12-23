@@ -46,10 +46,8 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,6 +89,8 @@ import com.sbro.emucorea.R
 import com.sbro.emucorea.data.CompanionDisplayMode
 import com.sbro.emucorea.ui.common.fadingHorizontalScroll
 import com.sbro.emucorea.ui.theme.neon.neonShape
+import com.sbro.emucorea.ui.theme.style.Button
+import com.sbro.emucorea.ui.theme.style.OutlinedButton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

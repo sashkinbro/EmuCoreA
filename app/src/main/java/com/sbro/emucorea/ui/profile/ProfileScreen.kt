@@ -49,15 +49,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -86,14 +82,14 @@ import androidx.compose.material.icons.rounded.WorkspacePremium
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.OutlinedButton
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -155,7 +151,6 @@ import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.common.shimmer
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.common.ProPromoCard
 import com.sbro.emucorea.ui.common.ProPromoVariant
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
@@ -648,12 +643,7 @@ private fun ProfileBottomNav(
                     onClick = { onSelect(index) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
-                        .tvGamepadFocusableCard(
-                            shape = neonShape(22.dp),
-                            interactionSource = interactionSource,
-                            addFocusTarget = false
-                        ),
+                        .height(56.dp),
                     shape = neonShape(22.dp),
                     interactionSource = interactionSource,
                     color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent

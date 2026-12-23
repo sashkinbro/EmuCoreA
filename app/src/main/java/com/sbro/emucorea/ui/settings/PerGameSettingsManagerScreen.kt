@@ -1,5 +1,8 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.cardOutline
+import androidx.compose.foundation.border
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
 import android.os.Build
@@ -65,11 +68,11 @@ import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucorea.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucorea.ui.common.SyncedSlider
 import com.sbro.emucorea.ui.theme.style.Surface
@@ -140,11 +143,9 @@ import com.sbro.emucorea.ui.common.TitleWithHelp
 import com.sbro.emucorea.ui.common.SettingsStyledDialog
 import com.sbro.emucorea.ui.common.StickyTabHeader
 import com.sbro.emucorea.ui.common.gamepadActionLabel
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.common.rememberStickyTabHeaderPinned
 import com.sbro.emucorea.ui.common.stickyTabTopInset
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
@@ -823,11 +824,6 @@ private fun GameSettingsManagerTabRow(
         items(SupportedGameSettingsManagerTabs, key = { it.name }) { tab ->
             val interactionSource = remember { MutableInteractionSource() }
             FilterChip(
-                modifier = Modifier.tvGamepadFocusableCard(
-                    shape = neonShape(16.dp),
-                    interactionSource = interactionSource,
-                    addFocusTarget = false
-                ),
                 shape = neonChipShape(),
                 selected = selectedTab == tab,
                 onClick = { onSelected(tab) },
@@ -1793,11 +1789,6 @@ private fun SelectionRow(
             items(options, key = { it.first }) { (value, label) ->
                 val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelected(value) },
@@ -1858,11 +1849,6 @@ private fun BitmaskSelectionRow(
             items(options, key = { it.first }) { (value, label) ->
                 val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedMask and value != 0,
                     onClick = { onToggle(value) },
@@ -1890,6 +1876,8 @@ private fun ToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusFrame(shape)
+            .border(cardOutline(), shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1900,11 +1888,6 @@ private fun ToggleRow(
                         Toast.makeText(context, resetToast, Toast.LENGTH_SHORT).show()
                     }
                 }
-            )
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

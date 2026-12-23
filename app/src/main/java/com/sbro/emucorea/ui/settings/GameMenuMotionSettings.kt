@@ -44,6 +44,7 @@ import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.GameMenuMotionSpec
 import com.sbro.emucorea.data.GameMenuMotions
 import com.sbro.emucorea.ui.common.FadingLazyRow
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.emulation.enterTransition
 import com.sbro.emucorea.ui.emulation.exitTransition
 import com.sbro.emucorea.ui.theme.neon.neonShape
@@ -159,6 +160,7 @@ private fun MotionMiniature(spec: GameMenuMotionSpec, open: Boolean, selected: B
         Surface(
             modifier = Modifier
                 .size(width = 112.dp, height = 72.dp)
+                .focusFrame(shape, outlined = selected)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
             shape = shape,
             color = Color.Transparent,

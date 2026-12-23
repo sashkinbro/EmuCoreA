@@ -45,8 +45,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
@@ -55,14 +53,13 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VideoLibrary
-import com.sbro.emucorea.ui.theme.style.Button
+import com.sbro.emucorea.ui.common.cardOutline
+import com.sbro.emucorea.ui.common.focusFrame
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
-import com.sbro.emucorea.ui.theme.style.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -88,7 +85,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -112,7 +108,6 @@ import com.sbro.emucorea.ui.common.BitmapPathImage
 import com.sbro.emucorea.ui.common.GameCoverArt
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.RequestFocusOnResume
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.shimmer
@@ -680,11 +675,7 @@ private fun ExpandableInfoSection(
             .then(
                 if (canExpand) {
                     Modifier
-                        .gamepadFocusableCard(
-                            shape = shape,
-                            interactionSource = interactionSource,
-                            addFocusTarget = false
-                        )
+                        .focusFrame(shape)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -782,19 +773,13 @@ private fun ScreenshotCard(
     title: String,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
-            .width(220.dp)
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .width(220.dp),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-        interactionSource = interactionSource,
         onClick = onClick
     ) {
         Box(
@@ -819,19 +804,13 @@ private fun VideoCard(
     title: String,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
-            .width(232.dp)
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .width(232.dp),
         shape = shape,
+        border = cardOutline(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-        interactionSource = interactionSource,
         onClick = onClick
     ) {
         Box(

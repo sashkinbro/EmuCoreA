@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,10 +31,10 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,8 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -95,7 +92,6 @@ fun GamePickerSheet(
                 onSelected(game)
                 onDismiss()
             },
-            onDismiss = onDismiss,
             extraBadge = extraBadge
         )
     }
@@ -106,14 +102,12 @@ private fun GamePickerSheetContent(
     games: List<GameItem>,
     selectedPath: String?,
     onSelected: (GameItem) -> Unit,
-    onDismiss: () -> Unit,
     extraBadge: ((GameItem) -> String?)?
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedLetter by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     // Extract all unique first letters available across games for fast navigation
@@ -183,7 +177,7 @@ private fun GamePickerSheetContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = ScreenHorizontalPadding)
-                        .focusRequester(focusRequester),
+                        .skipGamepadTextFieldFocus(),
                     textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = {
                         Text(
@@ -326,11 +320,7 @@ private fun LetterFilterChip(
             }
         ),
         modifier = Modifier
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape, outlined = isSelected)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -367,11 +357,7 @@ private fun GamePickerItem(
             .fillMaxWidth()
             .padding(horizontal = ScreenHorizontalPadding)
             .padding(vertical = 2.dp)
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            )
+            .focusFrame(shape, outlined = isSelected)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

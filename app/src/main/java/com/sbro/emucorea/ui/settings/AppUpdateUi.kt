@@ -55,7 +55,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sbro.emucorea.R
 import com.sbro.emucorea.core.AppUpdateRelease
-import com.sbro.emucorea.ui.common.tvGamepadFocusableCard
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
 import java.time.Instant
 import java.time.ZoneId
@@ -126,12 +125,7 @@ private fun ReleaseHistoryCard(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .tvGamepadFocusableCard(
-                        shape = expandShape,
-                        interactionSource = expandInteractionSource,
-                        addFocusTarget = false
-                    ),
+                    .fillMaxWidth(),
                 shape = expandShape,
                 color = cardColor,
                 border = cardBorder,
@@ -249,12 +243,7 @@ private fun ReleaseHistoryRow(
     val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .tvGamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
-            ),
+            .fillMaxWidth(),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)),

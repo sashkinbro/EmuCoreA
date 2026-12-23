@@ -7,6 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -53,14 +53,13 @@ import com.sbro.emucorea.BuildConfig
 import com.sbro.emucorea.R
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
-import com.sbro.emucorea.ui.common.gamepadFocusableCard
+import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.ui.theme.neon.neonShape
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
 import com.sbro.emucorea.ui.theme.style.Button
 import com.sbro.emucorea.ui.theme.style.OutlinedButton
 import com.sbro.emucorea.ui.theme.style.Surface
-import com.sbro.emucorea.ui.theme.style.TextButton
 import com.sbro.emucorea.ui.common.FadingLazyColumn
 
 /** Patreon's brand coral: the support button stays recognisable and clearly active in every theme. */
@@ -213,7 +212,7 @@ private fun ProjectCard(
 ) {
     val shape = neonShape(18.dp)
     Surface(
-        modifier = modifier.gamepadFocusableCard(shape = shape),
+        modifier = modifier.focusFrame(shape).focusable(),
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
