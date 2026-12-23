@@ -1,6 +1,5 @@
 package com.sbro.emucorea.ui.common.helppreview
 
-import android.graphics.Canvas
 import android.graphics.Paint
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.BLUE
@@ -8,116 +7,21 @@ import com.sbro.emucorea.ui.common.helppreview.EmuKit.CORAL
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.GOLD
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.GREEN
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.INK
-import com.sbro.emucorea.ui.common.helppreview.EmuKit.MUTED
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.SURFACE_HI
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.TEAL
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.alpha
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.ease
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.fill
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.frac
-import com.sbro.emucorea.ui.common.helppreview.EmuKit.hash
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.path
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.rect
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.stroke
 import kotlin.math.PI
 import kotlin.math.floor
-import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 // Side-by-side diagrams: each picture is a whole little machine, so before and after are drawn in full.
-
-private val PIN_SEQ = intArrayOf(0, 5, 2, 7, 4, 1, 6, 3)
-private val THREAD_COLORS = intArrayOf(TEAL, AMBER, BLUE)
-private val coreX = FloatArray(8)
-private val coreY = FloatArray(8)
-private val coreS = FloatArray(8)
-private val coreLit = IntArray(8)
-private val tokX = FloatArray(3)
-private val tokY = FloatArray(3)
-private val tokSmall = BooleanArray(3)
-
-/**
- * Thread pinning: a phone CPU with four big cores (gold) and four little ones. Unpinned, the three emulator
- * threads get moved around by the system, sometimes onto little cores, and the frame rate wobbles; pinned,
- * each sits on a big core and the rate holds steady.
- */
-internal val threadPinningPreview = CustomPreview(layout = PreviewLayout.SideBySide, drawer = { c, w, h, t, after, _, _ ->
-    val u = h / 100f
-    EmuKit.backdrop(c, w, h)
-    val cx = w * 0.5f
-    val cy = h * 0.42f
-    val dw = min(w * 0.78f, h * 1.35f)
-    val dh = h * 0.62f
-    // The die.
-    rect.set(cx - dw / 2f, cy - dh / 2f, cx + dw / 2f, cy + dh / 2f)
-    fill.style = Paint.Style.FILL
-    fill.color = 0xFF101925.toInt()
-    c.drawRoundRect(rect, u * 4f, u * 4f, fill)
-    stroke.strokeWidth = u * 0.7f
-    stroke.color = if (after) alpha(AMBER, 0.35f + 0.15f * sin(t * 2f)) else 0x40FFFFFF
-    c.drawRoundRect(rect, u * 4f, u * 4f, stroke)
-    val big = min(dw / 4f * 0.74f, dh * 0.4f)
-    for (j in 0 until 8) {
-        val col = j % 4
-        coreX[j] = cx - dw / 2f + dw * (0.125f + 0.25f * col)
-        coreY[j] = if (j < 4) cy - dh * 0.2f else cy + dh * 0.25f
-        coreS[j] = if (j < 4) big else big * 0.6f
-        coreLit[j] = -1
-    }
-    // Where each thread is now, or where it is sliding to while the system moves it.
-    var onBig = 0f
-    for (k in 0 until 3) {
-        if (after) {
-            tokX[k] = coreX[k]; tokY[k] = coreY[k]; tokSmall[k] = false
-            coreLit[k] = k
-            onBig += 1f
-            continue
-        }
-        val hop = t / 1.15f + k * 0.37f
-        val n = floor(hop).toInt()
-        val e = ease((frac(hop) - 0.65f) / 0.35f)
-        val from = PIN_SEQ[(n + k * 3).mod(8)]
-        val to = PIN_SEQ[(n + 1 + k * 3).mod(8)]
-        tokX[k] = coreX[from] + (coreX[to] - coreX[from]) * e
-        tokY[k] = coreY[from] + (coreY[to] - coreY[from]) * e
-        val at = if (e > 0.5f) to else from
-        tokSmall[k] = at >= 4
-        coreLit[at] = k
-        if (at < 4) onBig += 1f
-    }
-    for (j in 0 until 8) {
-        val s = coreS[j]
-        rect.set(coreX[j] - s / 2f, coreY[j] - s / 2f, coreX[j] + s / 2f, coreY[j] + s / 2f)
-        fill.color = SURFACE_HI
-        c.drawRoundRect(rect, s * 0.18f, s * 0.18f, fill)
-        val lit = coreLit[j]
-        stroke.color = when {
-            lit >= 0 -> THREAD_COLORS[lit]
-            j < 4 -> alpha(GOLD, 0.55f)
-            else -> 0x40FFFFFF
-        }
-        stroke.strokeWidth = u * 0.6f
-        c.drawRoundRect(rect, s * 0.18f, s * 0.18f, stroke)
-    }
-    for (k in 0 until 3) {
-        val px = tokX[k]
-        val py = tokY[k]
-        val small = tokSmall[k]
-        val r = if (small) big * 0.14f else big * 0.2f
-        EmuKit.glow(c, px, py, r, if (small) alpha(THREAD_COLORS[k], 0.6f) else THREAD_COLORS[k])
-        if (after) {
-            // A pin holds the thread on its core.
-            stroke.color = INK
-            stroke.strokeWidth = u * 0.7f
-            c.drawLine(px + r * 1.3f, py - r * 1.3f, px + r * 2.6f, py - r * 2.6f, stroke)
-            fill.color = CORAL
-            c.drawCircle(px + r * 2.8f, py - r * 2.8f, r * 0.75f, fill)
-        }
-    }
-    val value = if (after) 60 else (46f + 14f * (onBig / 3f) + sin(t * 3f)).toInt().coerceAtMost(59)
-    EmuKit.readout(c, cx, h * 0.87f, EmuKit.num(value), "FPS", if (after) GREEN else AMBER, u, 10f)
-})
 
 private val route = FloatArray(12)
 private val segLen = FloatArray(5)
@@ -233,147 +137,6 @@ internal val fastmemPreview = CustomPreview(layout = PreviewLayout.SideBySide, d
     EmuKit.readout(c, w * 0.5f, h * 0.89f, if (after) "60" else "21", "FPS", if (after) GREEN else CORAL, u, 10f)
 })
 
-private val READS = Array(13) { "×$it" }
-
-/**
- * INTC status speedhack: the EE waits for an interrupt by reading the interrupt status register. Off, it
- * reads it again and again (pulses back and forth) until the bit flips; on, the read is short-cut and the
- * EE moves on the moment the bit is set.
- */
-internal val intcPreview = CustomPreview(layout = PreviewLayout.SideBySide, drawer = { c, w, h, t, after, _, _ ->
-    val u = h / 100f
-    EmuKit.backdrop(c, w, h)
-    val loop = 3.2f
-    val lt = t % loop
-    val fire = 1.5f
-    val set = lt >= fire && lt < loop - 0.3f
-    val cpuX = w * 0.2f
-    val regX = w * 0.8f
-    val y = h * 0.4f
-    val chipS = h * 0.26f
-    val cellS = h * 0.11f
-    val l = cpuX + chipS * 0.7f
-    val r = regX - cellS * 0.8f
-    stroke.color = 0x30FFFFFF
-    stroke.strokeWidth = u * 0.6f
-    c.drawLine(l, y, r, y, stroke)
-    var reads: Int
-    if (after) {
-        // One read, then the EE simply waits for the bit and goes on at once.
-        reads = 1
-        val p = (lt / 0.5f).coerceIn(0f, 1f)
-        if (p < 1f) {
-            val x = if (p < 0.5f) l + (r - l) * p * 2f else r - (r - l) * (p - 0.5f) * 2f
-            EmuKit.glow(c, x, y, u * 1.8f, TEAL)
-        } else if (!set) {
-            EmuKit.fastForward(c, (l + r) / 2f + u * 2f, y - u * 6f, u * 3f, alpha(TEAL, 0.8f))
-        }
-    } else {
-        // Read after read after read, each one a round trip.
-        val trip = 0.32f
-        reads = (min(lt, fire + trip) / trip).toInt() + 1
-        if (lt < fire + trip) {
-            val p = frac(lt / trip)
-            val x = if (p < 0.5f) l + (r - l) * p * 2f else r - (r - l) * (p - 0.5f) * 2f
-            EmuKit.glow(c, x, y, u * 1.8f, AMBER)
-            EmuKit.loopArrow(c, cpuX, y - chipS * 0.95f, u * 3.2f, AMBER, t * 1.6f, u)
-        }
-    }
-    // The register: four status bits, one of which is the interrupt.
-    for (k in 0 until 4) {
-        val cy = y + (k - 1.5f) * cellS * 1.2f
-        rect.set(regX - cellS / 2f, cy - cellS / 2f, regX + cellS / 2f, cy + cellS / 2f)
-        val isIrq = k == 1
-        val on = isIrq && set
-        fill.style = Paint.Style.FILL
-        fill.color = if (on) alpha(GREEN, 0.3f) else SURFACE_HI
-        c.drawRoundRect(rect, u, u, fill)
-        stroke.color = if (on) GREEN else 0x40FFFFFF
-        stroke.strokeWidth = u * 0.5f
-        c.drawRoundRect(rect, u, u, stroke)
-        EmuKit.label(c, if (on) "1" else "0", regX, cy, cellS * 0.6f, if (on) GREEN else MUTED)
-        if (on && lt < fire + 0.4f) EmuKit.glow(c, regX, cy, cellS * 0.3f, alpha(GREEN, 1f - (lt - fire) / 0.4f))
-    }
-    val done = set && (after || lt > fire + 0.32f)
-    EmuKit.chip(c, cpuX, y, chipS, if (done) GREEN else TEAL, "EE", u)
-    reads = reads.coerceIn(0, READS.size - 1)
-    EmuKit.readout(c, w * 0.5f, h * 0.86f, READS[reads], null, if (after) GREEN else AMBER, u, 10f)
-})
-
-/**
- * VU flag hack: VU instructions ride a conveyor past the flag unit (four lamps). Accurate flags stop every
- * instruction while each flag is worked out; the faster approximation lets them flow straight through.
- */
-internal val vuFlagPreview = CustomPreview(layout = PreviewLayout.SideBySide, drawer = { c, w, h, t, after, _, _ ->
-    val u = h / 100f
-    EmuKit.backdrop(c, w, h)
-    val beltY = h * 0.56f
-    val l = w * 0.04f
-    val r = w * 0.96f
-    val slot = w * 0.2f
-    val gx = w * 0.5f
-    // Belt with rollers.
-    rect.set(l, beltY, r, beltY + h * 0.07f)
-    fill.style = Paint.Style.FILL
-    fill.color = 0xFF1A2534.toInt()
-    c.drawRoundRect(rect, h * 0.035f, h * 0.035f, fill)
-    val travel: Float
-    val stopped: Float
-    if (after) {
-        travel = t / 0.42f
-        stopped = 0f
-    } else {
-        val period = 0.75f
-        val n = floor(t / period)
-        val p = frac(t / period)
-        travel = n + ease(p / 0.45f)
-        stopped = if (p > 0.45f) (p - 0.45f) / 0.55f else 0f
-    }
-    var rx = l + h * 0.035f - frac(travel) * slot / 3f
-    stroke.color = 0x40FFFFFF
-    stroke.strokeWidth = u * 0.5f
-    while (rx < r) {
-        if (rx > l + u) c.drawCircle(rx, beltY + h * 0.035f, h * 0.02f, stroke)
-        rx += slot / 3f
-    }
-    // Instructions.
-    val bs = h * 0.16f
-    val offset = frac(travel) * slot
-    val first = floor(travel).toInt()
-    for (k in -1..5) {
-        val x = gx - (k * slot) + offset
-        if (x < l || x > r) continue
-        val id = first - k
-        val color = if (id % 2 == 0) TEAL else BLUE
-        EmuKit.block(c, x - bs / 2f, beltY - bs - u, x + bs / 2f, beltY - u, color, u)
-        stroke.color = 0x660B121B
-        stroke.strokeWidth = u * 0.6f
-        for (j in 0 until 3) {
-            val ly = beltY - bs - u + bs * (0.38f + 0.2f * j)
-            c.drawLine(x - bs * 0.28f, ly, x + bs * (0.1f + 0.1f * ((id + j) % 3)), ly, stroke)
-        }
-    }
-    // The flag unit: an arch over the belt with four lamps.
-    val archTop = h * 0.16f
-    stroke.color = 0x66FFFFFF
-    stroke.strokeWidth = u * 0.8f
-    c.drawLine(gx - bs * 0.8f, beltY, gx - bs * 0.8f, archTop + u * 6f, stroke)
-    c.drawLine(gx + bs * 0.8f, beltY, gx + bs * 0.8f, archTop + u * 6f, stroke)
-    EmuKit.card(c, gx - bs * 1.4f, archTop, gx + bs * 1.4f, archTop + u * 11f, u)
-    for (j in 0 until 4) {
-        val lx = gx - bs * 1.05f + j * bs * 0.7f
-        val on = if (after) frac(t * 2.4f + j * 0.37f) < 0.5f else stopped > 0f && stopped * 4f > j
-        EmuKit.glow(c, lx, archTop + u * 5.5f, u * 1.8f, if (on) (if (after) TEAL else AMBER) else 0xFF2C3A4E.toInt(), if (on) 1f else 0.3f)
-    }
-    EmuKit.readout(c, w * 0.5f, h * 0.86f, if (after) "60" else "54", "FPS", if (after) GREEN else AMBER, u, 10f)
-})
-
-/**
- * Low latency mode: a press of the Cross button rides inside a frame through the GS queue to the screen,
- * where the character jumps. Without the mode three frames wait in the queue; with it only one.
- */
-internal val lowLatencyPreview = frameQueuePreview(3, 1, "67", "25")
-
 /**
  * The frame queue between the emulator and the screen: a press rides inside a frame through [slotsBefore] or
  * [slotsAfter] queued frames before the character on screen reacts; the readouts give the delay in ms.
@@ -463,123 +226,4 @@ internal fun frameQueuePreview(slotsBefore: Int, slotsAfter: Int, msBefore: Stri
     }
     val lessLag = (if (after) slotsAfter else slotsBefore) <= minOf(slotsBefore, slotsAfter)
     EmuKit.readout(c, w * 0.5f, h * 0.84f, if (after) msAfter else msBefore, "ms", if (lessLag) GREEN else AMBER, u, 10f)
-})
-
-private val PRESETS = arrayOf(
-    floatArrayOf(0.3f, 0.78f, 0.9f, 0.3f),
-    floatArrayOf(0.6f, 0.6f, 0.6f, 0.55f),
-    floatArrayOf(0.95f, 0.38f, 0.3f, 0.85f)
-)
-private val SLIDER_COLORS = intArrayOf(AMBER, TEAL, GREEN, CORAL)
-
-/** Slider glyphs: bolt (speed), diamond (image quality), battery, thermometer (heat). */
-private fun sliderIcon(c: Canvas, i: Int, x: Float, y: Float, s: Float, color: Int, u: Float) {
-    fill.style = Paint.Style.FILL
-    fill.color = color
-    stroke.color = color
-    stroke.strokeWidth = u * 0.6f
-    path.reset()
-    when (i) {
-        0 -> {
-            path.moveTo(x + s * 0.15f, y - s)
-            path.lineTo(x - s * 0.5f, y + s * 0.15f)
-            path.lineTo(x - s * 0.02f, y + s * 0.15f)
-            path.lineTo(x - s * 0.15f, y + s)
-            path.lineTo(x + s * 0.5f, y - s * 0.15f)
-            path.lineTo(x + s * 0.02f, y - s * 0.15f)
-            path.close()
-            c.drawPath(path, fill)
-        }
-        1 -> {
-            path.moveTo(x, y - s * 0.85f)
-            path.lineTo(x + s * 0.8f, y)
-            path.lineTo(x, y + s * 0.85f)
-            path.lineTo(x - s * 0.8f, y)
-            path.close()
-            c.drawPath(path, fill)
-        }
-        2 -> {
-            rect.set(x - s * 0.85f, y - s * 0.45f, x + s * 0.7f, y + s * 0.45f)
-            c.drawRoundRect(rect, s * 0.15f, s * 0.15f, stroke)
-            c.drawRect(x + s * 0.7f, y - s * 0.2f, x + s * 0.9f, y + s * 0.2f, fill)
-            c.drawRect(x - s * 0.7f, y - s * 0.3f, x + s * 0.2f, y + s * 0.3f, fill)
-        }
-        else -> {
-            c.drawCircle(x, y + s * 0.55f, s * 0.38f, fill)
-            rect.set(x - s * 0.18f, y - s * 0.9f, x + s * 0.18f, y + s * 0.5f)
-            c.drawRoundRect(rect, s * 0.18f, s * 0.18f, fill)
-        }
-    }
-}
-
-/**
- * Performance preset: by hand, settings are tuned one slider at a time; a preset sets them all in one step.
- * Each preset tap glides speed, image quality, battery and heat together to a tested combination.
- */
-internal val performancePresetPreview = CustomPreview(layout = PreviewLayout.SideBySide, drawer = { c, w, h, t, after, _, _ ->
-    val u = h / 100f
-    EmuKit.backdrop(c, w, h)
-    val l = w * 0.2f
-    val r = w * 0.9f
-    val rowTop = h * 0.33f
-    val rowStep = h * 0.17f
-    val period = 2.2f
-    val pi = floor(t / period).toInt()
-    val pp = frac(t / period)
-    val cur = PRESETS[pi.mod(3)]
-    val prev = PRESETS[(pi - 1).mod(3)]
-    val move = ease(pp / 0.4f)
-    // Preset buttons along the top (after) or a dim, unused row (before).
-    for (k in 0 until 3) {
-        val bx = w * (0.32f + 0.18f * k)
-        val by = h * 0.13f
-        val sel = after && pi.mod(3) == k
-        rect.set(bx - w * 0.075f, by - h * 0.065f, bx + w * 0.075f, by + h * 0.065f)
-        fill.style = Paint.Style.FILL
-        fill.color = if (sel) alpha(TEAL, 0.28f) else 0x14FFFFFF
-        c.drawRoundRect(rect, h * 0.065f, h * 0.065f, fill)
-        stroke.color = if (sel) TEAL else 0x30FFFFFF
-        stroke.strokeWidth = u * 0.6f
-        c.drawRoundRect(rect, h * 0.065f, h * 0.065f, stroke)
-        // One to three bars: gentle to fast.
-        for (b in 0..k) {
-            val x0 = bx - u * 3.6f + b * u * 2.8f
-            fill.color = if (sel) TEAL else MUTED
-            c.drawRect(x0, by + u * 2.8f - (b + 1) * u * 1.8f, x0 + u * 1.8f, by + u * 2.8f, fill)
-        }
-    }
-    // By hand: one slider at a time.
-    val focusStep = floor(t / 1.1f).toInt()
-    val focus = focusStep.mod(4)
-    val fp = ease(frac(t / 1.1f) / 0.55f)
-    var cursorX = 0f
-    var cursorY = 0f
-    for (i in 0 until 4) {
-        val y = rowTop + i * rowStep
-        val v = if (after) prev[i] + (cur[i] - prev[i]) * move else {
-            fun target(count: Int) = 0.2f + 0.7f * hash(i * 31 + count)
-            val visits = if (focusStep >= i) (focusStep - i) / 4 else -1
-            if (i == focus) target(visits - 1) + (target(visits) - target(visits - 1)) * fp else target(visits)
-        }
-        sliderIcon(c, i, w * 0.1f, y, h * 0.05f, SLIDER_COLORS[i], u)
-        stroke.color = 0x30FFFFFF
-        stroke.strokeWidth = u * 1.2f
-        c.drawLine(l, y, r, y, stroke)
-        val kx = l + (r - l) * v
-        stroke.color = SLIDER_COLORS[i]
-        c.drawLine(l, y, kx, y, stroke)
-        EmuKit.glow(c, kx, y, u * 2.2f, INK, if (after && move < 1f) 1.4f else 0.8f)
-        if (!after && i == focus) {
-            cursorX = kx
-            cursorY = y
-        }
-    }
-    if (!after) {
-        // A fingertip doing the work.
-        fill.color = 0x55FFFFFF
-        c.drawCircle(cursorX + u * 2f, cursorY + u * 4f, u * 3.6f, fill)
-        stroke.color = 0xAAFFFFFF.toInt()
-        stroke.strokeWidth = u * 0.5f
-        c.drawCircle(cursorX + u * 2f, cursorY + u * 4f, u * 3.6f, stroke)
-    }
 })

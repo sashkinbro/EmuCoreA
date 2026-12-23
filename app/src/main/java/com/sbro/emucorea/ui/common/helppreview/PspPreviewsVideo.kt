@@ -1,7 +1,6 @@
 package com.sbro.emucorea.ui.common.helppreview
 
 import android.graphics.Canvas
-import android.graphics.Paint
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.CORAL
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.GREEN
@@ -324,7 +323,7 @@ internal val pspTextureReplacementDrawer = PreviewDrawer { c, w, h, t, after, _,
     val cx = w * 0.5f + sin(t * 0.6f) * u * 2f
     val cy = h * 0.52f
     rect.set(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f)
-    if (after) PspKit.crateHd(c, rect, u) else PspKit.blit(c, PspKit.crateLow(), rect, filtered = false)
+    if (after) PspKit.crateHd(c, rect) else PspKit.blit(c, PspKit.crateLow(), rect, filtered = false)
     PspKit.frame(c, rect, u)
     if (after) {
         val tx = rect.right + u * 9f

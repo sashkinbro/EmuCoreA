@@ -104,7 +104,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTube
 import com.sbro.emucorea.R
 import com.sbro.emucorea.core.GamepadManager
 import com.sbro.emucorea.core.LocalTvUiEnvironment
-import com.sbro.emucorea.ui.common.BitmapPathImage
 import com.sbro.emucorea.ui.common.GameCoverArt
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.RequestFocusOnResume
@@ -123,10 +122,6 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
-import android.text.format.DateFormat
-import com.sbro.emucorea.data.GameComment
-import com.sbro.emucorea.ui.theme.neon.neonButtonShape
-import java.util.Date
 import com.sbro.emucorea.ui.common.fadingVerticalScroll
 
 @OptIn(ExperimentalLayoutApi::class)

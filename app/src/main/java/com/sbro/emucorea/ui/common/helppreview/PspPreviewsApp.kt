@@ -1,6 +1,5 @@
 package com.sbro.emucorea.ui.common.helppreview
 
-import android.graphics.Canvas
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.GREEN
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.INK

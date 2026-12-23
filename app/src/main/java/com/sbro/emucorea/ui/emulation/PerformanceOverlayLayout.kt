@@ -62,7 +62,6 @@ internal fun buildPerformanceOverlayLayout(
             isRendererLine(line) -> PerformanceOverlayMetrics.RENDERER
             line.startsWith("VRAM:") -> PerformanceOverlayMetrics.VRAM
             line.startsWith("Frame:") -> PerformanceOverlayMetrics.FRAME_TIME
-            line.startsWith("Queue:") -> PerformanceOverlayMetrics.QUEUE
             line.startsWith("Res:") -> PerformanceOverlayMetrics.RESOLUTION
             line.startsWith("GPU Core:") -> PerformanceOverlayMetrics.GPU_CORE
             line.startsWith("JIT:") -> PerformanceOverlayMetrics.JIT
@@ -85,11 +84,7 @@ internal fun buildPerformanceOverlayLayout(
         ) {
             return null
         }
-        return if (line.startsWith("Queue:")) {
-            line.replaceFirst("Queue:", "GS Queue:")
-        } else {
-            line
-        }
+        return line
     }
 
     val filtered = text.lineSequence()
@@ -118,7 +113,7 @@ internal fun buildPerformanceOverlayLayout(
             vramLine != null -> add(vramLine)
         }
         addAll(filtered.filter { line ->
-            line.startsWith("Frame:") || line.startsWith("GS Queue:") || line.startsWith("Res:")
+            line.startsWith("Frame:") || line.startsWith("Res:")
         })
     }
     val knownLines = (topLines + processorLines + hardwareLines + audioLines + bottomLines).toSet()

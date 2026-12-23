@@ -5,10 +5,6 @@ import androidx.compose.foundation.border
 import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import android.graphics.Color
-import android.os.Build
-import android.view.Gravity
-import android.view.View
-import android.view.WindowManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.combinedClickable
@@ -29,20 +24,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -53,7 +40,6 @@ import androidx.compose.material.icons.rounded.Save
 import com.sbro.emucorea.core.AudioDefaults
 import com.sbro.emucorea.core.EmulatorBridge
 import com.sbro.emucorea.core.GamepadManager
-import com.sbro.emucorea.core.GpuHardwareProfiles
 import com.sbro.emucorea.core.RendererDefaults
 import com.sbro.emucorea.core.TARGET_FPS_CHOICES
 import com.sbro.emucorea.core.buildUpscaleOptions
@@ -66,11 +52,9 @@ import com.sbro.emucorea.core.CoreOptionStore
 import androidx.compose.material.icons.rounded.Tune
 import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.ButtonDefaults
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
 import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import com.sbro.emucorea.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +66,6 @@ import com.sbro.emucorea.ui.theme.style.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -95,33 +78,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.graphics.drawable.toDrawable
 import com.sbro.emucorea.R
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.GameLibraryCacheRepository
 import com.sbro.emucorea.data.GameItem
 import com.sbro.emucorea.data.GamepadBindingRules
-import com.sbro.emucorea.data.GameRepository
 import com.sbro.emucorea.data.KeyboardMouseSettings
 import com.sbro.emucorea.data.PerGameInterfaceSettings
 import com.sbro.emucorea.data.PerGameSettings
@@ -132,11 +105,9 @@ import com.sbro.emucorea.data.RetroArchShaderRepository
 import com.sbro.emucorea.data.SettingsSnapshot
 import com.sbro.emucorea.data.TouchControlPressEffect
 import com.sbro.emucorea.data.TouchControlVisualStyle
-import com.sbro.emucorea.ui.common.GameCoverArt
 import com.sbro.emucorea.ui.emulation.globalInterfaceSettings
 import com.sbro.emucorea.ui.emulation.readInterfaceSettings
 import com.sbro.emucorea.ui.common.ManagerGameSelector
-import com.sbro.emucorea.ui.common.gameCoverContentScale
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.common.TitleWithHelp
@@ -153,7 +124,6 @@ import com.sbro.emucorea.ui.theme.neon.LocalNeonTheme
 import com.sbro.emucorea.ui.theme.neon.NeonSystemBanner
 import com.sbro.emucorea.ui.theme.neon.neonChipShape
 import org.json.JSONObject
-import java.text.DateFormat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -561,7 +531,6 @@ fun PerGameSettingsManagerScreen(
                     }
 
                     GameSettingsManagerEditorPanel(
-                        game = game,
                         draft = draft,
                         defaultProfile = defaultProfile,
                         selectedTab = selectedTab,
@@ -728,85 +697,6 @@ fun PerGameSettingsManagerScreen(
 }
 
 @Composable
-private fun GamePickerCard(
-    game: GameItem,
-    selected: Boolean,
-    hasProfile: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .width(280.dp)
-            .height(106.dp),
-        shape = neonShape(22.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-            }
-        ),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                modifier = Modifier.width(56.dp).aspectRatio(com.sbro.emucorea.ui.common.GameCoverAspectRatio),
-                shape = RectangleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.26f)
-            ) {
-                GameCoverArt(
-                    coverPath = game.coverArtPath,
-                    fallbackTitle = game.title,
-                    modifier = Modifier.fillMaxSize(),
-                    placeholderShape = RectangleShape,
-                    contentScale = gameCoverContentScale(game.coverArtPath, ContentScale.Fit)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = game.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                game.serial?.takeIf { it.isNotBlank() }?.let { serial ->
-                    Text(
-                        text = serial,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (hasProfile) {
-                    Text(
-                        text = stringResource(R.string.game_settings_manager_profile_active_short),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun GameSettingsManagerTabRow(
     selectedTab: GameSettingsManagerTab,
     onSelected: (GameSettingsManagerTab) -> Unit
@@ -847,7 +737,6 @@ private fun GameSettingsManagerTabRow(
 
 @Composable
 private fun GameSettingsManagerEditorPanel(
-    game: GameItem,
     draft: PerGameSettings,
     defaultProfile: PerGameSettings,
     selectedTab: GameSettingsManagerTab,

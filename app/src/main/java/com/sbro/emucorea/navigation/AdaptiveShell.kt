@@ -34,13 +34,11 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
@@ -53,7 +51,6 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewCarousel
-import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -61,7 +58,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import com.sbro.emucorea.ui.common.ProvideGamepadFirstFocus
 import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.theme.style.Surface

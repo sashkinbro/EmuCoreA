@@ -1,6 +1,5 @@
 package com.sbro.emucorea.ui.onboarding
 
-import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.net.Uri
@@ -52,12 +51,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Gamepad
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Star
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
@@ -107,7 +102,6 @@ import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.core.TvUiMetrics
 import com.sbro.emucorea.core.availableProSupportOffers
 
-import com.sbro.emucorea.core.PerformanceProfiles
 import com.sbro.emucorea.core.PspGameFormats
 import com.sbro.emucorea.ui.common.EmulatorDataLocationDialog
 import com.sbro.emucorea.ui.common.ProSupportOptionsDialog
@@ -953,7 +947,6 @@ private fun OnboardingProContent(
     contentFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier
 ) {
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
     val fallbackFocusRequester = remember { FocusRequester() }
     val purchaseFocusRequester = contentFocusRequester ?: fallbackFocusRequester
     LaunchedEffect(requestInitialFocus, isProUnlocked, isPurchaseInProgress, isProductLoading) {
@@ -1446,52 +1439,6 @@ private fun OnboardingSetupScrollHint(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(30.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-@Suppress("unused")
-private fun CompactProfileCard(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = neonShape(20.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-        } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-        },
-        tonalElevation = if (selected) 5.dp else 1.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
-        ),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

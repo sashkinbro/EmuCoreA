@@ -21,7 +21,7 @@ internal fun interface Curve {
 }
 
 /**
- * Shared drawing kit of the controls family: PS2 controller glyphs, sticks, a D-pad, a phone, a gamepad and a
+ * Shared drawing kit of the controls family: controller glyphs, sticks, a D-pad, a phone, a gamepad and a
  * handheld, vibration waves, player badges, icons and response graphs. Everything reuses the paints and paths
  * below, so drawing a frame allocates nothing.
  */
@@ -230,14 +230,6 @@ internal object Ck {
         stroke.strokeWidth = (if (arcade) 2f else 1.3f) * d
         c.drawCircle(cx, cy, r, stroke)
         glyph(c, kind, cx, cy, r * 0.5f, if (arcade) GOLD else col, a * (0.85f + 0.15f * press))
-    }
-
-    /** The diamond of four face buttons; [press] holds one amount per button (△ ○ ✕ □). */
-    fun faceCluster(c: Canvas, cx: Float, cy: Float, r: Float, gap: Float, a: Float, press: FloatArray) {
-        faceButton(c, cx, cy - gap, r, TRI, a, press[TRI])
-        faceButton(c, cx + gap, cy, r, CIR, a, press[CIR])
-        faceButton(c, cx, cy + gap, r, CROSS, a, press[CROSS])
-        faceButton(c, cx - gap, cy, r, SQ, a, press[SQ])
     }
 
     fun faceX(kind: Int, cx: Float, gap: Float) = when (kind) { CIR -> cx + gap; SQ -> cx - gap; else -> cx }

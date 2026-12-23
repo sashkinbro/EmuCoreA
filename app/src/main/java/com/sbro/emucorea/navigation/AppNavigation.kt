@@ -51,7 +51,6 @@ import com.sbro.emucorea.core.GameLaunchShortcut
 import com.sbro.emucorea.core.SetupValidator
 import com.sbro.emucorea.core.StorageAccess
 import com.sbro.emucorea.data.AppPreferences
-import com.sbro.emucorea.data.PerGameSettingsRepository
 import com.sbro.emucorea.data.SaveStateRepository
 import com.sbro.emucorea.ui.catalog.CatalogSearchScreen
 import com.sbro.emucorea.ui.achievements.AchievementsScreen

@@ -234,7 +234,6 @@ data class EmulationUiState(
     val gamepadRightStickDownToL2: Boolean = false,
     val gamepadButtonHaptics: Boolean = false,
     val gamepadBindingsByPad: Map<Int, Map<String, Int>> = emptyMap(),
-    val stickSurfaceMode: Boolean = false,
     val controlLayouts: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts(),
     val fps: String = "0.0",
     val fpsOverlayMode: Int = FPS_OVERLAY_MODE_DETAILED,
@@ -2147,22 +2146,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         )
     }
 
-    fun setGamepadRightStickUpToR2(enabled: Boolean) {
-        syncGamepadRightStickTriggerMapping(
-            mutateRuntimeSettings(
-                persistGlobal = { preferences.setGamepadRightStickUpToR2(enabled) }
-            ) { it.copy(gamepadRightStickUpToR2 = enabled) }
-        )
-    }
-
-    fun setGamepadRightStickDownToL2(enabled: Boolean) {
-        syncGamepadRightStickTriggerMapping(
-            mutateRuntimeSettings(
-                persistGlobal = { preferences.setGamepadRightStickDownToL2(enabled) }
-            ) { it.copy(gamepadRightStickDownToL2 = enabled) }
-        )
-    }
-
     fun setTouchscreenRightStick(enabled: Boolean) {
         mutateRuntimeSettings(
             persistGlobal = { preferences.setTouchscreenRightStick(enabled) }
@@ -2239,14 +2222,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         mutateTouchControlsLayout { current ->
             val profile = current.toTouchControlsLayoutProfile()
             current.withTouchControlsLayout(profile.toggleStick(current.stickToggleTarget, current.isPs1Game))
-        }
-    }
-
-    fun setStickToggleTarget(target: Int) {
-        val normalized = AppPreferences.normalizeStickToggleTarget(target)
-        _uiState.update { it.copy(stickToggleTarget = normalized) }
-        viewModelScope.launch {
-            preferences.setStickToggleTarget(normalized)
         }
     }
 
@@ -2423,14 +2398,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             persistGlobal = { preferences.setAspectRatio(value) },
             apply = { EmulatorBridge.setAspectRatio(value) }
         ) { it.copy(aspectRatio = value) }
-    }
-
-    fun setLocalMultiplayerMode(value: Int) {
-        val normalized = AppPreferences.LOCAL_MULTIPLAYER_OFF
-        mutateRuntimeSettings(
-            persistGlobal = { preferences.setLocalMultiplayerMode(normalized) },
-            apply = { EmulatorBridge.setLocalMultiplayerMode(normalized) }
-        ) { it.copy(localMultiplayerMode = normalized) }
     }
 
     fun setFpsOverlayScale(scale: Int) {
@@ -3257,7 +3224,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             invertRightStick = snapshot.invertRightStick,
             invertLeftStickHorizontal = snapshot.invertLeftStickHorizontal,
             invertRightStickHorizontal = snapshot.invertRightStickHorizontal,
-            stickSurfaceMode = snapshot.stickSurfaceMode,
             controlLayouts = snapshot.controlLayouts
         )
     }

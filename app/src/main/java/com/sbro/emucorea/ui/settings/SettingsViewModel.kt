@@ -1,7 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
 import kotlinx.coroutines.flow.Flow
-import androidx.compose.runtime.Immutable
 import android.app.Activity
 import android.app.Application
 import android.net.Uri
@@ -12,7 +11,6 @@ import com.sbro.emucorea.core.AndroidTouchHaptics
 import com.sbro.emucorea.core.AudioDefaults
 import com.sbro.emucorea.core.AppUpdateRelease
 import com.sbro.emucorea.core.AppUpdateRepository
-import com.sbro.emucorea.core.BiosValidator
 import com.sbro.emucorea.core.EmulatorBridge
 import com.sbro.emucorea.core.EmulatorDataLocation
 import com.sbro.emucorea.core.EmulatorStorage
@@ -23,7 +21,6 @@ import com.sbro.emucorea.core.InstalledGpuDriver
 import com.sbro.emucorea.core.RemoteGpuDriver
 import com.sbro.emucorea.core.vendor
 import com.sbro.emucorea.core.RendererDefaults
-import com.sbro.emucorea.core.PerformanceProfiles
 import com.sbro.emucorea.core.PerformancePresets
 import com.sbro.emucorea.core.ProProductOffer
 import com.sbro.emucorea.core.ProPurchaseManager
@@ -76,7 +73,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -140,7 +136,6 @@ data class SettingsUiState(
     val fpsOverlayMetrics: Int = PerformanceOverlayMetrics.DEFAULT,
     val confirmSaveLoadActions: Boolean = true,
     val backButtonExitsGame: Boolean = false,
-    val compactControls: Boolean = true,
     val keepScreenOn: Boolean = true,
     val respectDisplayCutout: Boolean = false,
     val showRecentGames: Boolean = true,
@@ -184,8 +179,6 @@ data class SettingsUiState(
     val hideOverlayOnGamepad: Boolean = true,
     val fastControlResponse: Boolean = false,
     val gamepadSticks: GamepadStickTuning = GamepadStickTuning(),
-    val gamepadRightStickUpToR2: Boolean = false,
-    val gamepadRightStickDownToL2: Boolean = false,
     val gamepadButtonHaptics: Boolean = false,
     val gamepadBindingsByPad: Map<Int, Map<String, Int>> = emptyMap(),
     val appUpdate: AppUpdateUiState = AppUpdateUiState(),
@@ -212,7 +205,6 @@ data class SettingsUiState(
     val ownedProProductIds: Set<String> get() = proState.ownedProductIds
     val isProPurchaseStatusVerified: Boolean get() = proState.isPurchaseStatusVerified
     val isProProductLoading: Boolean get() = proState.isProductLoading
-    val isProProductAvailable: Boolean get() = proState.isProductAvailable
     val isProPurchaseInProgress: Boolean get() = proState.isPurchaseInProgress
     val proPurchaseMessageResId: Int? get() = proState.messageResId
 }
@@ -343,7 +335,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             fpsOverlayMetrics = snapshot.fpsOverlayMetrics,
             confirmSaveLoadActions = snapshot.confirmSaveLoadActions,
             backButtonExitsGame = snapshot.backButtonExitsGame,
-            compactControls = snapshot.compactControls,
             keepScreenOn = snapshot.keepScreenOn,
             respectDisplayCutout = snapshot.respectDisplayCutout,
             showRecentGames = snapshot.showRecentGames,
@@ -390,8 +381,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 leftStickCurve = snapshot.gamepadLeftStickCurve,
                 rightStickCurve = snapshot.gamepadRightStickCurve
             ),
-            gamepadRightStickUpToR2 = snapshot.gamepadRightStickUpToR2,
-            gamepadRightStickDownToL2 = snapshot.gamepadRightStickDownToL2,
             gamepadButtonHaptics = snapshot.gamepadButtonHaptics,
             gamepadBindingsByPad = snapshot.gamepadBindingsByPad,
             frameLimitEnabled = snapshot.frameLimitEnabled,
@@ -923,13 +912,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setLocalMultiplayerMode(value: Int) {
-        viewModelScope.launch {
-            preferences.setLocalMultiplayerMode(value)
-            EmulatorBridge.setLocalMultiplayerMode(value)
-        }
-    }
-
     fun setGamepadBinding(padIndex: Int, actionId: String, keyCode: Int) {
         viewModelScope.launch {
             preferences.setGamepadBinding(padIndex, actionId, keyCode)
@@ -963,16 +945,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun resetAllSettings() {
         viewModelScope.launch {
             preferences.resetAllSettings()
-        }
-    }
-
-    fun setEnableCheats(enabled: Boolean) {
-        viewModelScope.launch {
-            preferences.setEnableCheats(enabled)
-            EmulatorBridge.setSetting("EmuCoreA", "EnableCheats", "bool", enabled.toString())
-            if (enabled) {
-                EmulatorBridge.reloadPatches()
-            }
         }
     }
 
@@ -1153,8 +1125,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setGamepadRightStickAntiDeadzone(value: Int) { viewModelScope.launch { preferences.setGamepadRightStickAntiDeadzone(value) } }
     fun setGamepadLeftStickCurve(value: Int) { viewModelScope.launch { preferences.setGamepadLeftStickCurve(value) } }
     fun setGamepadRightStickCurve(value: Int) { viewModelScope.launch { preferences.setGamepadRightStickCurve(value) } }
-    fun setGamepadRightStickUpToR2(enabled: Boolean) { viewModelScope.launch { preferences.setGamepadRightStickUpToR2(enabled) } }
-    fun setGamepadRightStickDownToL2(enabled: Boolean) { viewModelScope.launch { preferences.setGamepadRightStickDownToL2(enabled) } }
     fun setGamepadButtonHaptics(enabled: Boolean) { viewModelScope.launch { preferences.setGamepadButtonHaptics(enabled) } }
 
     fun setGamePath(uri: Uri) {
@@ -1237,18 +1207,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setCustomDriverPath(path: String?) {
-        viewModelScope.launch {
-            preferences.setCustomDriverPath(path)
-            if (path != null) {
-                preferences.setGpuDriverType(1)
-                EmulatorBridge.setCustomDriverPath(path)
-            } else {
-                preferences.setGpuDriverType(0)
-                EmulatorBridge.setCustomDriverPath("")
-            }
-        }
-    }
     fun installGpuDriver(uri: Uri, activate: Boolean = true, onComplete: (Result<String>) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val result = runCatching {

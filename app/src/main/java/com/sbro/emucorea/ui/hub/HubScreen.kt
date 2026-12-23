@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
@@ -100,7 +99,6 @@ import com.sbro.emucorea.ui.common.rememberDebouncedClick
 import com.sbro.emucorea.ui.common.rememberStickyTabHeaderPinned
 import com.sbro.emucorea.ui.common.shimmer
 import com.sbro.emucorea.ui.common.stickyTabTopInset
-import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.ui.common.appScreenTopPadding
 import com.sbro.emucorea.ui.store.StoreViewModel
 import com.sbro.emucorea.ui.store.rememberStoreContentModel

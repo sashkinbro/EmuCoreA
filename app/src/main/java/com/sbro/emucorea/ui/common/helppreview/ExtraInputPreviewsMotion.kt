@@ -5,71 +5,7 @@ import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.math.sin
 
-/* Gyro stick, light-gun aim source, gyro inversion and the game-menu handle's side, size and opacity. */
-
-/** Gyro stick: the phone's turn drives the right stick (camera reticle) or the left stick (character). */
-internal val gyroStickDrawer = PreviewDrawer { c, w, h, t, second, _, density ->
-    Ck.begin(c, w, h, density, panel = true)
-    val ang = 16f * sin(t * 1.1f)
-    val px = w * 0.17f
-    val py = h * 0.5f
-    val save = Ck.phoneBegin(c, px, py, h * 0.44f, h * 0.22f, ang)
-    Ck.miniGame(c, Ck.screen, 0.9f)
-    c.restoreToCount(save)
-    Ck.stroke.color = Ck.alpha(Ck.WHITE, 0.45f)
-    Ck.stroke.strokeWidth = 1.6f * Ck.d
-    Ck.rect.set(px - h * 0.27f, py - h * 0.27f, px + h * 0.27f, py + h * 0.27f)
-    c.drawArc(Ck.rect, 55f, 70f, false, Ck.stroke)
-
-    val sx = w * 0.45f
-    val r = h * 0.15f
-    val kx = ang / 16f * 0.85f
-    val ky = 0.15f * sin(t * 2.2f)
-    Ck.arrow(c, px + h * 0.26f, py, sx - r - 8f * Ck.d, py, 0x66FFFFFF, 2f * Ck.d)
-    val color = if (second) Ck.TEAL else Ck.AMBER
-    Xi.thumbStick(c, sx, py, r, kx, ky, physical = true, name = if (second) "L" else "R", active = 0.8f)
-    val fx = w * 0.82f
-    val half = h * 0.28f
-    Ck.arrow(c, sx + r + 8f * Ck.d, py, fx - half - 8f * Ck.d, py, 0x66FFFFFF, 2f * Ck.d)
-    Xi.field(c, fx, py, half)
-    Xi.marker(c, fx + kx * half * 0.85f, py + ky * half * 0.85f, h * 0.065f, aim = !second, color = color)
-}
-
-/** Light-gun aim: the cursor follows the phone's tilt, or a stick under the thumb. */
-internal val lightGunAimDrawer = PreviewDrawer { c, w, h, t, second, scene, density ->
-    Ck.begin(c, w, h, density, panel = false)
-    scene.draw(c, w, h, t, Xi.opts)
-    val ax = sin(t * 0.9f)
-    val ay = sin(t * 1.3f + 0.6f)
-    val x = w * (0.5f + 0.3f * ax)
-    val y = h * (0.42f + 0.16f * ay)
-    if (!second) {
-        val px = w * 0.15f
-        val py = h * 0.22f
-        val save = Ck.phoneBegin(c, px, py, h * 0.34f, h * 0.17f, ax * 16f)
-        Ck.miniGame(c, Ck.screen, 0.9f)
-        c.restoreToCount(save)
-        Ck.stroke.color = Ck.alpha(Ck.WHITE, 0.5f)
-        Ck.stroke.strokeWidth = 1.6f * Ck.d
-        Ck.rect.set(px - h * 0.22f, py - h * 0.22f, px + h * 0.22f, py + h * 0.22f)
-        c.drawArc(Ck.rect, 50f, 80f, false, Ck.stroke)
-    } else {
-        val sx = w - h * 0.3f
-        val sy = h * 0.7f
-        val r = h * 0.15f
-        val kx = ax * 0.85f
-        val ky = ay * 0.7f
-        Ck.stick(c, sx, sy, r, kx, ky, 0.9f, active = 0.8f)
-        Ck.finger(c, Ck.knobX(sx, r, kx), Ck.knobY(sy, r, ky), h * 0.06f, 1f)
-    }
-    val shot = Ck.frac(t / 1.4f)
-    Ck.reticle(c, x, y, h * 0.075f, Ck.RED, 1f)
-    if (shot < 0.25f) {
-        Ck.stroke.color = Ck.alpha(Ck.GOLD, 1f - shot / 0.25f)
-        Ck.stroke.strokeWidth = 2f * Ck.d
-        c.drawCircle(x, y, h * (0.05f + shot * 0.4f), Ck.stroke)
-    }
-}
+/* Gyro inversion and the game-menu handle's side, size and opacity. */
 
 /**
  * Invert gyro X / Y: the phone turns (seen from the front) or tilts (seen edge-on); the aim moves the same

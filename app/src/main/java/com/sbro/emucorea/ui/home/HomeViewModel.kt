@@ -84,7 +84,6 @@ data class HomeUiState(
     val isRefreshing: Boolean = false,
     val isBootstrapping: Boolean = true,
     val gameFolderSet: Boolean = false,
-    val setupComplete: Boolean = false,
     val showRecentGames: Boolean = true,
     val showHomeSearch: Boolean = false,
     val homeGridScale: Float = AppPreferences.DEFAULT_HOME_GRID_SCALE,
@@ -107,7 +106,6 @@ data class HomeUiState(
     val ownedProProductIds: Set<String> = emptySet(),
     val isProPurchaseStatusVerified: Boolean = false,
     val isProProductLoading: Boolean = false,
-    val isProProductAvailable: Boolean = false,
     val isProPurchaseInProgress: Boolean = false,
     val proPurchaseMessageResId: Int? = null
 )
@@ -226,7 +224,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     ownedProProductIds = proState.ownedProductIds,
                     isProPurchaseStatusVerified = proState.isPurchaseStatusVerified,
                     isProProductLoading = proState.isProductLoading,
-                    isProProductAvailable = proState.isProductAvailable,
                     isProPurchaseInProgress = proState.isPurchaseInProgress,
                     proPurchaseMessageResId = proState.messageResId
                 )
@@ -279,11 +276,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     publishVisibleGames()
                     updateBootstrapState()
                 }
-            }
-        }
-        viewModelScope.launch {
-            preferences.onboardingCompleted.distinctUntilChanged().collect { completed ->
-                _uiState.value = _uiState.value.copy(setupComplete = completed)
             }
         }
         viewModelScope.launch {
@@ -495,12 +487,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 HomeLibraryViewMode.SHELF
             }
             preferences.setHomeLibraryViewMode(targetMode.toPreferenceValue())
-        }
-    }
-
-    fun enable3dCoverArt() {
-        viewModelScope.launch {
-            preferences.setCoverArtStyle(AppPreferences.COVER_ART_STYLE_3D)
         }
     }
 

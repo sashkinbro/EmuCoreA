@@ -7,9 +7,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.BLUE
-import com.sbro.emucorea.ui.common.helppreview.EmuKit.CORAL
-import com.sbro.emucorea.ui.common.helppreview.EmuKit.GREEN
-import com.sbro.emucorea.ui.common.helppreview.EmuKit.INK
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.TEAL
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.alpha
 import com.sbro.emucorea.ui.common.helppreview.EmuKit.fill
@@ -171,25 +168,6 @@ internal object PspKit {
             val on = ports * 4f > i
             fill.color = if (on) accent else 0x33FFFFFF
             c.drawCircle(cx - s * 0.6f + i * s * 0.4f, cy, s * 0.08f, fill)
-        }
-    }
-
-    /** A server tower with blinking lamps. */
-    fun server(c: Canvas, cx: Float, cy: Float, s: Float, u: Float, t: Float, accent: Int = TEAL, a: Float = 1f) {
-        r2.set(cx - s * 0.62f, cy - s, cx + s * 0.62f, cy + s)
-        fill.style = Paint.Style.FILL
-        fill.color = alpha(0xFF1E2633.toInt(), a)
-        c.drawRoundRect(r2, s * 0.14f, s * 0.14f, fill)
-        stroke.color = alpha(accent, 0.7f * a)
-        stroke.strokeWidth = u * 0.5f
-        c.drawRoundRect(r2, s * 0.14f, s * 0.14f, stroke)
-        for (i in 0 until 3) {
-            val y = cy - s * 0.6f + i * s * 0.55f
-            stroke.color = alpha(0x44FFFFFF, a)
-            c.drawLine(cx - s * 0.4f, y, cx + s * 0.15f, y, stroke)
-            val blink = EmuKit.frac(t * 1.7f + i * 0.37f) < 0.6f
-            fill.color = alpha(if (blink) accent else 0x33FFFFFF, a)
-            c.drawCircle(cx + s * 0.38f, y, s * 0.07f, fill)
         }
     }
 
@@ -423,7 +401,7 @@ internal object PspKit {
     }
 
     /** The same crate as a detailed HD texture: framed planks with grain lines, a diagonal brace and bolts. */
-    fun crateHd(c: Canvas, r: RectF, u: Float) {
+    fun crateHd(c: Canvas, r: RectF) {
         val s = r.width()
         fill.style = Paint.Style.FILL
         // Planks.
@@ -481,11 +459,5 @@ internal object PspKit {
         stroke.color = color
         stroke.strokeWidth = u * 0.6f
         c.drawRoundRect(r, u * 2f, u * 2f, stroke)
-    }
-
-    /** A small status dot: green (ok), amber (busy) or coral (failed). */
-    fun status(c: Canvas, cx: Float, cy: Float, r: Float, state: Int) {
-        val col = when (state) { 0 -> GREEN; 1 -> AMBER; else -> CORAL }
-        EmuKit.glow(c, cx, cy, r, alpha(col, 0.9f), 0.8f)
     }
 }

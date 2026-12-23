@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.sbro.emucorea.BuildConfig
 import com.sbro.emucorea.R
 import com.sbro.emucorea.core.ProPurchaseManager
 import com.sbro.emucorea.core.UiSoundManager
@@ -169,7 +168,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * How many library games belong to each genre, for "For your games". Read from the library cache and the
-     * bundled PS2 catalog on an IO thread; it only changes with the game folders or the title language.
+     * bundled game catalog on an IO thread; it only changes with the game folders or the title language.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val libraryGenres: StateFlow<Map<String, Int>> = combine(preferences.gamePaths, preferences.preferEnglishGameTitles) { paths, english ->

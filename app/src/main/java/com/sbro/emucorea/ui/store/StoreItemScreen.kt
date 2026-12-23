@@ -1,7 +1,5 @@
 package com.sbro.emucorea.ui.store
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
@@ -403,7 +401,6 @@ private fun StoreGallery(
                 modifier = Modifier.fillMaxWidth().height(height)
             ) { page ->
                 val file = images[page]
-                val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

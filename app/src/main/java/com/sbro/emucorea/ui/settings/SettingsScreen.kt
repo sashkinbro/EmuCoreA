@@ -17,19 +17,14 @@ import com.sbro.emucorea.data.store.StoreKind
 import coil3.compose.AsyncImage
 import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.dialogCutoutPadding
-import com.sbro.emucorea.ui.emulation.SecondaryDisplaySettingsRows
 import com.sbro.emucorea.ui.emulation.rememberSecondaryDisplay
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.OndemandVideo
-import android.view.Display
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
 import androidx.compose.ui.platform.LocalConfiguration
-import com.sbro.emucorea.data.theme.ThemePackageRepository
 import com.sbro.emucorea.data.theme.InstalledThemePackage
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.FlowRow
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -71,26 +66,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.automirrored.rounded.ExitToApp
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Forum
@@ -98,13 +86,11 @@ import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -114,30 +100,24 @@ import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SaveAs
-import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsSuggest
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StayPrimaryPortrait
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Checkbox
 import com.sbro.emucorea.ui.store.StoreEntryButton
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -197,34 +177,20 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sbro.emucorea.R
-import com.sbro.emucorea.core.AndroidGyroscopeInput
-import com.sbro.emucorea.core.AudioDefaults
-import com.sbro.emucorea.core.DocumentPathResolver
 import com.sbro.emucorea.core.UiSoundManager
-import com.sbro.emucorea.core.EmulatorBridge
 import com.sbro.emucorea.core.EmulatorStorage
 import com.sbro.emucorea.core.GamepadManager
 import com.sbro.emucorea.core.NativeApp
-import com.sbro.emucorea.core.buildUpscaleOptions
-import com.sbro.emucorea.core.upscaleKeyToMultiplier
-import com.sbro.emucorea.core.upscaleMultiplierKey
 import com.sbro.emucorea.core.PpssppCoreOptions
 import com.sbro.emucorea.core.ppssppCoreOptionHelpRes
 import com.sbro.emucorea.core.PpssppCoreOptionLocalization
 import com.sbro.emucorea.core.LocalTvUiEnvironment
-import com.sbro.emucorea.core.TARGET_FPS_CHOICES
 import com.sbro.emucorea.core.ProPurchaseTier
 import com.sbro.emucorea.core.availableProSupportOffers
-import com.sbro.emucorea.core.RendererDefaults
-import com.sbro.emucorea.core.TvInterfaceMode
-import com.sbro.emucorea.core.TvUiPolicy
-import com.sbro.emucorea.data.AppFontChoice
 import com.sbro.emucorea.data.UiSoundKind
 import com.sbro.emucorea.data.UiSoundPresets
 import com.sbro.emucorea.data.UiSoundSettings
 import com.sbro.emucorea.data.AppPreferences
-import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
-import com.sbro.emucorea.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
 import com.sbro.emucorea.data.CheatRepository
 import com.sbro.emucorea.data.CustomThemeConfig
 import com.sbro.emucorea.data.CustomThemeLibrary
@@ -239,16 +205,13 @@ import com.sbro.emucorea.data.GameMenuTabId
 import com.sbro.emucorea.data.HomeBackgroundPreset
 import com.sbro.emucorea.data.HomeBackgroundRepository
 import com.sbro.emucorea.data.HomeBackgroundType
-import com.sbro.emucorea.data.OverlayLayoutSnapshot
 import com.sbro.emucorea.data.PerGameSettingsRepository
 import com.sbro.emucorea.data.PerformanceOverlayMetrics
 import com.sbro.emucorea.data.RetroArchShaderPreset
 import com.sbro.emucorea.data.SettingsBackupRepository
-import com.sbro.emucorea.data.SettingsSnapshot
 import com.sbro.emucorea.data.ShaderPackInstallProgress
 import com.sbro.emucorea.data.ShaderPackInstallStage
 import com.sbro.emucorea.data.TouchControlPressEffect
-import com.sbro.emucorea.data.TouchControlVisualStyle
 import com.sbro.emucorea.ui.common.EmulationSideArtworkOverlay
 import com.sbro.emucorea.ui.common.EmulationSideArtworkThumbnail
 import com.sbro.emucorea.ui.common.EmulatorDataLocationDialog
@@ -256,8 +219,6 @@ import com.sbro.emucorea.ui.common.GameCoverAspectRatio
 import com.sbro.emucorea.ui.common.NavigationBackButton
 import com.sbro.emucorea.ui.common.ProvideGamepadShoulderActions
 import com.sbro.emucorea.ui.common.ProSupportOptionsDialog
-import com.sbro.emucorea.ui.common.ProPromoCard
-import com.sbro.emucorea.ui.common.ProPromoVariant
 import com.sbro.emucorea.ui.common.RequestFocusOnResume
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.ScrollableFilterTabRow
@@ -4096,17 +4057,6 @@ internal fun ChoiceSection(
             }
         }
     }
-}
-
-@Suppress("UNUSED_EXPRESSION")
-@Composable
-internal fun CoreOptionSettingsRows(
-    options: List<PpssppCoreOptions.Option>,
-    version: Int,
-    onValueChange: (String, String) -> Unit
-) {
-    CoreNetworkSettingsNote(options)
-    options.forEach { option -> CoreOptionSettingsRow(option, version, onValueChange) }
 }
 
 /** One option of the core. Its value lives in the core; [version] goes up when one changed. */

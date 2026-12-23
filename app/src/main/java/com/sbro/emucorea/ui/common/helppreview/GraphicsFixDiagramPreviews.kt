@@ -7,11 +7,9 @@ import android.graphics.Shader
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.BLUE
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.CORAL
-import com.sbro.emucorea.ui.common.helppreview.GfxKit.GREEN
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.INK
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.MUTED
 import com.sbro.emucorea.ui.common.helppreview.GfxKit.TEAL
-import kotlin.math.floor
 import kotlin.math.sin
 
 // Diagrams for settings with no picture of their own: GPU drivers, GPU paths, ANGLE, and per-game scope.
@@ -77,131 +75,6 @@ private fun link(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, t: Float
         st.pathEffect = null
     }
     if (cut) GfxIcons.cross(c, (x0 + x1) / 2f, (y0 + y1) / 2f, 5f * d, MUTED)
-}
-
-/** A driver package: a card with stacked layers, like a cartridge. */
-private fun drawDriverPackage(c: Canvas, cx: Float, cy: Float, s: Float, color: Int) {
-    val r = GfxKit.rect
-    r.set(cx - s * 0.7f, cy - s * 0.45f, cx + s * 0.7f, cy + s * 0.45f)
-    GfxKit.fill.color = 0xFF1A2330.toInt()
-    c.drawRoundRect(r, s * 0.16f, s * 0.16f, GfxKit.fill)
-    GfxKit.stroke.color = color
-    GfxKit.stroke.strokeWidth = s * 0.07f
-    c.drawRoundRect(r, s * 0.16f, s * 0.16f, GfxKit.stroke)
-    for (k in 0 until 3) {
-        val y = cy - s * 0.2f + k * s * 0.2f
-        GfxKit.rect2.set(cx - s * 0.45f, y - s * 0.055f, cx + s * (0.45f - k * 0.15f), y + s * 0.055f)
-        GfxKit.fill.color = GfxKit.withAlpha(color, 0.9f - k * 0.2f)
-        c.drawRoundRect(GfxKit.rect2, s * 0.05f, s * 0.05f, GfxKit.fill)
-    }
-}
-
-/**
- * Custom GPU driver: before, the system driver (grey package) feeds the GPU and the frame-rate dial sits low;
- * after, a custom driver package slides in and the dial climbs.
- */
-private fun gpuDriver(accent: Int) = PreviewDrawer { c, w, h, t, after, _, d ->
-    drawBackdrop(c, w, h, d)
-    val chipX = w * 0.32f
-    val chipY = h * 0.68f
-    val s = h * 0.26f
-    val p = (t / 4f) - floor(t / 4f)
-    val slide = if (after) MiniScene.smooth(0f, 0.18f, p) else 1f
-    val packY = -h * 0.25f + (h * 0.26f + h * 0.25f) * slide
-    val docked = slide >= 1f
-    link(c, chipX, packY + s * 0.45f, chipX, chipY - s * 0.6f, t, d, docked, if (after) accent else MUTED)
-    drawDriverPackage(c, chipX, packY, s, if (after) accent else MUTED)
-    GfxIcons.chip(c, chipX, chipY, s, if (after) accent else 0xFFB8C2D0.toInt(), gpu = true, spin = t * if (after) 9f else 5f)
-    if (after && p in 0.18f..0.4f) {
-        val k = (p - 0.18f) / 0.22f
-        GfxKit.stroke.color = GfxKit.withAlpha(accent, 1f - k)
-        GfxKit.stroke.strokeWidth = 2f * d
-        c.drawCircle(chipX, chipY, s * (0.7f + 0.6f * k), GfxKit.stroke)
-    }
-    // Frame-rate dial and number.
-    val gx = w * 0.74f
-    val gy = h * 0.5f
-    val rise = if (after) MiniScene.smooth(0.22f, 0.45f, p) else 0f
-    val value = 0.42f + 0.4f * rise + 0.02f * sin(t * 5f)
-    GfxIcons.gauge(c, gx, gy, h * 0.2f, value, if (rise > 0.5f) GREEN else AMBER)
-    GfxKit.text.textAlign = android.graphics.Paint.Align.CENTER
-    GfxKit.text.textSize = h * 0.11f
-    GfxKit.text.color = if (rise > 0.5f) GREEN else INK
-    c.drawText(if (rise > 0.5f) "60" else "42", gx, gy + h * 0.27f, GfxKit.text)
-}
-
-internal val gfxGpuDriverAdreno = gpuDriver(CORAL)
-internal val gfxGpuDriverGeneric = gpuDriver(BLUE)
-
-/**
- * GPU hardware profile: the renderer's path forks. Before it runs down the Snapdragon (Adreno) branch; after,
- * down the MediaTek branch to the Mali and PowerVR chips.
- */
-internal val gfxGpuHardwareProfile = PreviewDrawer { c, w, h, t, after, _, d ->
-    drawBackdrop(c, w, h, d)
-    val cx = w * 0.14f
-    val cy = h * 0.5f
-    val fx = w * 0.42f
-    val upY = h * 0.27f
-    val downY = h * 0.73f
-    val endX = w * 0.7f
-    link(c, cx + h * 0.12f, cy, fx, cy, t, d, true, if (after) BLUE else CORAL)
-    link(c, fx, cy, endX, upY, t, d, !after, CORAL)
-    link(c, fx, cy, endX, downY, t, d, after, BLUE)
-    GfxKit.fill.color = INK
-    c.drawCircle(fx, cy, 3.5f * d, GfxKit.fill)
-    GfxIcons.plate(c, cx, cy, h * 0.13f, h * 0.13f, d)
-    GfxIcons.layers(c, cx, cy, h * 0.17f, TEAL)
-    val s = h * 0.17f
-    val glowUp = if (!after) 1f else 0.35f
-    val glowDown = if (after) 1f else 0.35f
-    c.saveLayerAlpha(0f, 0f, w, h, (glowUp * 255).toInt())
-    GfxIcons.chip(c, endX + w * 0.13f, upY, s, CORAL, gpu = true, spin = t * 6f)
-    c.restore()
-    c.saveLayerAlpha(0f, 0f, w, h, (glowDown * 255).toInt())
-    GfxIcons.chip(c, endX + w * 0.07f, downY, s * 0.85f, BLUE, gpu = true, spin = t * 6f)
-    GfxIcons.chip(c, endX + w * 0.21f, downY, s * 0.85f, TEAL, gpu = true, spin = -t * 6f)
-    c.restore()
-}
-
-/**
- * MediaTek ANGLE: before, OpenGL calls go straight to the GPU; after, they pass through ANGLE's translation
- * box (turning gears) and come out as Vulkan calls (colour change) on their way to the GPU.
- */
-internal val gfxMediatekAngle = PreviewDrawer { c, w, h, t, after, _, d ->
-    drawBackdrop(c, w, h, d)
-    val y = h * 0.5f
-    val ax = w * 0.14f
-    val gx = w * 0.86f
-    val s = h * 0.2f
-    if (after) {
-        val bx0 = w * 0.38f
-        val bx1 = w * 0.62f
-        link(c, ax + s * 0.8f, y, bx0, y, t, d, true, AMBER)
-        link(c, bx1, y, gx - s * 0.9f, y, t + 0.4f, d, true, TEAL)
-        GfxIcons.plate(c, w / 2f, y, (bx1 - bx0) / 2f, h * 0.2f, d, 0x665FD0C5)
-        GfxIcons.gear(c, w / 2f - h * 0.065f, y - h * 0.03f, h * 0.075f, t * 1.6f, AMBER)
-        GfxIcons.gear(c, w / 2f + h * 0.07f, y + h * 0.045f, h * 0.06f, -t * 2f + 0.3f, TEAL)
-    } else {
-        link(c, ax + s * 0.8f, y, gx - s * 0.9f, y, t, d, true, AMBER)
-    }
-    GfxIcons.plate(c, ax, y, s * 0.75f, s * 0.75f, d)
-    drawCube(c, ax, y, s * 0.55f, AMBER)
-    GfxIcons.chip(c, gx, y, s, if (after) TEAL else AMBER, gpu = true, spin = t * 6f)
-}
-
-/** An isometric cube: the game's OpenGL drawing. */
-private fun drawCube(c: Canvas, cx: Float, cy: Float, s: Float, color: Int) {
-    val p = GfxKit.path
-    val f = GfxKit.fill
-    val hx = s * 0.87f
-    val hy = s * 0.5f
-    p.reset(); p.moveTo(cx, cy - s); p.lineTo(cx + hx, cy - hy); p.lineTo(cx, cy); p.lineTo(cx - hx, cy - hy); p.close()
-    f.color = color; c.drawPath(p, f)
-    p.reset(); p.moveTo(cx - hx, cy - hy); p.lineTo(cx, cy); p.lineTo(cx, cy + s); p.lineTo(cx - hx, cy + hy); p.close()
-    f.color = GfxKit.withAlpha(color, 0.7f); c.drawPath(p, f)
-    p.reset(); p.moveTo(cx + hx, cy - hy); p.lineTo(cx, cy); p.lineTo(cx, cy + s); p.lineTo(cx + hx, cy + hy); p.close()
-    f.color = GfxKit.withAlpha(color, 0.45f); c.drawPath(p, f)
 }
 
 /** A tiny game screen on a card: dusk sky, sun and ground, optionally with a CRT look. */

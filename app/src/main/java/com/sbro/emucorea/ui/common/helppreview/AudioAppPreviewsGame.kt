@@ -6,19 +6,16 @@ import android.graphics.RectF
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.AMBER
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.APP_BG
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.BLACK
-import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.BLUE
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.GLYPH_COLORS
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.GREEN
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.INK
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.MUTED
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.ORANGE
-import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.PANEL_HI
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.RED
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.TEAL
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.WHITE
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.alpha
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.bar
-import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.chip
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.dot
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.ease
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.fill
@@ -36,7 +33,6 @@ import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.smooth
 import com.sbro.emucorea.ui.common.helppreview.AudioAppKit.window
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -305,40 +301,6 @@ private val aaRespectCutout = PreviewDrawer { c, w, h, t, _after, scene, d ->
     AudioAppKit.endScreen(c, true, cameraHighlight = 0.55f + 0.45f * sin(t * 3f))
 }
 
-/** Show patch messages: when the game starts, a notice slides in listing the active patches. */
-private val aaPatchMessages = PreviewDrawer { c, w, h, t, after, scene, d ->
-    aaLandscapePhone(c, w, h, d)
-    val p = frac(t / 6f)
-    AudioAppKit.beginScreen(c, BLACK)
-    AudioAppKit.game(c, scene, screen, t)
-    // The game boots from black each loop.
-    val boot = 1f - smooth(0.02f, 0.12f, p)
-    fill.color = alpha(BLACK, boot)
-    c.drawRect(screen, fill)
-    if (after) {
-        val show = window(p, 0.16f, 0.24f, 0.78f, 0.86f)
-        if (show > 0f) {
-            val tw = screen.width() * 0.5f
-            val th = screen.height() * 0.2f
-            val x0 = screen.centerX() - tw / 2f
-            val y0 = screen.top + screen.height() * 0.06f - (1f - ease(show)) * th * 1.5f
-            rr(c, x0, y0, x0 + tw, y0 + th, th * 0.3f, alpha(0xFF161E29.toInt(), 0.94f * show))
-            rrStroke(c, x0, y0, x0 + tw, y0 + th, th * 0.3f, alpha(TEAL, 0.7f * show), d)
-            val cy = y0 + th / 2f
-            // A puzzle piece: the patch icon.
-            val px = x0 + th * 0.55f
-            rr(c, px - th * 0.22f, cy - th * 0.18f, px + th * 0.18f, cy + th * 0.22f, th * 0.05f, alpha(TEAL, show))
-            dot(c, px - th * 0.02f, cy - th * 0.22f, th * 0.08f, alpha(TEAL, show))
-            dot(c, px + th * 0.22f, cy + th * 0.02f, th * 0.08f, alpha(TEAL, show))
-            chip(c, "16:9", x0 + tw * 0.38f, cy, th * 0.26f, alpha(INK, show), alpha(PANEL_HI, show))
-            chip(c, "60 fps", x0 + tw * 0.62f, cy, th * 0.26f, alpha(INK, show), alpha(PANEL_HI, show))
-            AudioAppKit.file(c, x0 + tw * 0.83f, cy, th * 0.5f, alpha(AMBER, show))
-            label(c, "3", x0 + tw * 0.92f, cy, th * 0.32f, alpha(INK, show))
-        }
-    }
-    AudioAppKit.endScreen(c, true)
-}
-
 /** Confirm save/load: off, one tap saves at once; on, a confirmation dialog asks first. */
 private val aaConfirmSaveLoad = PreviewDrawer { c, w, h, t, after, scene, d ->
     aaLandscapePhone(c, w, h, d)
@@ -428,29 +390,6 @@ private val aaCheats = PreviewDrawer { c, w, h, t, after, scene, d ->
 }
 
 private val aaCOINS = arrayOf("12", "13", "13", "14", "15", "15", "16", "17", "18", "18")
-
-/** Local multiplayer: the same frame duplicated side by side, each half with its own touch controls. */
-private val aaLocalMultiplayer = PreviewDrawer { c, w, h, t, after, scene, d ->
-    aaLandscapePhone(c, w, h, d)
-    AudioAppKit.beginScreen(c, BLACK)
-    if (after) {
-        val half = screen.width() / 2f
-        for (i in 0 until 2) {
-            val l = screen.left + i * half
-            val gh = (half - d * 4f) * 9f / 16f
-            aaArea.set(l + d * 2f, screen.top + screen.height() * 0.08f, l + half - d * 2f, screen.top + screen.height() * 0.08f + gh)
-            AudioAppKit.game(c, scene, aaArea, t)
-            aaArea2.set(l, aaArea.bottom - screen.height() * 0.1f, l + half, screen.bottom)
-            aaTouchControls(c, aaArea2, 1, pressed = ((t * 1.3f).toInt() + i * 2) % 4, press = 1f, opacity = 0.9f)
-            chip(c, if (i == 0) "1" else "2", l + half / 2f, aaArea.bottom + screen.height() * 0.1f, screen.height() * 0.06f, INK, alpha(if (i == 0) BLUE else ORANGE, 0.6f))
-        }
-        line(c, screen.centerX(), screen.top, screen.centerX(), screen.bottom, 0x55FFFFFF, d)
-    } else {
-        AudioAppKit.game(c, scene, screen, t)
-        aaTouchControls(c, screen, 1, pressed = (t * 1.3f).toInt() % 4, press = 1f, opacity = 0.8f)
-    }
-    AudioAppKit.endScreen(c, true)
-}
 
 /** Side artwork: a 4:3 picture leaves side gutters; off they are black, on they show artwork. */
 private val aaSideArtwork = PreviewDrawer { c, w, h, t, after, scene, d ->

@@ -117,7 +117,7 @@ internal val controlsPreviews: List<Pair<Int, CustomPreview>> = listOf(
         ),
     R.string.settings_help_gamepad_button_haptics to CustomPreview(PadRumbleDrawer(buttons = true, ampBefore = 0f, ampAfter = 1f), layout = SIDE, labels = OFF_ON),
 
-    // Motion and light guns.
+    // Motion.
     R.string.settings_help_gyro_mode to CustomPreview(
         GyroDrawer(0f, 1f, jitter = false), usesScene = true, layout = SIDE,
         labels = R.string.settings_gyro_off to R.string.settings_gyro_aim

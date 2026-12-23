@@ -38,11 +38,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,18 +65,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -89,7 +83,6 @@ import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -1912,7 +1905,6 @@ fun EmulationScreen(
                     uiState = uiState,
                     playTimeMs = { liveState.value.activePlayTimeMs },
                     gamepadConnected = gamepadConnected,
-                    currentGamePath = gamePath,
                     globalDefaults = globalDefaults,
                     overlayDefaults = overlayDefaults,
                     onClose = toggleMenuClick,
@@ -3198,7 +3190,6 @@ private fun EmulationSidebarMenu(
     uiState: EmulationUiState,
     playTimeMs: () -> Long,
     gamepadConnected: Boolean,
-    currentGamePath: String?,
     globalDefaults: SettingsSnapshot,
     overlayDefaults: OverlayLayoutSnapshot,
     onClose: () -> Unit,
@@ -3288,7 +3279,6 @@ private fun EmulationSidebarMenu(
     if (UiTrace.ENABLED) SideEffect { UiTrace.menuRecomposed() }
     val gameHeader = rememberEmulationMenuGameHeader(uiState)
     val sectionTitleColor = MaterialTheme.colorScheme.primary
-    16.dp
     val sectionSpacing = 16.dp
     val sectionLabelInset = 4.dp
     val sectionLabelTopPadding = 8.dp
@@ -4523,7 +4513,7 @@ private fun EmulationSidebarMenu(
     }
 
     // The catalog can hold hundreds of drivers: composing them all in the scrolling Column made
-    // the menu hitch every time the tab opened. Like EmuCoreX, the tab is a lazy list instead.
+    // the menu hitch every time the tab opened. The tab is a lazy list instead.
     val driversListState = rememberLazyListState()
     val driversLazyContent: LazyListScope.() -> Unit = {
         item(key = "menu:header", contentType = "menu-header") { menuHeader() }
@@ -6069,7 +6059,7 @@ private fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpe
             text,
             listOf(
                 "EmuCoreA", "FPS:", "VPS:", "Speed:", "Target:",
-                "Frame:", "GS Queue:", "Res:", "CPU:", "GPU:",
+                "Frame:", "Res:", "CPU:", "GPU:",
                 "Audio:", "GPU Core:", "JIT:", "CD-ROM:", "VRAM:", "Driver:"
             ),
             SpanStyle(color = Color(0xFF9DD7FF))

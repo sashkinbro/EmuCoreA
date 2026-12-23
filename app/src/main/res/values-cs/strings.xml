@@ -18,13 +18,9 @@
     <string name="home_view_list">Zobrazit jako seznam</string>
     <string name="home_view_grid">Zobrazit jako mřížku</string>
     <string name="home_view_shelf">Zobrazit režim PSP</string>
-    <string name="home_exit_shelf">Ukončit režim PSP</string>
     <string name="home_search">Hledat hry</string>
     <string name="home_game_count">Celkem her: %d</string>
     <string name="home_recent_title">Nedávno spuštěné</string>
-    <string name="home_shelf_games_counter">%1$d z %2$d</string>
-    <string name="home_shelf_enable_3d_title">Použít 3D přebaly v karuselu</string>
-    <string name="home_shelf_enable_3d_action">Povolit</string>
     <string name="home_sort_title_asc">Název A-Z</string>
     <string name="home_sort_title_desc">Název Z-A</string>
     <string name="home_sort_recent_desc">Nedávno aktualizované</string>
@@ -201,7 +197,6 @@
     <string name="settings_updates_parallel_package">Oddělený balíček aplikace</string>
     <string name="settings_updates_parallel_download">Stáhnout</string>
     <string name="settings_updates_parallel_unavailable">Oddělený APK není pro toto vydání k dispozici.</string>
-    <string name="common_close">Zavřít</string>
     <string name="settings_upscale">Rozlišení vykreslování</string>
     <string name="settings_upscale_native">Nativní</string>
     <string name="settings_aspect_ratio">Poměr stran</string>
@@ -435,9 +430,6 @@
     <string name="settings_speed_hacks">Speedhacky (Vylepšení rychlosti)</string>
     <string name="settings_rendering_section">Vykreslování (Rendering)</string>
     <string name="settings_enable_cheats">Povolit cheaty</string>
-    <string name="settings_device_profile_family_exynos">Exynos</string>
-    <string name="settings_device_profile_family_tensor">Tensor</string>
-    <string name="settings_device_profile_family_generic">Běžný Android</string>
     <string name="emulation_cheats_title">Cheaty</string>
     <string name="emulation_cheats_empty">Pro tuto hru zatím nejsou nainstalovány žádné cheaty.</string>
     <string name="emulation_cheats_group_enable">Zapnout vše ve skupině</string>
@@ -448,7 +440,6 @@
     <string name="emulation_cheat_packs_hint">Nainstalujte balíček pro tuto hru a níže zapněte požadované cheaty.</string>
     <string name="emulation_cheat_packs_import">Importovat soubor PNACH</string>
     <string name="emulation_cheat_packs_installing">Instalace…</string>
-    <string name="emulation_cheat_packs_installed">Nainstalováno</string>
     <string name="emulation_cheat_packs_show">Zobrazit balíčky cheatů</string>
     <string name="emulation_cheat_packs_hide">Skrýt balíčky cheatů</string>
     <string name="settings_more_options">Další možnosti</string>
@@ -514,23 +505,8 @@
     <string name="onboarding_page_2_subtitle">Zažijte své oblíbené hry pro PSP s pokročilými možnostmi grafiky, přizpůsobitelným ovládáním a optimalizací výkonu.</string>
     <string name="onboarding_page_3_title">Vaše Herní Knihovna</string>
     <string name="onboarding_page_3_subtitle">Sestavte si svou osobní herní knihovnu s krásnými přebaly, podrobnými informacemi a rychlým přístupem k oblíbeným titulům.</string>
-    <string name="onboarding_page_4_title">Připraveno ke Hraní (Ready to Play)</string>
     <string name="onboarding_page_4_subtitle">Vyberte jednu či více herních složek a umístění dat emulátoru a můžete začít.</string>
-    <string name="onboarding_chipset_dialog_title">Rozpoznán/Zdetekován procesor</string>
-    <string name="onboarding_chipset_dialog_family">Rodina (Family)</string>
-    <string name="onboarding_chipset_dialog_recommended">Doporučená volba (výběr)</string>
-    <string name="onboarding_chipset_dialog_soc">SoC</string>
-    <string name="onboarding_chipset_dialog_hardware">Hardware</string>
-    <string name="onboarding_chipset_dialog_device">Zařízení</string>
-    <string name="onboarding_chipset_dialog_recommend_mediatek">%1$s / %2$s nebo %3$s</string>
-    <string name="onboarding_chipset_dialog_recommend_manual">Zvolte si a nadefinujte co nejvhodnější alternativní variantu zcela ručně</string>
-    <string name="onboarding_chipset_dialog_ok">OK</string>
-    <string name="gpu_chipset_snapdragon_title">Snapdragon</string>
-    <string name="gpu_chipset_mediatek_title">MediaTek</string>
-    <string name="gpu_adreno_title">Adreno</string>
-    <string name="gpu_mali_title">Mali</string>
 
-    <string name="gpu_powervr_title">PowerVR</string>
     <string name="settings_mediatek_notice_title">Kompatibilita MediaTek</string>
     <string name="settings_mediatek_notice_message">Podpora pro MediaTek je stále experimentální. Během naší práce na vylepšení kompatibility a výkonu může docházet k pádům, vizuálním chybám a nestabilnímu chování.\n\nPokud zaznamenáte grafické problémy, zkuste OpenGL se zapnutým ANGLE. Pokud problémy přetrvávají, použijte softwarový vykreslovač.</string>
     <string name="onboarding_title">Připravte se hrát</string>
@@ -852,7 +828,6 @@
     <string name="settings_game_menu_layout_compact">Kompaktní</string>
     <string name="settings_game_menu_content_summary">Vyberte karty, bloky obsahu a pořadí zobrazené v herním menu. Nové bloky přidané budoucími aktualizacemi jsou zahrnuty automaticky.</string>
     <string name="settings_game_menu_tabs_section">Karty a pořadí</string>
-    <string name="settings_game_menu_session_sections">Obsah relace</string>
     <string name="settings_game_menu_tab_content_format">Obsah: %1$s</string>
     <string name="settings_game_menu_required">Vyžadováno</string>
     <string name="settings_game_menu_session_safety_note">Pozastavit / Obnovit a Ukončit nelze odebrat, takže herní menu má vždy bezpečnou cestu k zotavení.</string>
@@ -938,7 +913,6 @@
     <string name="settings_touchscreen_left_stick_sensitivity">Citlivost levé páčky na dotykové obrazovce</string>
     <string name="settings_help_touchscreen_left_stick_sensitivity">Nastavuje, jak silně vzdálenost tažení na obrazovce ovládá virtuální levou páčku. Nemění citlivost viditelné levé páčky.</string>
     <string name="shell_cheat_manager">Správce cheatů</string>
-    <string name="content_select_game">Vyberte hru z vaší knihovny</string>
     <string name="content_library_empty">V knihovně nebyly nalezeny žádné kompatibilní hry.</string>
     <string name="content_serial_unknown">Neznámé sériové číslo</string>
     <string name="content_catalog_loading">Načítání online katalogu…</string>
@@ -1010,7 +984,6 @@
     <string name="cheat_manager_category_stats">Statistiky &amp; rekordy</string>
     <string name="cheat_manager_category_hotkeys">Kombinace tlačítek</string>
     <string name="cheat_manager_category_other">Ostatní</string>
-    <string name="content_select_game_named">Vybraná hra: %1$s</string>
     <string name="settings_theme_manager">Správce motivů</string>
     <string name="settings_theme_manager_desc">Vytvořte si a prohlédněte kompletní vlastní motiv rozhraní</string>
 
@@ -1244,7 +1217,6 @@
     <string name="hub_image_save_failed">Obrázek se nepodařilo uložit.</string>
     <string name="hub_source_count">%1$d zdroje(ů)</string>
     <string name="hub_image_counter">%1$d z %2$d</string>
-    <string name="hub_sort_and_filter">Řazení a filtry</string>
     <string name="hub_sort_by">Seřadit podle</string>
     <string name="hub_filter_by">Filtrovat podle</string>
     <string name="hub_featured_only">Pouze doporučené</string>
@@ -1924,15 +1896,9 @@
     <string name="settings_gpu_driver">Ovladač GPU</string>
     <string name="settings_gpu_driver_system">Systémový</string>
     <string name="settings_gpu_driver_custom">Vlastní</string>
-    <string name="settings_gpu_driver_path">Cesta k ovladači</string>
-    <string name="settings_gpu_driver_choose">Nainstalovat ovladač</string>
-    <string name="settings_gpu_driver_path_note">Výběr souboru ovladače zde automaticky přepne Ovladač GPU na Vlastní.</string>
     <string name="settings_gpu_driver_manager_title">Ovladače GPU</string>
-    <string name="settings_gpu_driver_manage">Spravovat ovladače GPU</string>
     <string name="settings_gpu_driver_active_title">Aktivní ovladač</string>
-    <string name="settings_gpu_driver_status_system">Používá se systémový ovladač GPU</string>
     <string name="settings_gpu_driver_status_system_desc">EmuCoreA použije výchozí zavaděč Vulkan systému Android.</string>
-    <string name="settings_gpu_driver_status_active">%1$s je aktivní</string>
     <string name="settings_gpu_driver_status_active_desc">Tento ovladač bude použit pro vykreslování Vulkan při příštím spuštění.</string>
     <string name="settings_gpu_driver_status_broken">%1$s chybí knihovna Vulkan</string>
     <string name="settings_gpu_driver_status_broken_desc">Odstraňte jej a znovu nainstalujte archiv.</string>
@@ -2236,19 +2202,14 @@
     <string name="projects_desc_r">Emulátor a knihovna PlayStation 1 s jádrem ECR, JIT pro ARM64 a nativním shellem BIOSu.</string>
     <string name="projects_desc_v">Emulátor PlayStation Vita s jádrem ECV, knihovnou, katalogem a instalací VPK/PKG.</string>
     <string name="hub_title_short">Hub</string>
-    <string name="hub_tab_themes">Motivy</string>
-    <string name="hub_empty_themes">Zatím nejsou k dispozici žádné motivy ke stažení.</string>
     <string name="hub_theme_filter_all">Vše</string>
     <string name="hub_theme_filter_free">Zdarma</string>
     <string name="hub_theme_filter_pro">Pro</string>
-    <string name="hub_theme_filter_dark">Tmavé</string>
-    <string name="hub_theme_filter_light">Světlé</string>
     <string name="hub_theme_installed">Nainstalováno</string>
     <string name="hub_theme_applied">Použito</string>
     <string name="hub_theme_update_available">K dispozici je aktualizace</string>
     <string name="hub_theme_requires_newer_app">Vyžaduje novější verzi aplikace</string>
     <string name="hub_theme_action_install">Nainstalovat</string>
-    <string name="hub_theme_action_install_apply">Nainstalovat a použít</string>
     <string name="hub_theme_action_update">Aktualizovat</string>
     <string name="store_update_all">Aktualizovat vše (%1$d)</string>
     <string name="hub_theme_action_apply">Použít</string>
@@ -2256,15 +2217,10 @@
     <string name="store_try_on_stop">Ukončit zkoušení</string>
     <string name="store_try_on_hint">Motiv zůstane zapnutý, dokud se rozhlížíte; po opuštění stránky se vrátí váš.</string>
     <string name="hub_theme_action_remove">Odebrat</string>
-    <string name="hub_theme_install_failed">Instalace motivu selhala</string>
-    <string name="hub_theme_installed_message">Motiv byl nainstalován</string>
-    <string name="hub_theme_requires_pro">Tento motiv vyžaduje Pro</string>
     <string name="hub_mode_discover">Objevovat</string>
     <string name="hub_see_all">Zobrazit vše</string>
     <string name="hub_new_in_store">Novinky v obchodě</string>
-    <string name="projects_subtitle">Další emulátory a aplikace z rodiny EmuCore.</string>
     <string name="store_title">Obchod</string>
-    <string name="store_subtitle">Motivy, tapety, zvuky a ovládání</string>
     <string name="store_tab_themes">Motivy</string>
     <string name="store_tab_wallpapers">Tapety</string>
     <string name="store_tab_sounds">Zvuky</string>
@@ -2289,8 +2245,6 @@
     <string name="store_preview_stop">Zastavit</string>
     <string name="store_msg_preview_failed">Náhled se nezdařil. Zkontrolujte připojení.</string>
     <string name="store_font_sample">Příliš žluťoučký kůň úpěl ďábelské ódy. 0123456789</string>
-    <string name="store_search">Hledat v Obchodě</string>
-    <string name="store_search_hint">Název nebo štítek</string>
     <string name="store_featured">Doporučené</string>
     <string name="store_sort">Řadit</string>
     <string name="store_shelf_for_games">Pro tvé hry</string>
@@ -2543,7 +2497,6 @@
     <string name="detail_comments_rating_5">Výborné</string>
     <string name="detail_comments_error">Komentáře jsou dočasně nedostupné.</string>
     <string name="detail_comments_load_more">Načíst další 3</string>
-    <string name="detail_comments_loading">Načítání komentářů…</string>
     <string name="formats_overview_body">EmuCoreA spouští hry pro PSP a disky PlayStation (PS1). Tyto soubory umí otevřít.</string>
     <string name="formats_ps1_title">Disky PlayStation (PS1)</string>
     <string name="formats_ps1_body">Hry PS1 běží na emulátoru PS1 vestavěném ve firmwaru PSP. Otevřete soubor CUE, CCD nebo MDS vedle stop BIN, obraz CHD nebo EBOOT PBP.</string>

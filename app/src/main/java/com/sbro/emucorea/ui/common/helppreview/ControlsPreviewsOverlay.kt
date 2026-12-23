@@ -224,16 +224,6 @@ internal val stickScaleDrawer = PreviewDrawer { c, w, h, t, after, scene, densit
     drawOverlay(c, w, h, look)
 }
 
-/** Compact layout: the same controls pulled tighter into the corners, leaving more of the picture free. */
-internal val compactDrawer = PreviewDrawer { c, w, h, t, after, scene, density ->
-    Ck.begin(c, w, h, density, panel = false)
-    scene.draw(c, w, h, t, sceneOpts)
-    look.reset()
-    look.compact = after
-    idlePlay(look, t)
-    drawOverlay(c, w, h, look)
-}
-
 /** Control design: the classic dark skin vs. another full skin (gold-rimmed arcade). */
 internal val controlSkinDrawer = PreviewDrawer { c, w, h, t, after, scene, density ->
     Ck.begin(c, w, h, density, panel = false)
@@ -330,22 +320,6 @@ internal val hideOnGamepadDrawer = PreviewDrawer { c, w, h, t, after, scene, den
         Ck.padAccent = Ck.TEAL
         Ck.gamepad(c, cx - s * 0.55f, cy + s * 0.08f, s * 0.95f, a)
         Ck.check(c, cx + s * 1.3f, cy, s * 0.42f, Ck.GREEN, a)
-    }
-}
-
-/** Light-gun cursor: the app draws a reticle where the gun points, or nothing when it is off. */
-internal val lightGunCursorDrawer = PreviewDrawer { c, w, h, t, after, scene, density ->
-    Ck.begin(c, w, h, density, panel = false)
-    scene.draw(c, w, h, t, sceneOpts)
-    if (!after) return@PreviewDrawer
-    val x = w * (0.5f + 0.36f * sin(t * 0.7f))
-    val y = h * (0.42f + 0.2f * sin(t * 1.3f + 0.6f))
-    val shot = Ck.frac(t / 1.4f)
-    Ck.reticle(c, x, y, h * 0.075f, Ck.RED, 1f)
-    if (shot < 0.25f) {
-        Ck.stroke.color = Ck.alpha(Ck.GOLD, 1f - shot / 0.25f)
-        Ck.stroke.strokeWidth = 2f * Ck.d
-        c.drawCircle(x, y, h * (0.05f + shot * 0.4f), Ck.stroke)
     }
 }
 
@@ -713,80 +687,4 @@ internal class GyroDrawer(
         c.drawArc(Ck.rect, 50f, 80f, false, Ck.stroke)
         if (gain <= 0f) Ck.ban(c, px + h * 0.2f, py + h * 0.14f, h * 0.04f)
     }
-}
-
-/** GunCon2 on a USB port: with the gun attached, each trigger pull fires and hits where it points. */
-internal val gunConDrawer = PreviewDrawer { c, w, h, t, after, scene, density ->
-    Ck.begin(c, w, h, density, panel = false)
-    scene.draw(c, w, h, t, sceneOpts)
-    val ax = w * (0.45f + 0.15f * sin(t * 0.8f))
-    val ay = h * (0.4f + 0.08f * sin(t * 1.3f))
-    val shot = Ck.frac(t / 1.3f)
-    val pull = Ck.window(shot, 0f, 0.2f, 0.06f)
-    // The gun, bottom right, pointing at the aim point.
-    val gx = w * 0.86f
-    val gy = h * 0.8f
-    val ang = Math.toDegrees(kotlin.math.atan2((ay - gy).toDouble(), (ax - gx).toDouble())).toFloat()
-    val s = h * 0.24f
-    c.save()
-    c.translate(gx, gy)
-    c.rotate(ang + 180f)
-    drawGun(c, s, pull)
-    c.restore()
-    if (after) {
-        Ck.reticle(c, ax, ay, h * 0.05f, Ck.WHITE, 0.6f)
-        if (shot < 0.3f) {
-            val k = shot / 0.3f
-            Ck.glow(c, ax, ay, h * 0.05f * (1f + k), Ck.GOLD, 1f - k)
-            Ck.stroke.color = Ck.alpha(Ck.GOLD, 1f - k)
-            Ck.stroke.strokeWidth = 2.2f * Ck.d
-            for (i in 0 until 6) {
-                val r = Math.toRadians((i * 60 + 15).toDouble())
-                val r1 = h * (0.03f + 0.08f * k)
-                val r2 = r1 + h * 0.03f
-                c.drawLine(ax + cos(r).toFloat() * r1, ay + sin(r).toFloat() * r1, ax + cos(r).toFloat() * r2, ay + sin(r).toFloat() * r2, Ck.stroke)
-            }
-            // Muzzle flash at the barrel tip.
-            val tipR = Math.toRadians(ang.toDouble())
-            Ck.glow(c, gx + cos(tipR).toFloat() * s * 1.05f, gy + sin(tipR).toFloat() * s * 1.05f, h * 0.035f, Ck.GOLD, 1f - k)
-        }
-    }
-    // USB port chip, top left: plugged in or empty.
-    val ux = h * 0.14f
-    val uy = h * 0.13f
-    Ck.card(c, ux - h * 0.09f, uy - h * 0.065f, ux + h * 0.12f, uy + h * 0.065f, h * 0.03f)
-    Ck.icon(c, Ck.ICON_USB, ux - h * 0.03f, uy, h * 0.055f, if (after) Ck.TEAL else Ck.MUTED)
-    if (after) Ck.check(c, ux + h * 0.06f, uy, h * 0.03f) else Ck.ban(c, ux + h * 0.06f, uy, h * 0.032f)
-}
-
-/** A chunky light-gun silhouette pointing along -x from the origin, [s] = barrel length. */
-private fun drawGun(c: Canvas, s: Float, pull: Float) {
-    val p = Ck.path
-    p.reset()
-    p.moveTo(s * 0.42f, -s * 0.22f)
-    p.lineTo(-s * 0.98f, -s * 0.2f)
-    p.quadTo(-s * 1.08f, -s * 0.08f, -s * 0.98f, s * 0.06f)
-    p.lineTo(-s * 0.05f, s * 0.08f)
-    p.lineTo(-s * 0.02f, s * 0.82f)
-    p.quadTo(s * 0.18f, s * 0.9f, s * 0.38f, s * 0.8f)
-    p.lineTo(s * 0.44f, s * 0.08f)
-    p.close()
-    Ck.fill.color = 0xFF2C3440.toInt()
-    c.drawPath(p, Ck.fill)
-    Ck.stroke.color = 0xFF6D7A8E.toInt()
-    Ck.stroke.strokeWidth = 1.4f * Ck.d
-    c.drawPath(p, Ck.stroke)
-    // Blue stripe along the barrel and the sight on top.
-    Ck.fill.color = Ck.BLUE
-    Ck.rect.set(-s * 0.9f, -s * 0.12f, -s * 0.2f, -s * 0.06f)
-    c.drawRect(Ck.rect, Ck.fill)
-    Ck.fill.color = 0xFF2C3440.toInt()
-    Ck.rect.set(-s * 0.1f, -s * 0.32f, s * 0.12f, -s * 0.2f)
-    c.drawRoundRect(Ck.rect, s * 0.03f, s * 0.03f, Ck.fill)
-    // Trigger guard and the trigger.
-    Ck.rect.set(-s * 0.42f, -s * 0.12f, -s * 0.02f, s * 0.36f)
-    c.drawArc(Ck.rect, 90f, 90f, false, Ck.stroke)
-    Ck.stroke.color = 0xFF9AA6B8.toInt()
-    Ck.stroke.strokeWidth = s * 0.05f
-    c.drawLine(-s * 0.2f + pull * s * 0.08f, s * 0.1f, -s * 0.16f + pull * s * 0.08f, s * 0.26f, Ck.stroke)
 }

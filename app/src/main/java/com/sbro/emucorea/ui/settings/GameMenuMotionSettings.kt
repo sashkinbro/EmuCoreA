@@ -125,7 +125,6 @@ internal fun GameMenuMotionPicker() {
 @Composable
 private fun MotionPreview(spec: GameMenuMotionSpec, label: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = neonShape(16.dp)
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(spec) {
         while (true) {

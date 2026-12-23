@@ -39,7 +39,6 @@ data class OnboardingUiState(
     val ownedProProductIds: Set<String> = emptySet(),
     val isProPurchaseStatusVerified: Boolean = false,
     val isProProductLoading: Boolean = false,
-    val isProProductAvailable: Boolean = false,
     val isProPurchaseInProgress: Boolean = false,
     val proPurchaseMessageResId: Int? = null
 )
@@ -62,7 +61,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
                         ownedProProductIds = proState.ownedProductIds,
                         isProPurchaseStatusVerified = proState.isPurchaseStatusVerified,
                         isProProductLoading = proState.isProductLoading,
-                        isProProductAvailable = proState.isProductAvailable,
                         isProPurchaseInProgress = proState.isPurchaseInProgress,
                         proPurchaseMessageResId = proState.messageResId
                     )
@@ -175,7 +173,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         ownedProProductIds: Set<String> = _uiState.value.ownedProProductIds,
         isProPurchaseStatusVerified: Boolean = _uiState.value.isProPurchaseStatusVerified,
         isProProductLoading: Boolean = _uiState.value.isProProductLoading,
-        isProProductAvailable: Boolean = _uiState.value.isProProductAvailable,
         isProPurchaseInProgress: Boolean = _uiState.value.isProPurchaseInProgress,
         proPurchaseMessageResId: Int? = _uiState.value.proPurchaseMessageResId
     ) {
@@ -194,7 +191,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             ownedProProductIds = ownedProProductIds,
             isProPurchaseStatusVerified = isProPurchaseStatusVerified,
             isProProductLoading = isProProductLoading,
-            isProProductAvailable = isProProductAvailable,
             isProPurchaseInProgress = isProPurchaseInProgress,
             proPurchaseMessageResId = proPurchaseMessageResId
         )

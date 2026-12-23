@@ -4,7 +4,6 @@ import com.sbro.emucorea.R
 
 private val OFF_ON = R.string.help_preview_off to R.string.help_preview_on
 private val LESS_MORE = R.string.help_preview_less to R.string.help_preview_more
-private val SYSTEM_CUSTOM_DRIVER = R.string.settings_gpu_driver_system to R.string.settings_gpu_driver_custom
 
 private fun onScene(drawer: PreviewDrawer, labels: Pair<Int, Int>? = null) =
     CustomPreview(drawer, usesScene = true, labels = labels)
