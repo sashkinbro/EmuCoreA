@@ -65,6 +65,7 @@
 #include "Common/GPU/Vulkan/VulkanGraphicsContext.h"
 #include "Common/Data/Text/Parsers.h"
 #include "Common/StringUtils.h"
+#include "Common/TimeUtil.h"
 #include "GPU/Vulkan/VulkanUtil.h"
 
 #ifdef _DEBUG
@@ -357,7 +358,14 @@ void VulkanGraphicsContext::Resize() {
 		: VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT);
 #endif
 
-	if (!vulkan_->InitSwapchain(presentMode)) {
+	// A failure can be momentary. Upstream tries again half a second later and draws nothing meanwhile; our
+	// frontend must not submit without a swapchain, so the tries are made here, before giving up on the surface.
+	bool swapchainCreated = vulkan_->InitSwapchain(presentMode);
+	for (int retry = 0; !swapchainCreated && retry < 3; retry++) {
+		sleep_ms(100, "vk-swapchain-retry");
+		swapchainCreated = vulkan_->InitSwapchain(presentMode);
+	}
+	if (!swapchainCreated) {
 		// In particular, Android may abandon a window's BufferQueue while a
 		// frame is running. The old swapchain is then retired and its image
 		// handles cannot be used to build new views/framebuffers.

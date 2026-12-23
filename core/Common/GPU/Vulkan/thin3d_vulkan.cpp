@@ -1245,11 +1245,6 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 			// it fails. Seen on a GE8320 (Galaxy A21) in Colin McRae Rally and Sega Rally, which lost the passes they draw
 			// over the ground. Copying depth is exact. The BXM-8-256 doesn't have this either.
 			bugs_.Infest(Bugs::RASTER_DEPTH_COPY_INEXACT);
-			// The same bug as on Adreno and Mali: a shader that discards, drawn without depth writes, sometimes writes
-			// stencil for discarded fragments anyway, in small blocks that change from run to run. Seen on a GE8320
-			// (Galaxy A21, driver 1.13) in Tales of Phantasia, whose color-keyed background tiles got holes. The
-			// BXM-8-256 renders it right.
-			bugs_.Infest(Bugs::NO_DEPTH_CANNOT_DISCARD_STENCIL_PVR);
 		}
 	}
 
@@ -1262,12 +1257,10 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 		multisampleAllowed = false;
 	}
 
-	if (!vulkan->Extensions().KHR_create_renderpass2) {
+	// The function is missing in a replacement Adreno driver that has the extension, "EggNS mesa skyport".
+	if (!vulkan->Extensions().KHR_create_renderpass2 || !vkCreateRenderPass2) {
 		WARN_LOG(Log::G3D, "KHR_create_renderpass2 not supported, disabling multisampling");
 		multisampleAllowed = false;
-	} else {
-		// This is hit using a replacement adreno driver, "EggNS mesa skyport".
-		// _dbg_assert_(vkCreateRenderPass2 != nullptr);
 	}
 
 	// We limit multisampling functionality to reasonably recent and known-good tiling GPUs.

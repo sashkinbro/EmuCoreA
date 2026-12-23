@@ -220,7 +220,7 @@ bool VKRFramebuffer::CreateImage(VulkanContext *vulkan, VKRImage &img, int width
 
 	VkResult res = vmaCreateImage(vulkan->Allocator(), &ici, &allocCreateInfo, &img.image, &img.alloc, &allocInfo);
 	if (res != VK_SUCCESS) {
-		ERROR_LOG(Log::G3D, "Framebuffer image allocation failed: %s (tag: '%s')", VulkanResultToString(res), tag);
+		ERROR_LOG(Log::G3D, "Framebuffer image allocation failed: %s (%dx%d, %d samples, tag: '%s')", VulkanResultToString(res), width, height, (int)sampleCount, tag);
 		img.image = VK_NULL_HANDLE;
 		img.alloc = nullptr;
 		return false;
