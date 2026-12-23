@@ -72,6 +72,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -3497,6 +3498,17 @@ private fun EmulationSidebarMenu(
                                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f)
                                 )
                             }
+                        }
+
+                        if (uiState.canSwapDisc) {
+                            MenuButton(
+                                icon = Icons.Rounded.Album,
+                                text = stringResource(R.string.emulation_swap_disc),
+                                onClick = onSwapDisc,
+                                enabled = !uiState.isActionInProgress,
+                                showProgress = uiState.actionLabel == "swapping_disc",
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f)
+                            )
                         }
 
                         val visibleSessionSections = gameMenuSectionsForTab(

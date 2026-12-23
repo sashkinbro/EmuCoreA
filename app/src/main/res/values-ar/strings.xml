@@ -1265,6 +1265,7 @@
     <string name="emulation_shaders_help_enable">يطبّق إعداد Slang المحدد على الصورة النهائية للعبة. قد تقلل الإعدادات المعقدة الأداء.</string>
     <string name="loading">جاري التحميل…</string>
     <string name="content_downloading_percent">جارٍ التنزيل: %1$d%%</string>
+    <string name="emulation_swap_disc">تبديل القرص</string>
     <string name="emulation_swap_disc_success">تم تبديل القرص بنجاح.</string>
     <string name="emulation_swap_disc_failed">تعذر تبديل القرص. تمت استعادة القرص السابق.</string>
     <string name="emulation_swap_disc_invalid">اختر صورة قرص PSP مدعومة.</string>

@@ -842,6 +842,9 @@ object EmulatorBridge {
         }
     }
 
+    /** True while the running game lets its disc be changed (PSP games on several UMDs). */
+    fun canChangeDisc(): Boolean = isNativeLoaded && isVmActive && NativeApp.canChangeDisc()
+
     /**
      * Replaces the mounted PSP disc without restarting the VM. Native code performs
      * the disc mutation on the CPU thread and restores the previous image on failure.

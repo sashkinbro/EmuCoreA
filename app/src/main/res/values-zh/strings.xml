@@ -1262,6 +1262,7 @@
     <string name="emulation_shaders_help_enable">将所选 Slang 预设应用到最终游戏画面。复杂预设可能降低性能。</string>
     <string name="loading">正在加载…</string>
     <string name="content_downloading_percent">正在下载：%1$d%%</string>
+    <string name="emulation_swap_disc">更换光盘</string>
     <string name="emulation_swap_disc_success">光盘已成功更换。</string>
     <string name="emulation_swap_disc_failed">无法更换光盘，已恢复之前的光盘。</string>
     <string name="emulation_swap_disc_invalid">请选择受支持的 PSP 光盘镜像。</string>

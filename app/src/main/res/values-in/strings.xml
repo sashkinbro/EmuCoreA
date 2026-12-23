@@ -1275,6 +1275,7 @@
     <string name="emulation_shaders_help_enable">Menerapkan preset Slang yang dipilih ke gambar akhir game. Preset kompleks dapat menurunkan performa.</string>
     <string name="loading">Memuat…</string>
     <string name="content_downloading_percent">Mengunduh: %1$d%%</string>
+    <string name="emulation_swap_disc">Ganti disk</string>
     <string name="emulation_swap_disc_success">Disk berhasil diganti.</string>
     <string name="emulation_swap_disc_failed">Disk tidak dapat diganti. Disk sebelumnya telah dipulihkan.</string>
     <string name="emulation_swap_disc_invalid">Pilih citra disk PSP yang didukung.</string>

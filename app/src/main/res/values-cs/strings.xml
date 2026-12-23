@@ -1282,6 +1282,7 @@
     <string name="emulation_shaders_help_enable">Použije vybranou předvolbu Slang na výsledný obraz hry. Složité předvolby mohou snížit výkon.</string>
     <string name="loading">Načítání…</string>
     <string name="content_downloading_percent">Stahování: %1$d%%</string>
+    <string name="emulation_swap_disc">Vyměnit disk</string>
     <string name="emulation_swap_disc_success">Disk byl úspěšně vyměněn.</string>
     <string name="emulation_swap_disc_failed">Disk se nepodařilo vyměnit. Předchozí disk byl obnoven.</string>
     <string name="emulation_swap_disc_invalid">Vyberte podporovaný obraz disku PSP.</string>

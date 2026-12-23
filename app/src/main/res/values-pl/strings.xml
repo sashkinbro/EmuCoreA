@@ -1282,6 +1282,7 @@
     <string name="emulation_shaders_help_enable">Stosuje wybrany preset Slang do końcowego obrazu gry. Złożone presety mogą obniżyć wydajność.</string>
     <string name="loading">Ładowanie…</string>
     <string name="content_downloading_percent">Pobieranie: %1$d%%</string>
+    <string name="emulation_swap_disc">Zmień płytę</string>
     <string name="emulation_swap_disc_success">Płyta została zmieniona.</string>
     <string name="emulation_swap_disc_failed">Nie udało się zmienić płyty. Przywrócono poprzednią płytę.</string>
     <string name="emulation_swap_disc_invalid">Wybierz obsługiwany obraz płyty PSP.</string>

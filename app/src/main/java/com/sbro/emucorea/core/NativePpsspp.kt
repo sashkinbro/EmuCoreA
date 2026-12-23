@@ -258,6 +258,12 @@ object NativePpsspp {
 
     external fun nativeSaveState(path: String): Boolean
 
+    /** True while the running game lets its UMD be changed (games on several discs). */
+    external fun nativeCanChangeDisc(): Boolean
+
+    /** Puts another UMD image in the drive. Call on the frame thread; on failure the old disc stays. */
+    external fun nativeChangeDisc(path: String): Boolean
+
     external fun nativeLoadState(path: String): Boolean
 
     /** Save and return the exact core error (empty on success). Debug/tests. */

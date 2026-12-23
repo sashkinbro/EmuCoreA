@@ -1287,6 +1287,7 @@
     <string name="emulation_shaders_help_enable">Застосовує вибраний пресет Slang до фінального зображення гри. Складні пресети можуть знизити продуктивність.</string>
     <string name="loading">Завантаження…</string>
     <string name="content_downloading_percent">Завантаження: %1$d%%</string>
+    <string name="emulation_swap_disc">Змінити диск</string>
     <string name="emulation_swap_disc_success">Диск успішно змінено.</string>
     <string name="emulation_swap_disc_failed">Не вдалося змінити диск. Попередній диск відновлено.</string>
     <string name="emulation_swap_disc_invalid">Виберіть підтримуваний образ диска PSP.</string>

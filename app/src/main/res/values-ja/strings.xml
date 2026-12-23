@@ -1260,6 +1260,7 @@
     <string name="emulation_shaders_help_enable">選択したSlangプリセットを最終的なゲーム映像に適用します。複雑なプリセットは性能を低下させる場合があります。</string>
     <string name="loading">読み込み中…</string>
     <string name="content_downloading_percent">ダウンロード中: %1$d%%</string>
+    <string name="emulation_swap_disc">ディスクを交換</string>
     <string name="emulation_swap_disc_success">ディスクを交換しました。</string>
     <string name="emulation_swap_disc_failed">ディスクを交換できませんでした。以前のディスクに戻しました。</string>
     <string name="emulation_swap_disc_invalid">対応しているPSPディスクイメージを選択してください。</string>

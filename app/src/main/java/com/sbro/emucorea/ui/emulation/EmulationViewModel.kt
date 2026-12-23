@@ -168,6 +168,8 @@ data class EmulationUiState(
     val isStarting: Boolean = false,
     val isPaused: Boolean = false,
     val showMenu: Boolean = false,
+    /** The game is on several discs and lets them be changed; asked each time the menu opens. */
+    val canSwapDisc: Boolean = false,
     val transportMode: EmulationTransportMode = EmulationTransportMode.None,
     val isActionInProgress: Boolean = false,
     val actionLabel: String? = null,
@@ -1798,6 +1800,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 lifecycleMutex.withLock {
                     if (_uiState.value.showMenu) {
                         val _ = runCatching { EmulatorBridge.pause() }
+                        val canSwapDisc = EmulatorBridge.canChangeDisc()
+                        _uiState.update { it.copy(canSwapDisc = canSwapDisc) }
                     }
                 }
             }
@@ -1846,8 +1850,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
 
-            // VMManager restores the old image when opening the selected image fails.
-            // Either way the tray cycle must continue, so close the menu and resume.
+            // The core keeps the old disc when the selected image cannot be mounted.
+            // Either way the game must go on to notice the drive, so close the menu and resume.
             val _ = runCatching { EmulatorBridge.resume() }
             pausedForBackground = false
             _uiState.update {

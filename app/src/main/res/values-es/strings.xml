@@ -1263,6 +1263,7 @@
     <string name="emulation_shaders_help_enable">Aplica el preajuste Slang seleccionado a la imagen final del juego. Los preajustes complejos pueden reducir el rendimiento.</string>
     <string name="loading">Cargando…</string>
     <string name="content_downloading_percent">Descargando: %1$d%%</string>
+    <string name="emulation_swap_disc">Cambiar disco</string>
     <string name="emulation_swap_disc_success">El disco se cambió correctamente.</string>
     <string name="emulation_swap_disc_failed">No se pudo cambiar el disco. Se restauró el disco anterior.</string>
     <string name="emulation_swap_disc_invalid">Selecciona una imagen de disco de PSP compatible.</string>

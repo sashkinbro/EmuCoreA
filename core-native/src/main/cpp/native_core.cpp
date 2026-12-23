@@ -85,6 +85,7 @@
 
 #include "Core/FrameTiming.h"
 #include "Core/HW/Display.h"
+#include "Core/HLE/sceUmd.h"
 #include "Core/HLE/sceUtility.h"
 
 #include "android/jni/AndroidAudio.h"
@@ -4205,6 +4206,30 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeLoadState(JNIEnv *env, jclass, js
     if (!g_booted) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
     return LoadStateFromFile(ToString(env, path)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// True while the running game lets its disc be changed: only games on several UMDs ever do.
+JNIEXPORT jboolean JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeCanChangeDisc(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+    return g_booted && PSP_IsInited() && getUMDReplacePermit() ? JNI_TRUE : JNI_FALSE;
+}
+
+// Puts another UMD image (a file path or a content:// document) in the drive. Must run on the frame
+// thread, between frames. If the image can't be mounted, the disc in the drive stays.
+JNIEXPORT jboolean JNICALL
+Java_com_sbro_emucorea_core_NativePpsspp_nativeChangeDisc(JNIEnv *env, jclass, jstring path) {
+    const std::string disc = ToString(env, path);
+    std::lock_guard<std::mutex> lock(g_nativeFrameMutex);
+    if (disc.empty() || !g_booted || !PSP_IsInited() || !getUMDReplacePermit() || __UmdGetPath().empty()) {
+        return JNI_FALSE;
+    }
+    __UmdReplace(Path(disc));
+    // The core reports only to its log. After a change the drive is empty for the first 200 ms of
+    // emulated time, as when a real disc is swapped; after a failure the old disc is still in it.
+    const bool changed = __UmdGetPath().empty();
+    NLOGI("Disc change: %s", changed ? "done" : "failed, the previous disc stays");
+    return changed ? JNI_TRUE : JNI_FALSE;
 }
 
 // Debug helpers: perform the operation and return the exact core error string

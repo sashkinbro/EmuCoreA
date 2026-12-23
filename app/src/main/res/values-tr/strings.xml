@@ -1261,6 +1261,7 @@
     <string name="emulation_shaders_help_enable">Seçilen Slang ön ayarını son oyun görüntüsüne uygular. Karmaşık ön ayarlar performansı düşürebilir.</string>
     <string name="loading">Yükleniyor…</string>
     <string name="content_downloading_percent">İndiriliyor: %1$d%%</string>
+    <string name="emulation_swap_disc">Diski değiştir</string>
     <string name="emulation_swap_disc_success">Disk başarıyla değiştirildi.</string>
     <string name="emulation_swap_disc_failed">Disk değiştirilemedi. Önceki disk geri yüklendi.</string>
     <string name="emulation_swap_disc_invalid">Desteklenen bir PSP disk kalıbı seçin.</string>

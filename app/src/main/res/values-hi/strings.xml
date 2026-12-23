@@ -1261,6 +1261,7 @@
     <string name="emulation_shaders_help_enable">चयनित Slang प्रीसेट को अंतिम गेम चित्र पर लागू करता है। जटिल प्रीसेट प्रदर्शन घटा सकते हैं।</string>
     <string name="loading">लोड हो रहा है…</string>
     <string name="content_downloading_percent">डाउनलोड: %1$d%%</string>
+    <string name="emulation_swap_disc">डिस्क बदलें</string>
     <string name="emulation_swap_disc_success">डिस्क सफलतापूर्वक बदल दी गई।</string>
     <string name="emulation_swap_disc_failed">डिस्क नहीं बदली जा सकी। पिछली डिस्क पुनर्स्थापित कर दी गई है।</string>
     <string name="emulation_swap_disc_invalid">समर्थित PSP डिस्क इमेज चुनें।</string>

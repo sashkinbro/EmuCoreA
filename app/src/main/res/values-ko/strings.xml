@@ -1260,6 +1260,7 @@
     <string name="emulation_shaders_help_enable">선택한 Slang 프리셋을 최종 게임 화면에 적용합니다. 복잡한 프리셋은 성능을 낮출 수 있습니다.</string>
     <string name="loading">불러오는 중…</string>
     <string name="content_downloading_percent">다운로드 중: %1$d%%</string>
+    <string name="emulation_swap_disc">디스크 교체</string>
     <string name="emulation_swap_disc_success">디스크를 성공적으로 교체했습니다.</string>
     <string name="emulation_swap_disc_failed">디스크를 교체하지 못했습니다. 이전 디스크로 복원했습니다.</string>
     <string name="emulation_swap_disc_invalid">지원되는 PSP 디스크 이미지를 선택하세요.</string>

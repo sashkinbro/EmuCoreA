@@ -1851,6 +1851,12 @@ private fun UiSoundSettingsSection(
                 value = setting.customName ?: stringResource(R.string.settings_customization_sound_custom_unnamed),
                 onClick = { onPickSound(kind) }
             )
+            SettingsItem(
+                icon = Icons.Rounded.DeleteOutline,
+                label = stringResource(R.string.settings_customization_sound_use_default),
+                value = stringResource(R.string.settings_customization_sound_use_default_desc),
+                onClick = { viewModel.clearUiSoundCustom(kind) }
+            )
         }
         SliderItem(
             icon = Icons.AutoMirrored.Rounded.VolumeUp,

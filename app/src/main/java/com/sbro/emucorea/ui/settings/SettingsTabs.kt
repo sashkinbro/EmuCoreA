@@ -751,19 +751,22 @@ private fun SettingsListBuilder<SettingsTabEnv>.customizationTab() {
         searchAs(
             R.string.settings_customization_music_section, R.string.settings_customization_music_desc,
             R.string.settings_customization_music_help, R.string.settings_customization_sound_file,
-            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom
+            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom,
+            R.string.settings_customization_sound_use_default
         ),
         searchAs(
             R.string.settings_customization_click_sound_section,
             R.string.settings_customization_click_sound_desc,
             R.string.settings_customization_click_sound_help, R.string.settings_customization_sound_file,
-            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom
+            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom,
+            R.string.settings_customization_sound_use_default
         ),
         searchAs(
             R.string.settings_customization_menu_sound_section,
             R.string.settings_customization_menu_sound_desc,
             R.string.settings_customization_menu_sound_help, R.string.settings_customization_sound_file,
-            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom
+            R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom,
+            R.string.settings_customization_sound_use_default
         ),
         searchAs(R.string.settings_customization_reset, R.string.settings_customization_reset_desc)
     ) {

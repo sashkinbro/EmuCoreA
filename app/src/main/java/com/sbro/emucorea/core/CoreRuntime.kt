@@ -726,9 +726,14 @@ internal object CoreRuntime {
             Log.w(TAG, "Disc swap rejected: unsupported PSP image")
             return false
         }
-        Log.w(TAG, "Disc swapping is not supported by the native core")
-        return false
+        return runOnFrameThread {
+            sessionLock.withLock { booted && NativePpsspp.nativeChangeDisc(path) }
+        }
     }
+
+    /** Whether the running game asks for its other discs now; most games never do. */
+    fun canChangeDisc(): Boolean =
+        booted && runCatching { NativePpsspp.nativeCanChangeDisc() }.getOrDefault(false)
 
     fun saveState(path: String): Boolean {
         if (!waitForCoreBoot(20_000L)) {
