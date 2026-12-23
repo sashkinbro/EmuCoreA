@@ -27,6 +27,16 @@ class PerformanceOverlayLayoutTest {
     }
 
     @Test
+    fun theSpeedKeepsItsOwnColorNextToTheFrameRate() {
+        val line = "FPS:41.0|Speed:67.1%"
+        fun speedColorAt(level: EmulationSpeedLevel) = buildPerformanceAnnotatedText(line, level).spanStyles
+            .last { line.length - 1 in it.start until it.end }.item.color
+
+        val colors = EmulationSpeedLevel.entries.map(::speedColorAt)
+        assertEquals("each level has its color: $colors", EmulationSpeedLevel.entries.size, colors.toSet().size)
+    }
+
+    @Test
     fun defaultMaskKeepsTheVersionHeaderVisible() {
         val layout = buildPerformanceOverlayLayout(snapshot, PerformanceOverlayMetrics.DEFAULT, "Header")
 

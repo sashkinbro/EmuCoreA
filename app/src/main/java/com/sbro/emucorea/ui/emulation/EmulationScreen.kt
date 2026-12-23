@@ -6057,7 +6057,7 @@ private fun SystemPerformanceHud(
     }
 }
 
-private fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpeedLevel): AnnotatedString {
+internal fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpeedLevel): AnnotatedString {
     val speedColor = when (speedLevel) {
         EmulationSpeedLevel.Low -> Color(0xFFFF5A5A)
         EmulationSpeedLevel.Reduced -> Color(0xFFFFC04D)
@@ -6082,9 +6082,9 @@ private fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpe
             SpanStyle(color = Color(0xFF9DD7FF))
         )
         addLineValueStyle(text, "Speed:", speedColor)
-        addLineValueStyle(text, "FPS:", Color(0xFFB9F7CF), stopAt = " | ")
-        addLineValueStyle(text, "VPS:", Color(0xFFB9F7CF), stopAt = " | ")
-        addLineValueStyle(text, "Target:", Color(0xFFB9F7CF), stopAt = " | ")
+        addLineValueStyle(text, "FPS:", Color(0xFFB9F7CF), stopAt = "|")
+        addLineValueStyle(text, "VPS:", Color(0xFFB9F7CF), stopAt = "|")
+        addLineValueStyle(text, "Target:", Color(0xFFB9F7CF), stopAt = "|")
     }
 }
 
