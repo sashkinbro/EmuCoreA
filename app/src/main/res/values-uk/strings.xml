@@ -194,6 +194,9 @@
     <string name="settings_reset_all_action">Скинути всі налаштування</string>
     <string name="settings_reset_all_confirm">Ви впевнені, що хочете скинути всі налаштування? Це відновить стандартну конфігурацію застосунку.</string>
     <string name="settings_gamepad_hide_overlay_desc">Приховувати сенсорне керування при підключенні фізичного геймпада</string>
+    <string name="settings_fast_control_response">Надшвидкий відгук керування</string>
+    <string name="settings_fast_control_response_desc">Рухи пальця та стіків доходять до гри відразу, а не раз за оновлення екрана. Витрачає більше часу процесора й заряду батареї, сильніше нагріває пристрій.</string>
+    <string name="settings_help_fast_control_response">Android зазвичай збирає рухи пальця й аналогових стіків і передає їх застосунку раз за оновлення екрана. З цією опцією кожен рух доставляється в момент надходження, тож гра бачить його до одного оновлення екрана раніше: близько 4 мс на екрані 120 Гц і до 16 мс за 60 Гц. Ціна: процесор обробляє кожен рух окремо, у кілька разів частіше, поки палець або стік рухається, — це витрачає більше заряду й нагріває пристрій. Кнопки геймпада не зачіпає: вони завжди доставляються одразу. Потрібен Android 11 або новіший.</string>
     <string name="settings_gamepad_mapping_title">Переназначення кнопок геймпада</string>
     <string name="settings_gamepad_mapping_auto_format">Авто</string>
     <string name="settings_gamepad_mapping_reset_title">Скинути розкладку геймпада</string>

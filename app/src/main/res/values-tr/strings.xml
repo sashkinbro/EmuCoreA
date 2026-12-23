@@ -327,6 +327,9 @@
     <string name="settings_reset_all_action">Tüm ayarları sıfırla</string>
     <string name="settings_reset_all_confirm">Tüm ayarları sıfırlamak istediğinizden emin misiniz? Bu işlem varsayılan uygulama yapılandırmasını geri yükleyecektir.</string>
     <string name="settings_gamepad_hide_overlay_desc">Fiziksel bir gamepad bağlandığında dokunmatik kontrolleri gizle</string>
+    <string name="settings_fast_control_response">Ultra hızlı kontrol yanıtı</string>
+    <string name="settings_fast_control_response_desc">Dokunma ve çubuk hareketleri, her ekran yenilemesinde bir kez değil, oluştukları anda oyuna ulaşır. Daha fazla işlemci süresi ve pil harcar, cihazı daha çok ısıtır.</string>
+    <string name="settings_help_fast_control_response">Android normalde dokunma ve analog çubuk hareketlerini toplar ve uygulamaya her ekran yenilemesinde bir kez iletir. Bu seçenekle her hareket geldiği anda iletilir; böylece oyun onu en fazla bir ekran yenilemesi daha erken görür: 120 Hz ekranda yaklaşık 4 ms, 60 Hz\'de 16 ms\'ye kadar. Bedeli: işlemci her hareketi ayrı ayrı işler, parmak veya çubuk hareket ederken birkaç kat daha sık, bu da daha fazla pil harcar ve cihazı ısıtır. Oyun kumandası düğmeleri etkilenmez: her zaman hemen iletilir. Android 11 veya daha yenisi gerekir.</string>
     <string name="settings_gamepad_mapping_title">Gamepad Düğme Eşleme</string>
     <string name="settings_gamepad_player_1">1. Oyuncu</string>
     <string name="settings_gamepad_player_2">2. Oyuncu</string>

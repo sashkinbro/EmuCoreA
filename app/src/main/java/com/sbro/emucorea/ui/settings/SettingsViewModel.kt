@@ -181,6 +181,7 @@ data class SettingsUiState(
     val enableAutoGamepad: Boolean = true,
     val preferExternalGamepadPlayerOne: Boolean = AppPreferences.DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE,
     val hideOverlayOnGamepad: Boolean = true,
+    val fastControlResponse: Boolean = false,
     val gamepadSticks: GamepadStickTuning = GamepadStickTuning(),
     val gamepadRightStickUpToR2: Boolean = false,
     val gamepadRightStickDownToL2: Boolean = false,
@@ -375,6 +376,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             enableAutoGamepad = snapshot.enableAutoGamepad,
             preferExternalGamepadPlayerOne = snapshot.preferExternalGamepadPlayerOne,
             hideOverlayOnGamepad = snapshot.hideOverlayOnGamepad,
+            fastControlResponse = snapshot.fastControlResponse,
             gamepadSticks = GamepadStickTuning(
                 stickDeadzone = snapshot.gamepadStickDeadzone,
                 leftStickSensitivity = snapshot.gamepadLeftStickSensitivity,
@@ -1139,6 +1141,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setEnableAutoGamepad(enabled: Boolean) { viewModelScope.launch { preferences.setEnableAutoGamepad(enabled) } }
     fun setPreferExternalGamepadPlayerOne(enabled: Boolean) { viewModelScope.launch { preferences.setPreferExternalGamepadPlayerOne(enabled) } }
     fun setHideOverlayOnGamepad(enabled: Boolean) { viewModelScope.launch { preferences.setHideOverlayOnGamepad(enabled) } }
+    fun setFastControlResponse(enabled: Boolean) { viewModelScope.launch { preferences.setFastControlResponse(enabled) } }
     fun setGamepadStickDeadzone(value: Int) { viewModelScope.launch { preferences.setGamepadStickDeadzone(value) } }
     fun setGamepadLeftStickSensitivity(value: Int) { viewModelScope.launch { preferences.setGamepadLeftStickSensitivity(value) } }
     fun setGamepadRightStickSensitivity(value: Int) { viewModelScope.launch { preferences.setGamepadRightStickSensitivity(value) } }

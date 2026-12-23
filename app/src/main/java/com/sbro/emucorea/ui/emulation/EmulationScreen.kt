@@ -519,6 +519,7 @@ fun EmulationScreen(
 
     LocalConfiguration.current
     val view = LocalView.current
+    UnbufferedGameInput(enabled = uiState.fastControlResponse)
     var showExitDialog by remember { mutableStateOf(false) }
     var exitDispatched by remember { mutableStateOf(false) }
     var showQuickSaveDialog by remember { mutableStateOf(false) }
@@ -1942,6 +1943,7 @@ fun EmulationScreen(
                     onSetOverlayScale = { viewModel.setOverlayScale(it) },
                     onSetOverlayOpacity = { viewModel.setOverlayOpacity(it) },
                     onSetHideOverlayOnGamepad = { viewModel.setHideOverlayOnGamepad(it) },
+                    onSetFastControlResponse = { viewModel.setFastControlResponse(it) },
                     onSetKeepScreenOn = { viewModel.setKeepScreenOn(it) },
                     onSetStickScale = { viewModel.setStickScale(it) },
                     onSetLeftStickSensitivity = { viewModel.setLeftStickSensitivity(it) },
@@ -3227,6 +3229,7 @@ private fun EmulationSidebarMenu(
     onSetOverlayScale: (Int) -> Unit,
     onSetOverlayOpacity: (Int) -> Unit,
     onSetHideOverlayOnGamepad: (Boolean) -> Unit,
+    onSetFastControlResponse: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetStickScale: (Int) -> Unit,
     onSetLeftStickSensitivity: (Int) -> Unit,
@@ -3864,6 +3867,14 @@ private fun EmulationSidebarMenu(
                             onCheckedChange = onSetHideOverlayOnGamepad,
                             helpText = stringResource(R.string.settings_help_hide_overlay_on_gamepad),
                             onResetToDefault = { onSetHideOverlayOnGamepad(overlayDefaults.hideOverlayOnGamepad) }
+                        )
+
+                        SettingsToggle(
+                            title = stringResource(R.string.settings_fast_control_response),
+                            checked = uiState.fastControlResponse,
+                            onCheckedChange = onSetFastControlResponse,
+                            helpText = stringResource(R.string.settings_help_fast_control_response),
+                            onResetToDefault = { onSetFastControlResponse(overlayDefaults.fastControlResponse) }
                         )
 
                         SettingsToggle(

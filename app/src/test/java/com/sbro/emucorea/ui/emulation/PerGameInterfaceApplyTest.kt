@@ -21,6 +21,7 @@ class PerGameInterfaceApplyTest {
         overlayScale = 110,
         overlayOpacity = 60,
         hideOverlayOnGamepad = false,
+        fastControlResponse = true,
         keepScreenOn = true,
         leftStickSensitivity = 120,
         rightStickSensitivity = 90,
@@ -75,6 +76,7 @@ class PerGameInterfaceApplyTest {
         preferences.setOverlayScale(120)
         preferences.setOverlayOpacity(45)
         preferences.setHideOverlayOnGamepad(false)
+        preferences.setFastControlResponse(true)
         preferences.setKeepScreenOn(false)
         preferences.setLeftStickSensitivity(150)
         preferences.setRightStickSensitivity(70)
@@ -90,6 +92,7 @@ class PerGameInterfaceApplyTest {
         assertEquals(120, read.overlayScale)
         assertEquals(45, read.overlayOpacity)
         assertEquals(false, read.hideOverlayOnGamepad)
+        assertEquals(true, read.fastControlResponse)
         assertEquals(false, read.keepScreenOn)
         assertEquals(150, read.leftStickSensitivity)
         assertEquals(70, read.rightStickSensitivity)

@@ -1501,6 +1501,13 @@ private fun PerGameInterfaceSettingsRows(
                 helpText = stringResource(R.string.settings_help_hide_overlay_on_gamepad),
                 onResetToDefault = { update(current.copy(hideOverlayOnGamepad = base.hideOverlayOnGamepad)) }
             )
+            ToggleRow(
+                title = stringResource(R.string.settings_fast_control_response),
+                checked = current.fastControlResponse,
+                onCheckedChange = { update(current.copy(fastControlResponse = it)) },
+                helpText = stringResource(R.string.settings_help_fast_control_response),
+                onResetToDefault = { update(current.copy(fastControlResponse = base.fastControlResponse)) }
+            )
             SliderRow(
                 title = stringResource(R.string.settings_overlay_scale),
                 value = current.overlayScale.toFloat(),

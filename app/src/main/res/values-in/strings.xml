@@ -434,6 +434,9 @@
     <string name="settings_reset_all_action">Reset semua pengaturan</string>
     <string name="settings_reset_all_confirm">Anda yakin ingin mengatur ulang semua pengaturan? Ini akan memulihkan konfigurasi aplikasi default.</string>
     <string name="settings_gamepad_hide_overlay_desc">Sembunyikan kontrol sentuh saat gamepad fisik tersambung</string>
+    <string name="settings_fast_control_response">Respons kontrol super cepat</string>
+    <string name="settings_fast_control_response_desc">Gerakan sentuh dan stik sampai ke game begitu terjadi, bukan sekali per penyegaran layar. Memakai lebih banyak waktu prosesor dan baterai, serta lebih panas.</string>
+    <string name="settings_help_fast_control_response">Android biasanya mengumpulkan gerakan sentuh dan stik analog lalu menyerahkannya ke aplikasi sekali per penyegaran layar. Dengan opsi ini setiap gerakan dikirim begitu tiba, sehingga game melihatnya hingga satu penyegaran layar lebih awal — sekitar 4 ms pada layar 120 Hz, hingga 16 ms pada 60 Hz. Harganya: prosesor menangani tiap gerakan secara terpisah, beberapa kali lebih sering saat jari atau stik bergerak, sehingga baterai lebih boros dan perangkat menghangat. Tombol gamepad tidak terpengaruh: tombol selalu dikirim seketika. Memerlukan Android 11 atau lebih baru.</string>
     <string name="settings_gamepad_mapping_title">Pemetaan Tombol Gamepad</string>
     <string name="settings_gamepad_player_1">Pemain 1</string>
     <string name="settings_gamepad_player_2">Pemain 2</string>

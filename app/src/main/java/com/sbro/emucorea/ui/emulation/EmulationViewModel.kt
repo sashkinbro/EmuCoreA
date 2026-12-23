@@ -191,6 +191,7 @@ data class EmulationUiState(
     val gameMenuSectionOrder: List<GameMenuSectionId> = DefaultGameMenuSectionOrder,
     val hiddenGameMenuSections: Set<GameMenuSectionId> = emptySet(),
     val hideOverlayOnGamepad: Boolean = true,
+    val fastControlResponse: Boolean = false,
     val dpadOffset: Pair<Float, Float> = AppPreferences.DEFAULT_DPAD_OFFSET_X to AppPreferences.DEFAULT_DPAD_OFFSET_Y,
     val lstickOffset: Pair<Float, Float> = AppPreferences.DEFAULT_LSTICK_OFFSET_X to AppPreferences.DEFAULT_LSTICK_OFFSET_Y,
     val rstickOffset: Pair<Float, Float> = AppPreferences.DEFAULT_RSTICK_OFFSET_X to AppPreferences.DEFAULT_RSTICK_OFFSET_Y,
@@ -1977,6 +1978,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun setFastControlResponse(enabled: Boolean) {
+        mutateInterfaceSetting("fastControlResponse", { it.copy(fastControlResponse = enabled) }) {
+            preferences.setFastControlResponse(enabled)
+        }
+    }
+
     fun setKeepScreenOn(enabled: Boolean) {
         mutateInterfaceSetting("keepScreenOn", { it.copy(keepScreenOn = enabled) }) {
             preferences.setKeepScreenOn(enabled)
@@ -3235,6 +3242,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             overlayScale = snapshot.overlayScale,
             overlayOpacity = snapshot.overlayOpacity,
             hideOverlayOnGamepad = snapshot.hideOverlayOnGamepad,
+            fastControlResponse = snapshot.fastControlResponse,
             dpadOffset = snapshot.dpadOffset,
             lstickOffset = snapshot.lstickOffset,
             rstickOffset = snapshot.rstickOffset,

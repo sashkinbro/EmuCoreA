@@ -193,6 +193,9 @@
     <string name="settings_reset_all_action">Réinitialiser tous les paramètres</string>
     <string name="settings_reset_all_confirm">Voulez-vous vraiment réinitialiser tous les paramètres ? Cela restaurera la configuration par défaut de l\'application.</string>
     <string name="settings_gamepad_hide_overlay_desc">Masquer les contrôles tactiles lorsqu\'une manette physique est connectée</string>
+    <string name="settings_fast_control_response">Réponse des commandes ultra-rapide</string>
+    <string name="settings_fast_control_response_desc">Les mouvements tactiles et ceux des sticks arrivent dans le jeu dès qu\'ils se produisent, et non une fois par rafraîchissement de l\'écran. Consomme plus de temps processeur et de batterie, et chauffe davantage.</string>
+    <string name="settings_help_fast_control_response">Android regroupe normalement les mouvements tactiles et ceux des sticks analogiques et les transmet à l\'application une fois par rafraîchissement de l\'écran. Avec cette option, chaque mouvement est livré à l\'instant où il arrive : le jeu le voit jusqu\'à un rafraîchissement d\'écran plus tôt, soit environ 4 ms sur un écran 120 Hz et jusqu\'à 16 ms à 60 Hz. Le prix : le processeur traite chaque mouvement séparément, plusieurs fois plus souvent tant qu\'un doigt ou un stick bouge, ce qui consomme davantage de batterie et chauffe l\'appareil. Les boutons de manette ne sont pas concernés : ils sont toujours livrés immédiatement. Nécessite Android 11 ou plus récent.</string>
     <string name="settings_gamepad_mapping_title">Configuration des boutons de la manette</string>
     <string name="settings_gamepad_mapping_auto_format">Auto</string>
     <string name="settings_gamepad_mapping_reset_title">Réinitialiser la configuration de la manette</string>

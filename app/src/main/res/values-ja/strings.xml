@@ -327,6 +327,9 @@
     <string name="settings_reset_all_action">すべての設定をリセット</string>
     <string name="settings_reset_all_confirm">すべての設定をリセットしてもよろしいですか？これにより、デフォルトのアプリ構成が復元されます。</string>
     <string name="settings_gamepad_hide_overlay_desc">物理ゲームパッドが接続されているときにタッチコントロールを非表示にします</string>
+    <string name="settings_fast_control_response">超高速コントロール応答</string>
+    <string name="settings_fast_control_response_desc">タッチやスティックの動きを、画面の更新ごとではなく届いた時点でゲームに渡します。プロセッサの処理時間とバッテリーを多く使い、発熱も増えます。</string>
+    <string name="settings_help_fast_control_response">Android は通常、タッチやアナログスティックの動きをまとめて、画面の更新ごとに 1 回だけアプリに渡します。このオプションを有効にすると、すべての動きが届いた瞬間に渡されるため、ゲームは最大で画面の更新 1 回分早く動きを受け取れます（120 Hz の画面で約 4 ms、60 Hz で最大 16 ms）。その代償として、プロセッサは動きを 1 つずつ処理し、指やスティックを動かしている間は何倍も頻繁に処理するため、バッテリー消費が増え、本体が熱くなります。ゲームパッドのボタンには影響しません。ボタンは常に即座に渡されます。Android 11 以降が必要です。</string>
     <string name="settings_gamepad_mapping_title">ゲームパッドのボタンマッピング</string>
     <string name="settings_gamepad_player_1">プレイヤー 1</string>
     <string name="settings_gamepad_player_2">プレイヤー 2</string>

@@ -453,6 +453,9 @@
     <string name="settings_reset_all_action">Zresetuj wszystkie ustawienia</string>
     <string name="settings_reset_all_confirm">Czy na pewno chcesz przywrócić wszystkie ustawienia do wartości domyślnych dla tej aplikacji EmuCoreA?</string>
     <string name="settings_gamepad_hide_overlay_desc">Ukrywa kontroler dotykowy na pulpicie natychmiast podczas nawiązania komunikacji telefonu ze zmapowanym urządzeniem / padem Bluetooth lub na łączu USB.</string>
+    <string name="settings_fast_control_response">Ultraszybka reakcja sterowania</string>
+    <string name="settings_fast_control_response_desc">Ruchy palca i gałek trafiają do gry w chwili, gdy się pojawią, a nie raz na odświeżenie ekranu. Zużywa więcej czasu procesora i baterii oraz bardziej nagrzewa urządzenie.</string>
+    <string name="settings_help_fast_control_response">Android zwykle zbiera ruchy dotyku i analogowych gałek i przekazuje je aplikacji raz na odświeżenie ekranu. Przy tej opcji każdy ruch jest dostarczany w chwili nadejścia, więc gra widzi go nawet o jedno odświeżenie ekranu wcześniej – około 4 ms na ekranie 120 Hz, do 16 ms przy 60 Hz. Cena: procesor obsługuje każdy ruch osobno, kilka razy częściej, gdy palec lub gałka się porusza, co zużywa więcej baterii i nagrzewa urządzenie. Przyciski pada nie są objęte tą opcją: zawsze są dostarczane natychmiast. Wymaga Androida 11 lub nowszego.</string>
     <string name="settings_gamepad_mapping_title">Mapowanie przycisków kontrolera</string>
     <string name="settings_gamepad_player_1">Gracz 1</string>
     <string name="settings_gamepad_player_2">Gracz 2</string>

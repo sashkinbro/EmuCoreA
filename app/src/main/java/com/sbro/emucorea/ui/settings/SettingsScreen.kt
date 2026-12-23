@@ -13,6 +13,7 @@ import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.dialogCutoutPadding
 import com.sbro.emucorea.ui.emulation.SecondaryDisplaySettingsRows
 import com.sbro.emucorea.ui.emulation.rememberSecondaryDisplay
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.OndemandVideo
 import android.view.Display
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
@@ -1785,6 +1786,15 @@ private fun SettingsContent(
                             onCheckedChange = viewModel::setHideOverlayOnGamepad,
                             helpText = stringResource(R.string.settings_help_hide_overlay_on_gamepad),
                             onResetToDefault = { viewModel.setHideOverlayOnGamepad(overlayDefaults.hideOverlayOnGamepad) }
+                        )
+                        ToggleItem(
+                            icon = Icons.Rounded.Bolt,
+                            title = stringResource(R.string.settings_fast_control_response),
+                            subtitle = stringResource(R.string.settings_fast_control_response_desc),
+                            checked = uiState.fastControlResponse,
+                            onCheckedChange = viewModel::setFastControlResponse,
+                            helpText = stringResource(R.string.settings_help_fast_control_response),
+                            onResetToDefault = { viewModel.setFastControlResponse(overlayDefaults.fastControlResponse) }
                         )
                         ToggleItem(
                             icon = Icons.Rounded.Vibration,
@@ -4216,6 +4226,7 @@ private fun rememberSettingsSearchEntries(hasSecondaryDisplay: Boolean): List<Se
         entry(SettingsTab.Controls, R.string.settings_gamepad_external_player_one),
         entry(SettingsTab.Controls, R.string.settings_gamepad_assignment_title),
         entry(SettingsTab.Controls, R.string.settings_gamepad_hide_overlay),
+        entry(SettingsTab.Controls, R.string.settings_fast_control_response),
         entry(SettingsTab.Controls, R.string.settings_touch_haptics),
         entry(SettingsTab.Controls, R.string.settings_touch_haptics_preset),
         entry(SettingsTab.Controls, R.string.settings_touch_haptics_strength),

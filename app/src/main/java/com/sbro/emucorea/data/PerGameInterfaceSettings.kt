@@ -17,6 +17,7 @@ data class PerGameInterfaceSettings(
     val overlayScale: Int = 100,
     val overlayOpacity: Int = AppPreferences.DEFAULT_OVERLAY_OPACITY,
     val hideOverlayOnGamepad: Boolean = true,
+    val fastControlResponse: Boolean = false,
     val keepScreenOn: Boolean = true,
     /** On-screen (touch overlay) stick sensitivity, not the gamepad one. */
     val leftStickSensitivity: Int = 100,
@@ -55,6 +56,7 @@ data class PerGameInterfaceSettings(
             overlayScale = if ("overlayScale" in keys) own.overlayScale else defaults.overlayScale,
             overlayOpacity = if ("overlayOpacity" in keys) own.overlayOpacity else defaults.overlayOpacity,
             hideOverlayOnGamepad = if ("hideOverlayOnGamepad" in keys) own.hideOverlayOnGamepad else defaults.hideOverlayOnGamepad,
+            fastControlResponse = if ("fastControlResponse" in keys) own.fastControlResponse else defaults.fastControlResponse,
             keepScreenOn = if ("keepScreenOn" in keys) own.keepScreenOn else defaults.keepScreenOn,
             leftStickSensitivity = if ("leftStickSensitivity" in keys) own.leftStickSensitivity else defaults.leftStickSensitivity,
             rightStickSensitivity = if ("rightStickSensitivity" in keys) own.rightStickSensitivity else defaults.rightStickSensitivity,
@@ -80,6 +82,7 @@ data class PerGameInterfaceSettings(
             if (own.overlayScale != base.overlayScale) add("overlayScale")
             if (own.overlayOpacity != base.overlayOpacity) add("overlayOpacity")
             if (own.hideOverlayOnGamepad != base.hideOverlayOnGamepad) add("hideOverlayOnGamepad")
+            if (own.fastControlResponse != base.fastControlResponse) add("fastControlResponse")
             if (own.keepScreenOn != base.keepScreenOn) add("keepScreenOn")
             if (own.leftStickSensitivity != base.leftStickSensitivity) add("leftStickSensitivity")
             if (own.rightStickSensitivity != base.rightStickSensitivity) add("rightStickSensitivity")
@@ -119,6 +122,7 @@ data class PerGameInterfaceSettings(
             "overlayScale",
             "overlayOpacity",
             "hideOverlayOnGamepad",
+            "fastControlResponse",
             "keepScreenOn",
             "leftStickSensitivity",
             "rightStickSensitivity",

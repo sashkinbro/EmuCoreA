@@ -297,6 +297,9 @@
     <string name="settings_reset_all_action">Ripristina tutto</string>
     <string name="settings_reset_all_confirm">Sei sicuro di voler ripristinare tutte le impostazioni? Questo ripristinerà la configurazione predefinita dell\'app.</string>
     <string name="settings_gamepad_hide_overlay_desc">Nascondi i controlli touch quando è collegato un gamepad fisico</string>
+    <string name="settings_fast_control_response">Risposta dei comandi ultra-rapida</string>
+    <string name="settings_fast_control_response_desc">I movimenti del tocco e degli stick arrivano al gioco appena avvengono, non una volta per aggiornamento dello schermo. Usa più tempo del processore e più batteria, e scalda di più.</string>
+    <string name="settings_help_fast_control_response">Di norma Android raccoglie i movimenti del tocco e degli stick analogici e li consegna all\'app una volta per aggiornamento dello schermo. Con questa opzione ogni movimento viene consegnato nell\'istante in cui arriva, quindi il gioco lo vede fino a un aggiornamento dello schermo prima: circa 4 ms su uno schermo a 120 Hz, fino a 16 ms a 60 Hz. Il prezzo: il processore gestisce ogni movimento separatamente, diverse volte più spesso mentre un dito o uno stick si muove, consumando più batteria e scaldando il dispositivo. I pulsanti del gamepad non sono interessati: vengono sempre consegnati subito. Richiede Android 11 o successivo.</string>
     <string name="settings_gamepad_mapping_title">Mappatura pulsanti Gamepad</string>
     <string name="settings_gamepad_player_1">Giocatore 1</string>
     <string name="settings_gamepad_player_2">Giocatore 2</string>

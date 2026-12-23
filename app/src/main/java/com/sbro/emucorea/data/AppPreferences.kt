@@ -130,6 +130,7 @@ data class SettingsSnapshot(
     val enableAutoGamepad: Boolean = true,
     val preferExternalGamepadPlayerOne: Boolean = AppPreferences.DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE,
     val hideOverlayOnGamepad: Boolean = true,
+    val fastControlResponse: Boolean = false,
     val gamepadStickDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_DEADZONE,
     val gamepadLeftStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
     val gamepadRightStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
@@ -160,6 +161,7 @@ data class OverlayLayoutSnapshot(
     val overlayScale: Int = 100,
     val overlayOpacity: Int = AppPreferences.DEFAULT_OVERLAY_OPACITY,
     val hideOverlayOnGamepad: Boolean = true,
+    val fastControlResponse: Boolean = false,
     val dpadOffset: Pair<Float, Float> = AppPreferences.DEFAULT_DPAD_OFFSET_X to AppPreferences.DEFAULT_DPAD_OFFSET_Y,
     val lstickOffset: Pair<Float, Float> = AppPreferences.DEFAULT_LSTICK_OFFSET_X to AppPreferences.DEFAULT_LSTICK_OFFSET_Y,
     val rstickOffset: Pair<Float, Float> = AppPreferences.DEFAULT_RSTICK_OFFSET_X to AppPreferences.DEFAULT_RSTICK_OFFSET_Y,
@@ -347,7 +349,7 @@ class AppPreferences(private val context: Context) {
             "gamepadRightStickUpToR2", "gamepadRightStickDownToL2", "gamepadButtonHaptics",
             "enableCheats", "textureReplacementsEnabled",
             "textureReplacementsPrecache", "textureDumpingEnabled", "enableAutoGamepad", "preferExternalGamepadPlayerOne",
-            "hideOverlayOnGamepad", "orientationLock", "emulationAllowsBothOrientations",
+            "hideOverlayOnGamepad", "fastControlResponse", "orientationLock", "emulationAllowsBothOrientations",
             "frameLimitEnabled", "rewindEnabled", "vSyncEnabled",
             // Touch feel, idle dimming, gamepad hotkeys and the game-menu edge handle / quick dock.
             "touchStickFloatingLeft", "touchStickFloatingRight", "touchStickDeadzone",
@@ -733,6 +735,7 @@ class AppPreferences(private val context: Context) {
         private val PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE =
             booleanPreferencesKey("prefer_external_gamepad_player_one")
         private val HIDE_OVERLAY_ON_GAMEPAD = booleanPreferencesKey("hide_overlay_on_gamepad")
+        private val FAST_CONTROL_RESPONSE = booleanPreferencesKey("fast_control_response")
         private val FLOATING_QUICK_ACTIONS_ENABLED = booleanPreferencesKey("floating_quick_actions_enabled")
         private val FLOATING_QUICK_SAVE_POSITION = stringPreferencesKey("floating_quick_save_position")
         private val FLOATING_QUICK_LOAD_POSITION = stringPreferencesKey("floating_quick_load_position")
@@ -1995,6 +1998,7 @@ class AppPreferences(private val context: Context) {
                 preferExternalGamepadPlayerOne = prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE]
                     ?: DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE,
                 hideOverlayOnGamepad = prefs[HIDE_OVERLAY_ON_GAMEPAD] ?: true,
+                fastControlResponse = prefs[FAST_CONTROL_RESPONSE] ?: false,
                 gamepadStickDeadzone = prefs[GAMEPAD_STICK_DEADZONE] ?: DEFAULT_GAMEPAD_STICK_DEADZONE,
                 gamepadLeftStickSensitivity = prefs[GAMEPAD_LEFT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY,
                 gamepadRightStickSensitivity = prefs[GAMEPAD_RIGHT_STICK_SENSITIVITY] ?: DEFAULT_GAMEPAD_STICK_SENSITIVITY,
@@ -2036,6 +2040,7 @@ class AppPreferences(private val context: Context) {
                 overlayOpacity = (prefs[OVERLAY_OPACITY] ?: DEFAULT_OVERLAY_OPACITY)
                     .coerceIn(OVERLAY_OPACITY_MIN, OVERLAY_OPACITY_MAX),
                 hideOverlayOnGamepad = prefs[HIDE_OVERLAY_ON_GAMEPAD] ?: true,
+                fastControlResponse = prefs[FAST_CONTROL_RESPONSE] ?: false,
                 dpadOffset = parseOffsetStr(
                     prefs[DPAD_OFFSET],
                     DEFAULT_DPAD_OFFSET_X to DEFAULT_DPAD_OFFSET_Y
@@ -2842,6 +2847,15 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setHideOverlayOnGamepad(enabled: Boolean) {
         context.dataStore.edit { it[HIDE_OVERLAY_ON_GAMEPAD] = enabled }
+    }
+
+    // Deliver touch and stick moves unbatched (fast control response)
+    val fastControlResponse: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[FAST_CONTROL_RESPONSE] ?: false
+    }.distinctUntilChanged()
+
+    suspend fun setFastControlResponse(enabled: Boolean) {
+        context.dataStore.edit { it[FAST_CONTROL_RESPONSE] = enabled }
     }
 
     // Floating quick save/load buttons
@@ -3782,6 +3796,7 @@ class AppPreferences(private val context: Context) {
             put("enableAutoGamepad", prefs[ENABLE_AUTO_GAMEPAD] ?: true)
             put("preferExternalGamepadPlayerOne", prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] ?: DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE)
             put("hideOverlayOnGamepad", prefs[HIDE_OVERLAY_ON_GAMEPAD] ?: true)
+            put("fastControlResponse", prefs[FAST_CONTROL_RESPONSE] ?: false)
             put("floatingQuickActionsEnabled", prefs[FLOATING_QUICK_ACTIONS_ENABLED] ?: false)
             put("floatingQuickSavePosition", prefs[FLOATING_QUICK_SAVE_POSITION])
             put("floatingQuickLoadPosition", prefs[FLOATING_QUICK_LOAD_POSITION])
@@ -4158,6 +4173,7 @@ class AppPreferences(private val context: Context) {
             prefs[ENABLE_AUTO_GAMEPAD] = json.optBoolean("enableAutoGamepad", true)
             prefs[PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE] = json.optBoolean("preferExternalGamepadPlayerOne", DEFAULT_PREFER_EXTERNAL_GAMEPAD_PLAYER_ONE)
             prefs[HIDE_OVERLAY_ON_GAMEPAD] = json.optBoolean("hideOverlayOnGamepad", true)
+            prefs[FAST_CONTROL_RESPONSE] = json.optBoolean("fastControlResponse", false)
             prefs[FLOATING_QUICK_ACTIONS_ENABLED] = json.optBoolean("floatingQuickActionsEnabled", false)
             json.optString("floatingQuickSavePosition").takeIf { it.isNotBlank() }?.let { prefs[FLOATING_QUICK_SAVE_POSITION] = it } ?: prefs.remove(FLOATING_QUICK_SAVE_POSITION)
             json.optString("floatingQuickLoadPosition").takeIf { it.isNotBlank() }?.let { prefs[FLOATING_QUICK_LOAD_POSITION] = it } ?: prefs.remove(FLOATING_QUICK_LOAD_POSITION)
