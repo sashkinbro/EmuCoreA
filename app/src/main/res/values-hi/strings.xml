@@ -101,10 +101,10 @@
     <string name="settings_library_tab">लाइब्रेरी</string>
     <string name="settings_covers_tab">कवर</string>
     <string name="settings_search">सेटिंग्स खोजें</string>
-    <string name="settings_search_subtitle">नाम से कोई सेटिंग खोजें</string>
     <string name="settings_search_placeholder">सेटिंग्स खोजें</string>
     <string name="settings_search_results_title">खोज परिणाम</string>
     <string name="settings_search_no_results">कोई मेल खाने वाली सेटिंग्स नहीं मिलीं।</string>
+    <string name="settings_search_no_results_hint">कोई छोटा शब्द या विकल्प का दूसरा नाम आज़माएँ।</string>
     <string name="settings_theme">थीम</string>
     <string name="settings_theme_system">सिस्टम</string>
     <string name="settings_theme_light">लाइट</string>

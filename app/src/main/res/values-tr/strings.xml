@@ -109,10 +109,10 @@
     <string name="settings_library_tab">Kütüphane</string>
     <string name="settings_covers_tab">Kapaklar</string>
     <string name="settings_search">Ayar ara</string>
-    <string name="settings_search_subtitle">İsme göre bir ayar bul</string>
     <string name="settings_search_placeholder">Ayarları ara</string>
     <string name="settings_search_results_title">Arama Sonuçları</string>
     <string name="settings_search_no_results">Eşleşen ayar bulunamadı.</string>
+    <string name="settings_search_no_results_hint">Daha kısa bir kelime veya seçeneğin başka bir adını deneyin.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
     <string name="settings_theme_light">Açık</string>

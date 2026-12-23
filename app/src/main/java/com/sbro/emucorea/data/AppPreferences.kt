@@ -189,7 +189,11 @@ data class OverlayControlLayout(
     val surfaceOnly: Boolean = false
 )
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.settingsFile: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+// Changes are visible at once and written to the file right after (ImmediatePreferencesStore).
+private val Context.dataStore: DataStore<Preferences>
+    get() = SettingsStore.of { applicationContext.settingsFile }
 
 internal enum class CompanionDisplayMode(val storageValue: Int) {
     Dashboard(0), Info(1), Off(2), Gamepad(3), Touchpad(4), Saves(5), Monitor(6), Ambient(7);

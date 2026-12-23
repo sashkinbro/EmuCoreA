@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.ui.settings.settingsJumpAnchor
 import android.app.Activity
 import android.app.Presentation
 import android.content.Context
@@ -313,7 +314,7 @@ internal fun SecondaryDisplaySettingsRows(
 @Composable
 private fun SettingTitle(title: String, help: String) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
+        Modifier.fillMaxWidth().settingsJumpAnchor(title.substringBefore("  ·  ")).padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -325,6 +326,7 @@ private fun SettingTitle(title: String, help: String) {
 private fun DisplayToggle(title: String, help: String?, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth()
+            .settingsJumpAnchor(title)
             .focusFrame(neonShape(12.dp))
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 10.dp),

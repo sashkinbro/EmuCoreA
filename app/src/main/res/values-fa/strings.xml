@@ -118,10 +118,10 @@
     <string name="settings_library_tab">کتابخانه</string>
     <string name="settings_covers_tab">کاورها</string>
     <string name="settings_search">جستجوی تنظیمات</string>
-    <string name="settings_search_subtitle">پیدا کردن یک تنظیم با نام</string>
     <string name="settings_search_placeholder">جستجوی تنظیمات</string>
     <string name="settings_search_results_title">نتایج جستجو</string>
     <string name="settings_search_no_results">تنظیمات مطابق یافت نشد.</string>
+    <string name="settings_search_no_results_hint">یک واژهٔ کوتاه‌تر یا نام دیگری برای گزینه امتحان کنید.</string>
     <string name="settings_theme">تم</string>
     <string name="settings_theme_system">سیستم</string>
     <string name="settings_theme_light">روشن</string>

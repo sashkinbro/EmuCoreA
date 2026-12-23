@@ -402,10 +402,10 @@
     <string name="settings_cover_download_url_invalid">Введите действительный URL-адрес HTTP или HTTPS.</string>
     <string name="settings_covers_tab">Обложки</string>
     <string name="settings_search">Поиск настроек</string>
-    <string name="settings_search_subtitle">Найти настройку по имени</string>
     <string name="settings_search_placeholder">Поиск настроек</string>
     <string name="settings_search_results_title">Результаты поиска</string>
     <string name="settings_search_no_results">Подходящих настроек не найдено.</string>
+    <string name="settings_search_no_results_hint">Попробуйте слово покороче или другое название опции.</string>
     <string name="settings_cover_art_style">Стиль обложки</string>
     <string name="settings_cover_art_style_off">Выкл.</string>
     <string name="settings_cover_art_style_flat">Плоская</string>

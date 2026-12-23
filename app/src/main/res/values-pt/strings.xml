@@ -402,10 +402,10 @@
     <string name="settings_cover_download_url_invalid">Insira um URL HTTP ou HTTPS válido.</string>
     <string name="settings_covers_tab">Capas</string>
     <string name="settings_search">Pesquisar configurações</string>
-    <string name="settings_search_subtitle">Encontrar uma configuração pelo nome</string>
     <string name="settings_search_placeholder">Pesquisar configurações</string>
     <string name="settings_search_results_title">Resultados da pesquisa</string>
     <string name="settings_search_no_results">Nenhuma configuração correspondente encontrada.</string>
+    <string name="settings_search_no_results_hint">Tente uma palavra mais curta ou outro nome da opção.</string>
     <string name="settings_cover_art_style">Estilo da capa</string>
     <string name="settings_cover_art_style_off">Desligado</string>
     <string name="settings_cover_art_style_flat">Plana</string>

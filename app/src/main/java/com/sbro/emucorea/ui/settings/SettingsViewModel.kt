@@ -82,6 +82,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
@@ -263,7 +264,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         initializeAboutInfo()
         refreshShaderPresets()
         viewModelScope.launch {
-            preferences.settingsSnapshot.collect { snapshot ->
+            // Built off the main thread; applied on it.
+            preferences.settingsSnapshot.flowOn(Dispatchers.Default).collect { snapshot ->
                 applySettingsSnapshot(snapshot)
             }
         }

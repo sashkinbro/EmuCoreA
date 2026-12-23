@@ -2296,13 +2296,6 @@ private fun ManagerGamepadBindingRow(
     }
 }
 
-@Composable
-private fun gamepadPlayerLabel(padIndex: Int): String {
-    return stringResource(
-        if (padIndex == 0) R.string.settings_gamepad_player_1 else R.string.settings_gamepad_player_2
-    )
-}
-
 private fun Modifier.gameManagerFullBleed(): Modifier {
     return layout { measurable, constraints ->
         val sidePadding = ScreenHorizontalPadding.roundToPx()
@@ -2339,21 +2332,6 @@ private fun GameSettingsManagerTab.title(): String = when (this) {
     GameSettingsManagerTab.Audio -> stringResource(R.string.settings_audio_tab)
     GameSettingsManagerTab.Controls -> stringResource(R.string.settings_controls_tab)
 }
-
-@Composable
-private fun touchHapticsPresetOptions(): List<Pair<Int, String>> = listOf(
-    AppPreferences.TOUCH_HAPTICS_PRESET_SOFT to stringResource(R.string.settings_touch_haptics_preset_soft),
-    AppPreferences.TOUCH_HAPTICS_PRESET_BALANCED to stringResource(R.string.settings_touch_haptics_preset_balanced),
-    AppPreferences.TOUCH_HAPTICS_PRESET_CRISP to stringResource(R.string.settings_touch_haptics_preset_crisp),
-    AppPreferences.TOUCH_HAPTICS_PRESET_STRONG to stringResource(R.string.settings_touch_haptics_preset_strong)
-)
-
-@Composable
-private fun gyroModeOptions(): List<Pair<Int, String>> = listOf(
-    AppPreferences.GYRO_MODE_OFF to stringResource(R.string.settings_gyro_off),
-    AppPreferences.GYRO_MODE_AIM to stringResource(R.string.settings_gyro_aim),
-    AppPreferences.GYRO_MODE_STEERING to stringResource(R.string.settings_gyro_steering)
-)
 
 private fun normalizeManagerRenderer(renderer: Int): Int {
     return RendererDefaults.normalizeAndroidRenderer(renderer)

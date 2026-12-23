@@ -101,10 +101,10 @@
     <string name="settings_library_tab">Libreria</string>
     <string name="settings_covers_tab">Copertine</string>
     <string name="settings_search">Cerca impostazioni</string>
-    <string name="settings_search_subtitle">Trova un\'impostazione per nome</string>
     <string name="settings_search_placeholder">Cerca impostazioni</string>
     <string name="settings_search_results_title">Risultati ricerca</string>
     <string name="settings_search_no_results">Nessuna impostazione corrispondente trovata.</string>
+    <string name="settings_search_no_results_hint">Prova una parola più breve o un altro nome dell’opzione.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Chiaro</string>

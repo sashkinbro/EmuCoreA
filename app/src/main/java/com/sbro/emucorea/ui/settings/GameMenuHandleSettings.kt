@@ -97,7 +97,7 @@ internal fun GameMenuEdgeHandleToggle() {
             text = stringResource(R.string.game_menu_handle_style),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.settingsJumpAnchor(stringResource(R.string.game_menu_handle_style)).padding(horizontal = 16.dp)
         )
         FadingLazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -261,7 +261,7 @@ private fun QuickDockActionsEditor(
             text = stringResource(R.string.game_dock_actions_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.settingsJumpAnchor(stringResource(R.string.game_dock_actions_title)).padding(horizontal = 16.dp)
         )
         val enabledCount = entries.count { it.enabled }
         Text(

@@ -418,10 +418,10 @@
     <string name="settings_cover_download_url_invalid">Введіть дійсну URL-адресу HTTP або HTTPS.</string>
     <string name="settings_covers_tab">Обкладинки</string>
     <string name="settings_search">Пошук налаштувань</string>
-    <string name="settings_search_subtitle">Знайти налаштування за назвою</string>
     <string name="settings_search_placeholder">Пошук налаштувань</string>
     <string name="settings_search_results_title">Результати пошуку</string>
     <string name="settings_search_no_results">Відповідних налаштувань не знайдено.</string>
+    <string name="settings_search_no_results_hint">Спробуйте коротше слово або іншу назву опції.</string>
     <string name="settings_cover_art_style">Стиль обкладинки</string>
     <string name="settings_cover_art_style_off">Вимкнено</string>
     <string name="settings_cover_art_style_flat">Пласка</string>

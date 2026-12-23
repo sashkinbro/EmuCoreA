@@ -3,6 +3,9 @@
 
 package com.sbro.emucorea.ui.settings
 
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +37,58 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * The install or removal that is going on. It outlives the settings row that started it: the row
+ * leaves the lazy list when it is scrolled away, and its result must still be told.
+ */
+private object FirmwareTask {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    var installing by mutableStateOf(false)
+        private set
+    var installProgress by mutableIntStateOf(0)
+        private set
+    var erasing by mutableStateOf(false)
+        private set
+
+    /** Goes up when something was done, so the row reads the firmware's status again. */
+    var finished by mutableIntStateOf(0)
+        private set
+
+    fun install(context: Context, uri: Uri, done: String, failed: String) {
+        if (installing || erasing) return
+        installing = true
+        installProgress = 0
+        scope.launch {
+            val error = withContext(Dispatchers.IO) {
+                PspFirmware.install(context, uri) { percent -> scope.launch { installProgress = percent } }
+            }
+            installing = false
+            finished++
+            tell(context, error, done, failed, Toast.LENGTH_LONG)
+        }
+    }
+
+    fun erase(context: Context, done: String, failed: String) {
+        if (installing || erasing) return
+        erasing = true
+        scope.launch {
+            val error = withContext(Dispatchers.IO) { PspFirmware.erase(context) }
+            erasing = false
+            finished++
+            tell(context, error, done, failed, Toast.LENGTH_SHORT)
+        }
+    }
+
+    private fun tell(context: Context, error: String?, done: String, failed: String, errorLength: Int) {
+        Toast.makeText(
+            context,
+            if (error == null) done else "$failed: $error",
+            if (error == null) Toast.LENGTH_SHORT else errorLength
+        ).show()
+    }
+}
+
+/**
  * The emulator's PSP firmware (PSP/NAND): what is installed, what it enables,
  * install from an official updater and removal. Built from the same rows as the
  * rest of the settings.
@@ -43,16 +97,14 @@ import kotlinx.coroutines.withContext
 internal fun FirmwareSettingsSection() {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<PspFirmware.Status?>(null) }
-    var refresh by remember { mutableIntStateOf(0) }
-    var installing by remember { mutableStateOf(false) }
-    var installProgress by remember { mutableIntStateOf(0) }
-    var erasing by remember { mutableStateOf(false) }
     var showEraseDialog by rememberSaveable { mutableStateOf(false) }
     val locked = PspFirmware.isLocked()
+    val installing = FirmwareTask.installing
+    val installProgress = FirmwareTask.installProgress
+    val erasing = FirmwareTask.erasing
 
-    LaunchedEffect(refresh) {
+    LaunchedEffect(FirmwareTask.finished) {
         status = withContext(Dispatchers.IO) { PspFirmware.status(appContext) }
     }
 
@@ -66,20 +118,7 @@ internal fun FirmwareSettingsSection() {
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
-        if (installing || erasing) return@rememberLauncherForActivityResult
-        installing = true
-        installProgress = 0
-        scope.launch {
-            val error = withContext(Dispatchers.IO) {
-                PspFirmware.install(appContext, uri) { percent ->
-                    scope.launch { installProgress = percent }
-                }
-            }
-            installing = false
-            refresh++
-            val message = if (error == null) installedMessage else "$installFailedMessage: $error"
-            Toast.makeText(context, message, if (error == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
-        }
+        FirmwareTask.install(appContext, uri, installedMessage, installFailedMessage)
     }
 
     val current = status
@@ -160,14 +199,7 @@ internal fun FirmwareSettingsSection() {
                 TextButton(
                     onClick = {
                         showEraseDialog = false
-                        erasing = true
-                        scope.launch {
-                            val error = withContext(Dispatchers.IO) { PspFirmware.erase(appContext) }
-                            erasing = false
-                            refresh++
-                            val message = if (error == null) erasedMessage else "$eraseFailedMessage: $error"
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                        }
+                        FirmwareTask.erase(appContext, erasedMessage, eraseFailedMessage)
                     }
                 ) {
                     Text(stringResource(R.string.settings_firmware_erase))

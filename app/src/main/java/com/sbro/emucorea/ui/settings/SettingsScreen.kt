@@ -1,5 +1,9 @@
 package com.sbro.emucorea.ui.settings
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.derivedStateOf
+import kotlinx.coroutines.delay
 import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.focusFrame
 import androidx.compose.runtime.CompositionLocalProvider
@@ -295,9 +299,13 @@ import com.sbro.emucorea.ui.theme.neon.neonShapeCorners
 import com.sbro.emucorea.ui.common.FadingLazyColumn
 import com.sbro.emucorea.ui.common.fadingVerticalScroll
 
-private enum class SettingsTab {
+internal enum class SettingsTab {
     General, Graphics, DualScreen, Controls, Emulation, Network, Audio, Library, Customization, GameMenu, Updates, Pro, About
 }
+
+/** The list items above a tab's own: the top bar, the tab row and the gap under it. */
+private const val SETTINGS_ITEMS_ABOVE_TAB = 3
+private const val SETTINGS_JUMP_TIME_MS = 4000L
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -311,7 +319,17 @@ fun SettingsScreen(
     onOpenGpuDriverManager: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiStateHolder = viewModel.uiState.collectAsState()
+    val uiState by uiStateHolder
+    // The screen itself shows only these; read through derived state, a changed option composes
+    // just the rows that show it, not the whole screen (rows read [SettingsTabEnv.uiState]).
+    val settingsLoaded by remember(uiStateHolder) { derivedStateOf { uiStateHolder.value.isLoaded } }
+    val proPurchaseMessageResId by remember(uiStateHolder) { derivedStateOf { uiStateHolder.value.proPurchaseMessageResId } }
+    val customizationMessageResId by remember(uiStateHolder) { derivedStateOf { uiStateHolder.value.customizationMessageResId } }
+    val shaderPackMessageResId by remember(uiStateHolder) { derivedStateOf { uiStateHolder.value.shaderPackMessageResId } }
+    val showMediatekCompatibilityNotice by remember(uiStateHolder) {
+        derivedStateOf { uiStateHolder.value.showMediatekCompatibilityNotice }
+    }
     val gamepadDeviceAssignments by GamepadManager.gamepadDeviceAssignmentsState.collectAsState()
     val ignoredGamepadDevices by GamepadManager.ignoredGamepadDevicesState.collectAsState()
     val context = LocalContext.current
@@ -334,8 +352,13 @@ fun SettingsScreen(
     var showResetCustomCoversDialog by rememberSaveable { mutableStateOf(false) }
     var showEmulatorDataLocationDialog by remember { mutableStateOf(false) }
     val pendingCoverUrl = remember { mutableStateOf("") }
-    var searchEnabled by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var searchEnabled by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchJump by remember { mutableStateOf<SettingsJump?>(null) }
+    val closeSearch = {
+        searchEnabled = false
+        searchQuery = ""
+    }
     val selectedTabFocusRequester = remember { FocusRequester() }
     val shouldRequestGamepadFocus = tvUiEnabled || remember { GamepadManager.isGamepadConnected() }
     val scope = rememberCoroutineScope()
@@ -359,29 +382,29 @@ fun SettingsScreen(
     val settingsListState = rememberLazyListState()
     val stickyTabInset = stickyTabTopInset()
     val settingsTabsPinned = rememberStickyTabHeaderPinned(settingsListState, "settings-tabs")
-    val proPurchaseMessage = uiState.proPurchaseMessageResId?.let { stringResource(it) }
+    val proPurchaseMessage = proPurchaseMessageResId?.let { stringResource(it) }
     LaunchedEffect(proPurchaseMessage) {
         val message = proPurchaseMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.clearProPurchaseMessage()
     }
-    val customizationMessage = uiState.customizationMessageResId?.let { stringResource(it) }
+    val customizationMessage = customizationMessageResId?.let { stringResource(it) }
     LaunchedEffect(customizationMessage) {
         val message = customizationMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.clearCustomizationMessage()
     }
-    val shaderPackMessage = uiState.shaderPackMessageResId?.let { stringResource(it) }
+    val shaderPackMessage = shaderPackMessageResId?.let { stringResource(it) }
     LaunchedEffect(shaderPackMessage) {
         val message = shaderPackMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.clearShaderPackMessage()
     }
-    LaunchedEffect(uiState.isLoaded) {
+    LaunchedEffect(settingsLoaded) {
         // Recovery path when the first snapshot was lost to a concurrent state write.
-        if (!uiState.isLoaded) viewModel.ensureSettingsLoaded()
+        if (!settingsLoaded) viewModel.ensureSettingsLoaded()
     }
-    if (!uiState.isLoaded) {
+    if (!settingsLoaded) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -453,9 +476,9 @@ fun SettingsScreen(
     }
     fun selectRelativeTab(offset: Int) {
         val currentIndex = settingsTabs.indexOf(selectedTab).coerceAtLeast(0)
+        searchJump = null
         selectedTab = settingsTabs[(currentIndex + offset + settingsTabs.size) % settingsTabs.size]
-        searchEnabled = false
-        searchQuery = ""
+        closeSearch()
     }
 
     if (showEmulatorDataLocationDialog) {
@@ -536,12 +559,89 @@ fun SettingsScreen(
         onNext = { selectRelativeTab(1) }
     )
 
+    val latestTabCallbacks = SettingsTabCallbacks.Latest(
+        launchGamePicker = launchGamePicker,
+        openEmulatorDataLocationDialog = openEmulatorDataLocationDialog,
+        launchHomeBackgroundPicker = {
+            homeBackgroundPicker.launch(arrayOf("image/*", "video/*"))
+        },
+        launchSideArtworkPicker = {
+            sideArtworkPicker.launch(arrayOf("image/*"))
+        },
+        launchCustomFontPicker = {
+            customFontPicker.launch(
+                arrayOf(
+                    "font/ttf",
+                    "font/otf",
+                    "application/x-font-ttf",
+                    "application/x-font-opentype",
+                    "application/vnd.ms-opentype",
+                    "application/octet-stream"
+                )
+            )
+        },
+        launchCustomSoundPicker = { kind ->
+            pendingSoundKindId = kind.id
+            customSoundPicker.launch(arrayOf("audio/*", "application/ogg"))
+        },
+        launchShaderPackPicker = {
+            shaderPackPicker.launch(arrayOf("application/zip", "application/octet-stream"))
+        },
+        onOpenCoverUrlEditor = {
+            pendingCoverUrl.value = viewModel.uiState.value.coverDownloadBaseUrl.orEmpty()
+            showCoverUrlDialog.value = true
+        },
+        onClearCoverCache = { showClearCoverCacheDialog = true },
+        onResetCustomCovers = { showResetCustomCoversDialog = true },
+        launchSettingsBackupExport = {
+            includeSaveStatesInBackup = false
+            showBackupExportDialog = true
+        },
+        launchSettingsBackupImport = { settingsBackupImporter.launch(arrayOf("application/zip", "*/*")) },
+        launchCloudBackup = { showDriveBackupDialog = true },
+        openLanguageSheet = openLanguageSheet,
+        onRequestGamepadBinding = { padIndex, actionId ->
+            pendingGamepadPadIndex = padIndex
+            pendingGamepadActionId.value = actionId
+        },
+        onOpenGamepadAssignment = { showGamepadAssignmentDialog = true },
+        onOpenProTab = {
+            searchJump = null
+            selectedTab = SettingsTab.Pro
+        },
+        onOpenGpuDriverManager = onOpenGpuDriverManager,
+        onOpenControlsLayoutEditor = onOpenControlsLayoutEditor,
+        onOpenThemeManager = onOpenThemeManager,
+        onOpenTouchControlCreator = onOpenTouchControlCreator
+    )
+    val settingsTabEnv = rememberSettingsTabEnv(viewModel, uiStateHolder, secondaryDisplay, latestTabCallbacks)
+    val density = LocalDensity.current
+
+    // Built when the search first opens, off the main thread; again only for another language.
+    val searchLocales = LocalConfiguration.current.locales
+    val searchIndex by produceState<SettingsSearchIndex?>(null, searchEnabled, searchLocales, settingsTabs) {
+        if (searchEnabled) {
+            value = withContext(Dispatchers.Default) { SettingsSearchIndex.build(context, settingsTabEnv, settingsTabs) }
+        }
+    }
+    val searchHits = remember(searchIndex, searchQuery) { searchIndex?.find(searchQuery) }
+    val openSearchEntry: (SettingsSearchEntry) -> Unit = remember(settingsTabEnv) {
+        { entry ->
+            val key = entry.key?.let { settingsJumpTarget(outlineSettings(settingsTabEnv, entry.tab), it)?.value }
+            searchJump = SettingsJump(entry.tab, key, entry.title)
+            selectedTab = entry.tab
+            closeSearch()
+        }
+    }
+    BackHandler(enabled = searchEnabled) { closeSearch() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontalSystemBarPadding)
     ) {
+        CompositionLocalProvider(LocalSettingsJump provides searchJump) {
         FadingLazyColumn(
             state = settingsListState,
             modifier = Modifier
@@ -551,7 +651,7 @@ fun SettingsScreen(
             item(key = "settings-top-bar") {
             SettingsCompactTopBar(
                 title = stringResource(R.string.settings_title),
-                subtitle = if (searchEnabled) stringResource(R.string.settings_search_subtitle) else selectedTab.label(),
+                subtitle = selectedTab.label(),
                 topInset = (topInset - stickyTabInset).coerceAtLeast(0.dp),
                 onBackClick = onBackClick,
                 menuExpanded = showTopBarMenu,
@@ -562,10 +662,8 @@ fun SettingsScreen(
                 },
                 searchEnabled = searchEnabled,
                 searchQuery = searchQuery,
-                onSearchEnabledChange = {
-                    searchEnabled = it
-                    if (!it) searchQuery = ""
-                },
+                onOpenSearch = { searchEnabled = true },
+                onCloseSearch = closeSearch,
                 onSearchQueryChange = { searchQuery = it }
             )
             }
@@ -578,7 +676,9 @@ fun SettingsScreen(
                         tabs = settingsTabs,
                         selectedTab = selectedTab,
                         onSelected = { tab ->
-                            if (selectedTab == tab) return@SettingsTabRow
+                            // While searching, the open tab's button leads back to the tab.
+                            if (searchEnabled) closeSearch() else if (selectedTab == tab) return@SettingsTabRow
+                            searchJump = null
                             selectedTab = tab
                         },
                         selectedTabFocusRequester = selectedTabFocusRequester
@@ -586,81 +686,65 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "settings-content") {
-                Column(modifier = Modifier.fillMaxWidth()) {
-            SettingsContent(
-                uiState = uiState,
-                selectedTab = selectedTab,
-                secondaryDisplay = secondaryDisplay,
-                context = context,
-                launchGamePicker = launchGamePicker,
-                openEmulatorDataLocationDialog = openEmulatorDataLocationDialog,
-                launchHomeBackgroundPicker = {
-                    homeBackgroundPicker.launch(arrayOf("image/*", "video/*"))
-                },
-                launchSideArtworkPicker = {
-                    sideArtworkPicker.launch(arrayOf("image/*"))
-                },
-                launchCustomFontPicker = {
-                    customFontPicker.launch(
-                        arrayOf(
-                            "font/ttf",
-                            "font/otf",
-                            "application/x-font-ttf",
-                            "application/x-font-opentype",
-                            "application/vnd.ms-opentype",
-                            "application/octet-stream"
+            if (searchQuery.isBlank()) {
+                // One list item per row: only the rows on screen are composed.
+                item(key = "settings-content-top") { Spacer(modifier = Modifier.height(12.dp)) }
+                SettingsListBuilder(this, settingsTabEnv).tab(selectedTab)
+                item(key = "settings-content-bottom") {
+                    Spacer(modifier = Modifier.imePadding().height(24.dp + bottomInset))
+                }
+            } else {
+                item(key = "settings-content-top") { Spacer(modifier = Modifier.height(12.dp)) }
+                val hits = searchHits
+                if (hits != null) {
+                    item(key = "settings-search-title") {
+                        SettingsSectionTitle(
+                            stringResource(R.string.settings_search_results_title) +
+                                if (hits.isEmpty()) "" else " · ${hits.size}"
                         )
-                    )
-                },
-                launchCustomSoundPicker = { kind ->
-                    pendingSoundKindId = kind.id
-                    customSoundPicker.launch(arrayOf("audio/*", "application/ogg"))
-                },
-                launchShaderPackPicker = {
-                    shaderPackPicker.launch(arrayOf("application/zip", "application/octet-stream"))
-                },
-                onOpenCoverUrlEditor = {
-                    pendingCoverUrl.value = uiState.coverDownloadBaseUrl.orEmpty()
-                    showCoverUrlDialog.value = true
-                },
-                onClearCoverCache = { showClearCoverCacheDialog = true },
-                onResetCustomCovers = { showResetCustomCoversDialog = true },
-                launchSettingsBackupExport = {
-                    includeSaveStatesInBackup = false
-                    showBackupExportDialog = true
-                },
-                launchSettingsBackupImport = { settingsBackupImporter.launch(arrayOf("application/zip", "*/*")) },
-                launchCloudBackup = { showDriveBackupDialog = true },
-                openLanguageSheet = openLanguageSheet,
-                onRequestGamepadBinding = { padIndex, actionId ->
-                    pendingGamepadPadIndex = padIndex
-                    pendingGamepadActionId.value = actionId
-                },
-                onOpenGamepadAssignment = { showGamepadAssignmentDialog = true },
-                onOpenProTab = { selectedTab = SettingsTab.Pro },
-                searchQuery = searchQuery,
-                onSearchResultSelected = { tab ->
-                    selectedTab = tab
-                    searchEnabled = false
-                    searchQuery = ""
-                },
-                onOpenControlsLayoutEditor = onOpenControlsLayoutEditor,
-                onOpenThemeManager = onOpenThemeManager,
-                onOpenTouchControlCreator = onOpenTouchControlCreator,
-                onOpenGpuDriverManager = onOpenGpuDriverManager,
-                viewModel = viewModel,
-                topInset = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(bottomInset))
+                    }
+                    if (hits.isEmpty()) {
+                        item(key = "settings-search-empty") {
+                            SettingsCardSlice(CardSlice.Whole) { SettingsSearchEmpty() }
+                        }
+                    }
+                    itemsIndexed(
+                        hits,
+                        key = { _, hit -> "settings-search:${hit.entry.id}" },
+                        contentType = { _, _ -> "settings-search-hit" }
+                    ) { index, hit ->
+                        SettingsCardSlice(CardSlice.of(index, hits.size)) {
+                            SettingsSearchResult(hit, onOpen = openSearchEntry)
+                        }
+                    }
+                }
+                item(key = "settings-content-bottom") {
+                    Spacer(modifier = Modifier.imePadding().height(24.dp + bottomInset))
                 }
             }
         }
+        }
+        LaunchedEffect(searchQuery) {
+            if (searchQuery.isNotBlank()) settingsListState.scrollToItem(0)
+        }
+        LaunchedEffect(selectedTab, searchJump) {
+            val jump = searchJump
+            if (jump?.key == null) {
+                settingsListState.scrollToItem(0)
+            } else {
+                val target = settingsJumpTarget(outlineSettings(settingsTabEnv, jump.tab), jump.key)
+                val tabRowHeight = settingsListState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.key == "settings-tabs" }?.size ?: 0
+                settingsListState.scrollToItem(
+                    index = SETTINGS_ITEMS_ABOVE_TAB + (target?.index ?: 0),
+                    scrollOffset = -(tabRowHeight + with(density) { 12.dp.roundToPx() })
+                )
+                // An option that is off has no row to point out; do not wait for it to appear.
+                delay(SETTINGS_JUMP_TIME_MS)
+                jump.done()
+            }
+        }
         LaunchedEffect(selectedTab) {
-            settingsListState.scrollToItem(0)
             // A shader pack can be downloaded from the in-game Shaders tab;
             // re-read presets when the Graphics tab opens so both stay in sync.
             if (selectedTab == SettingsTab.Graphics) {
@@ -680,7 +764,7 @@ fun SettingsScreen(
         )
     }
 
-    if (uiState.showMediatekCompatibilityNotice) {
+    if (showMediatekCompatibilityNotice) {
         AlertDialog(
             onDismissRequest = viewModel::dismissMediatekCompatibilityNotice,
             icon = {
@@ -984,7 +1068,8 @@ private fun SettingsCompactTopBar(
     onResetAllSettingsClick: () -> Unit,
     searchEnabled: Boolean,
     searchQuery: String,
-    onSearchEnabledChange: (Boolean) -> Unit,
+    onOpenSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
     onSearchQueryChange: (String) -> Unit
 ) {
     HeaderSurface(
@@ -1011,6 +1096,15 @@ private fun SettingsCompactTopBar(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (searchEnabled) {
+                NavigationBackButton(onClick = onCloseSearch)
+                SettingsSearchField(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    modifier = Modifier.weight(1f).padding(start = 10.dp)
+                )
+                return@Row
+            }
             if (onBackClick != null) {
                 NavigationBackButton(
                     onClick = onBackClick
@@ -1023,37 +1117,24 @@ private fun SettingsCompactTopBar(
                     .weight(1f)
                     .padding(start = 14.dp, end = 8.dp)
             ) {
-                if (searchEnabled) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .skipGamepadTextFieldFocus(),
-                        singleLine = true,
-                        shape = neonShape(18.dp),
-                        placeholder = { Text(stringResource(R.string.settings_search_placeholder)) }
-                    )
-                } else {
-                    Text(
-                        text = com.sbro.emucorea.ui.theme.style.themedTitleCase(title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = com.sbro.emucorea.ui.theme.style.themedTitleCase(title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            IconButton(onClick = { onSearchEnabledChange(!searchEnabled) }) {
+            IconButton(onClick = onOpenSearch) {
                 Icon(
-                    imageVector = if (searchEnabled) Icons.Rounded.Close else Icons.Rounded.Search,
+                    imageVector = Icons.Rounded.Search,
                     contentDescription = stringResource(R.string.settings_search),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1101,1306 +1182,6 @@ private fun SettingsTabRow(
 }
 
 @Composable
-private fun SettingsContent(
-    uiState: SettingsUiState,
-    selectedTab: SettingsTab,
-    secondaryDisplay: Display?,
-    searchQuery: String,
-    context: android.content.Context,
-    launchGamePicker: () -> Unit,
-    openEmulatorDataLocationDialog: () -> Unit,
-    launchHomeBackgroundPicker: () -> Unit,
-    launchSideArtworkPicker: () -> Unit,
-    launchCustomFontPicker: () -> Unit,
-    launchCustomSoundPicker: (UiSoundKind) -> Unit,
-    launchShaderPackPicker: () -> Unit,
-    onOpenCoverUrlEditor: () -> Unit,
-    onClearCoverCache: () -> Unit,
-    onResetCustomCovers: () -> Unit,
-    launchSettingsBackupExport: () -> Unit,
-    launchSettingsBackupImport: () -> Unit,
-    launchCloudBackup: () -> Unit,
-    openLanguageSheet: () -> Unit,
-    onRequestGamepadBinding: (Int, String) -> Unit,
-    onOpenGamepadAssignment: () -> Unit,
-    onSearchResultSelected: (SettingsTab) -> Unit,
-    viewModel: SettingsViewModel,
-    topInset: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-    onOpenControlsLayoutEditor: (() -> Unit)? = null,
-    onOpenThemeManager: (() -> Unit)? = null,
-    onOpenTouchControlCreator: (() -> Unit)? = null,
-    onOpenGpuDriverManager: () -> Unit,
-    onOpenProTab: () -> Unit = {}
-) {
-    val gamepadActions = remember { GamepadManager.mappableButtonActions() }
-    val gamepadDeviceAssignments by GamepadManager.gamepadDeviceAssignmentsState.collectAsState()
-    val ignoredGamepadDevices by GamepadManager.ignoredGamepadDevicesState.collectAsState()
-    val defaults = remember { SettingsSnapshot() }
-    val overlayDefaults = remember { OverlayLayoutSnapshot() }
-    val searchEntries = rememberSettingsSearchEntries(secondaryDisplay != null)
-    val floatingQuickActionsEnabled by viewModel.floatingQuickActionsEnabled.collectAsState()
-    val orientationLock by viewModel.orientationLock.collectAsState()
-    val emulationAllowsBothOrientations by viewModel.emulationAllowsBothOrientations.collectAsState()
-    // Kept outside SettingsUiState: that data class already sits at the JVM argument limit.
-    val settingsPreferences = remember(context) { AppPreferences(context) }
-    val touchscreenLeftStick by settingsPreferences.touchscreenLeftStick.collectAsState(
-        initial = AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK
-    )
-    val touchscreenLeftStickSensitivity by settingsPreferences.touchscreenLeftStickSensitivity.collectAsState(
-        initial = AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK_SENSITIVITY
-    )
-    val notSetLabel = stringResource(R.string.settings_not_set)
-    var selectedGamepadPadIndex by rememberSaveable { mutableIntStateOf(0) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .imePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = topInset + 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (searchQuery.isNotBlank()) {
-                SettingsSearchResults(
-                    query = searchQuery,
-                    entries = searchEntries,
-                    onOpen = onSearchResultSelected
-                )
-            } else when (selectedTab) {
-                SettingsTab.General -> {
-                    SettingsSection(title = stringResource(R.string.settings_general_tab)) {
-                        SettingsItem(
-                            icon = Icons.Rounded.Language,
-                            label = stringResource(R.string.settings_language),
-                            value = languageLabel(uiState.languageTag),
-                            onClick = openLanguageSheet,
-                            helpText = stringResource(R.string.help_app_language)
-                        )
-                        val systemTelevision = remember(context) {
-                            TvUiPolicy.isSystemTelevision(context)
-                        }
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_tv_interface),
-                            options = listOf(
-                                TvInterfaceMode.AUTO.preferenceValue to stringResource(R.string.settings_tv_interface_auto),
-                                TvInterfaceMode.STANDARD.preferenceValue to stringResource(R.string.settings_tv_interface_standard),
-                                TvInterfaceMode.TV.preferenceValue to stringResource(R.string.settings_tv_interface_tv)
-                            ),
-                            selectedValue = uiState.tvInterfaceMode.preferenceValue,
-                            onSelect = { value ->
-                                viewModel.setTvInterfaceMode(TvInterfaceMode.fromPreference(value))
-                            },
-                            helpText = stringResource(R.string.settings_help_tv_interface),
-                            onResetToDefault = { viewModel.setTvInterfaceMode(TvInterfaceMode.AUTO) }
-                        )
-                        SettingsInlineNote(
-                            stringResource(
-                                if (systemTelevision) {
-                                    R.string.settings_tv_interface_detected_tv
-                                } else {
-                                    R.string.settings_tv_interface_detected_standard
-                                }
-                            )
-                        )
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_orientation_lock),
-                            options = listOf(
-                                AppPreferences.ORIENTATION_LOCK_AUTO to
-                                    stringResource(R.string.settings_orientation_lock_auto),
-                                AppPreferences.ORIENTATION_LOCK_PORTRAIT to
-                                    stringResource(R.string.settings_orientation_lock_portrait),
-                                AppPreferences.ORIENTATION_LOCK_LANDSCAPE to
-                                    stringResource(R.string.settings_orientation_lock_landscape)
-                            ),
-                            selectedValue = orientationLock,
-                            onSelect = viewModel::setOrientationLock,
-                            helpText = stringResource(R.string.settings_help_orientation_lock),
-                            onResetToDefault = {
-                                viewModel.setOrientationLock(AppPreferences.ORIENTATION_LOCK_AUTO)
-                            }
-                        )
-                        val installedThemePackages by remember {
-                            ThemePackageRepository.getInstance(context)
-                        }.installed.collectAsState()
-                        val themePackageId by viewModel.themePackageId.collectAsState(initial = null)
-                        ThemeSelector(
-                            selected = uiState.themeMode,
-                            isProUnlocked = uiState.isProUnlocked,
-                            customThemeLibrary = uiState.customThemeLibrary,
-                            themePackages = installedThemePackages,
-                            activeThemePackageId = themePackageId,
-                            onSelected = viewModel::setThemeMode,
-                            onThemePackageSelected = { pkg ->
-                                if (pkg.spec.requiresPro && !uiState.isProUnlocked) {
-                                    (context as? Activity)?.let { viewModel.purchasePro(it, source = "theme_package") }
-                                } else {
-                                    viewModel.applyThemePackage(pkg.id, pkg.spec.requiresPro)
-                                }
-                            },
-                            onCustomThemeSelected = { themeId ->
-                                viewModel.saveCustomThemeLibrary(
-                                    uiState.customThemeLibrary.copy(activeThemeId = themeId),
-                                    activate = true
-                                )
-                            },
-                            onProLockedSelected = {
-                                (context as? Activity)?.let(viewModel::purchasePro)
-                            }
-                        )
-                        StoreEntryButton(tab = "themes")
-                        LiveThemeBackgroundsToggle()
-                        SettingsItem(
-                            icon = Icons.Rounded.Palette,
-                            label = stringResource(R.string.settings_theme_manager),
-                            value = if (uiState.isProUnlocked) {
-                                if (uiState.customTheme.name == CustomThemeConfig.DEFAULT_NAME) {
-                                    stringResource(R.string.theme_manager_default_name)
-                                } else {
-                                    uiState.customTheme.name
-                                }
-                            } else {
-                                stringResource(R.string.settings_theme_manager_locked)
-                            },
-                            onClick = { onOpenThemeManager?.invoke() },
-                            helpText = stringResource(R.string.settings_theme_manager_desc),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                            )
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.StayPrimaryPortrait,
-                            title = stringResource(R.string.settings_keep_screen_on),
-                            subtitle = stringResource(R.string.settings_keep_screen_on_desc),
-                            checked = uiState.keepScreenOn,
-                            onCheckedChange = viewModel::setKeepScreenOn,
-                            helpText = stringResource(R.string.settings_help_keep_screen_on),
-                            onResetToDefault = { viewModel.setKeepScreenOn(defaults.keepScreenOn) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.ScreenRotation,
-                            title = stringResource(R.string.settings_emulation_both_orientations),
-                            subtitle = stringResource(R.string.settings_emulation_both_orientations_desc),
-                            checked = emulationAllowsBothOrientations,
-                            onCheckedChange = viewModel::setEmulationAllowsBothOrientations,
-                            helpText = stringResource(R.string.settings_help_emulation_both_orientations),
-                            onResetToDefault = { viewModel.setEmulationAllowsBothOrientations(false) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.PhoneAndroid,
-                            title = stringResource(R.string.settings_respect_display_cutout),
-                            subtitle = stringResource(R.string.settings_respect_display_cutout_desc),
-                            checked = uiState.respectDisplayCutout,
-                            onCheckedChange = viewModel::setRespectDisplayCutout,
-                            helpText = stringResource(R.string.settings_help_respect_display_cutout),
-                            onResetToDefault = { viewModel.setRespectDisplayCutout(defaults.respectDisplayCutout) }
-                        )
-                        ToggleItem(
-                            icon = Icons.AutoMirrored.Rounded.ExitToApp,
-                            title = stringResource(R.string.settings_back_button_exits_game),
-                            subtitle = stringResource(R.string.settings_back_button_exits_game_desc),
-                            checked = uiState.backButtonExitsGame,
-                            onCheckedChange = viewModel::setBackButtonExitsGame,
-                            helpText = stringResource(R.string.settings_help_back_button_exits_game),
-                            onResetToDefault = { viewModel.setBackButtonExitsGame(defaults.backButtonExitsGame) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Save,
-                            title = stringResource(R.string.settings_confirm_save_load_actions),
-                            subtitle = stringResource(R.string.settings_confirm_save_load_actions_desc),
-                            checked = uiState.confirmSaveLoadActions,
-                            onCheckedChange = viewModel::setConfirmSaveLoadActions,
-                            helpText = stringResource(R.string.settings_help_confirm_save_load_actions),
-                            onResetToDefault = { viewModel.setConfirmSaveLoadActions(defaults.confirmSaveLoadActions) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Save,
-                            title = stringResource(R.string.settings_floating_quick_actions),
-                            subtitle = stringResource(R.string.settings_floating_quick_actions_desc),
-                            checked = floatingQuickActionsEnabled,
-                            onCheckedChange = viewModel::setFloatingQuickActionsEnabled,
-                            helpText = stringResource(R.string.settings_help_floating_quick_actions),
-                            onResetToDefault = { viewModel.setFloatingQuickActionsEnabled(false) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Visibility,
-                            title = stringResource(R.string.settings_show_recent_games),
-                            subtitle = stringResource(R.string.settings_show_recent_games_desc),
-                            checked = uiState.showRecentGames,
-                            onCheckedChange = viewModel::setShowRecentGames,
-                            helpText = stringResource(R.string.settings_help_recent_games),
-                            onResetToDefault = { viewModel.setShowRecentGames(defaults.showRecentGames) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Extension,
-                            title = stringResource(R.string.settings_hide_dlc_in_library),
-                            subtitle = stringResource(R.string.settings_hide_dlc_in_library_desc),
-                            checked = uiState.hideDlcInLibrary,
-                            onCheckedChange = viewModel::setHideDlcInLibrary,
-                            helpText = stringResource(R.string.settings_help_hide_dlc_in_library),
-                            onResetToDefault = { viewModel.setHideDlcInLibrary(true) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Search,
-                            title = stringResource(R.string.settings_show_home_search),
-                            subtitle = stringResource(R.string.settings_show_home_search_desc),
-                            checked = uiState.showHomeSearch,
-                            onCheckedChange = viewModel::setShowHomeSearch,
-                            helpText = stringResource(R.string.settings_help_home_search),
-                            onResetToDefault = { viewModel.setShowHomeSearch(defaults.showHomeSearch) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Language,
-                            title = stringResource(R.string.settings_prefer_english_game_titles),
-                            subtitle = stringResource(R.string.settings_prefer_english_game_titles_desc),
-                            checked = uiState.preferEnglishGameTitles,
-                            onCheckedChange = viewModel::setPreferEnglishGameTitles,
-                            helpText = stringResource(R.string.settings_help_prefer_english_game_titles),
-                            onResetToDefault = { viewModel.setPreferEnglishGameTitles(defaults.preferEnglishGameTitles) }
-                        )
-                    }
-                }
-
-                SettingsTab.Customization -> {
-                    ProPromoCard(
-                        variant = ProPromoVariant.THEMES,
-                        modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
-                        onLearnMore = onOpenProTab
-                    )
-                    CustomizationSettingsTab(
-                        uiState = uiState,
-                        onPickBackground = launchHomeBackgroundPicker,
-                        onPickSideArtwork = launchSideArtworkPicker,
-                        onPickCustomFont = launchCustomFontPicker,
-                        onPickCustomSound = launchCustomSoundPicker,
-                        onOpenTouchControlCreator = onOpenTouchControlCreator,
-                        viewModel = viewModel
-                    )
-                }
-
-                SettingsTab.GameMenu -> {
-                    GameMenuSettingsTab(uiState = uiState, viewModel = viewModel)
-                }
-
-                SettingsTab.Audio -> {
-                    SettingsSection(title = stringResource(R.string.settings_audio_control)) {
-                        ToggleItem(
-                            icon = Icons.AutoMirrored.Rounded.VolumeOff,
-                            title = stringResource(R.string.settings_audio_mute),
-                            subtitle = stringResource(R.string.settings_audio_mute_desc),
-                            checked = uiState.audioMuted,
-                            onCheckedChange = viewModel::setAudioMuted,
-                            helpText = stringResource(R.string.settings_help_audio_mute),
-                            onResetToDefault = { viewModel.setAudioMuted(defaults.audioMuted) }
-                        )
-                        SliderItem(
-                            icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                            title = stringResource(R.string.settings_audio_volume),
-                            subtitle = "${uiState.audioVolume}%",
-                            value = uiState.audioVolume.toFloat(),
-                            range = AudioDefaults.VOLUME_MIN.toFloat()..AudioDefaults.VOLUME_MAX.toFloat(),
-                            steps = 0,
-                            onValueChange = { viewModel.setAudioVolume(it.roundToInt()) },
-                            valueLabel = { "${it.roundToInt()}%" },
-                            helpText = stringResource(R.string.settings_help_audio_volume),
-                            onResetToDefault = { viewModel.setAudioVolume(defaults.audioVolume) }
-                        )
-                    }
-
-                    SettingsSection(title = stringResource(R.string.settings_audio_output)) {
-                        SliderItem(
-                            icon = Icons.Rounded.GraphicEq,
-                            title = stringResource(R.string.settings_audio_output_latency),
-                            subtitle = "${uiState.audioOutputLatencyMs} ms",
-                            value = uiState.audioOutputLatencyMs.toFloat(),
-                            range = AudioDefaults.OUTPUT_LATENCY_MS_MIN.toFloat()..
-                                AudioDefaults.OUTPUT_LATENCY_MS_MAX.toFloat(),
-                            steps = 0,
-                            onValueChange = { viewModel.setAudioOutputLatencyMs(it.roundToInt()) },
-                            valueLabel = { "${it.roundToInt()} ms" },
-                            helpText = stringResource(R.string.settings_help_audio_output_latency),
-                            onResetToDefault = {
-                                viewModel.setAudioOutputLatencyMs(defaults.audioOutputLatencyMs)
-                            }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Speed,
-                            title = stringResource(R.string.settings_audio_minimal_latency),
-                            subtitle = stringResource(R.string.settings_audio_minimal_latency_desc),
-                            checked = uiState.audioMinimalOutputLatency,
-                            onCheckedChange = viewModel::setAudioMinimalOutputLatency,
-                            helpText = stringResource(R.string.settings_help_audio_minimal_latency),
-                            onResetToDefault = {
-                                viewModel.setAudioMinimalOutputLatency(defaults.audioMinimalOutputLatency)
-                            }
-                        )
-                    }
-
-                }
-
-                SettingsTab.Controls -> {
-                    ProPromoCard(
-                        variant = ProPromoVariant.CONTROLS,
-                        modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
-                        onLearnMore = onOpenProTab
-                    )
-                    SettingsSection(title = stringResource(R.string.settings_touch_controls)) {
-                        ActionItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_edit_global_controls),
-                            subtitle = stringResource(R.string.settings_edit_global_controls_desc),
-                            actionIcon = Icons.Rounded.Gamepad,
-                            actionLabel = stringResource(R.string.settings_edit_controls_action),
-                            onClick = { onOpenControlsLayoutEditor?.invoke() },
-                            enabled = onOpenControlsLayoutEditor != null
-                        )
-                        StickToggleTargetPicker(
-                            selected = uiState.stickToggleTarget,
-                            onSelect = viewModel::setStickToggleTarget,
-                            helpText = stringResource(R.string.settings_help_stick_toggle_target)
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.TouchApp,
-                            title = stringResource(R.string.settings_overlay_scale),
-                            subtitle = "${uiState.overlayScale}%",
-                            value = uiState.overlayScale.toFloat(),
-                            range = 50f..150f,
-                            steps = 9,
-                            onValueChange = { viewModel.setOverlayScale(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_overlay_scale),
-                            onResetToDefault = { viewModel.setOverlayScale(overlayDefaults.overlayScale) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Visibility,
-                            title = stringResource(R.string.settings_overlay_opacity),
-                            subtitle = "${uiState.overlayOpacity}%",
-                            value = uiState.overlayOpacity.toFloat(),
-                            range = AppPreferences.OVERLAY_OPACITY_MIN.toFloat()..
-                                AppPreferences.OVERLAY_OPACITY_MAX.toFloat(),
-                            steps = AppPreferences.OVERLAY_OPACITY_MAX -
-                                AppPreferences.OVERLAY_OPACITY_MIN - 1,
-                            onValueChange = { viewModel.setOverlayOpacity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_overlay_opacity),
-                            onResetToDefault = { viewModel.setOverlayOpacity(overlayDefaults.overlayOpacity) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.TouchApp,
-                            title = stringResource(R.string.settings_touchscreen_left_stick),
-                            subtitle = stringResource(R.string.settings_touchscreen_left_stick_desc),
-                            checked = touchscreenLeftStick,
-                            onCheckedChange = viewModel::setTouchscreenLeftStick,
-                            helpText = stringResource(R.string.settings_help_touchscreen_left_stick),
-                            onResetToDefault = {
-                                viewModel.setTouchscreenLeftStick(
-                                    AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK
-                                )
-                            }
-                        )
-                        if (touchscreenLeftStick) {
-                            SliderItem(
-                                icon = Icons.Rounded.TouchApp,
-                                title = stringResource(R.string.settings_touchscreen_left_stick_sensitivity),
-                                subtitle = "${touchscreenLeftStickSensitivity}%",
-                                value = touchscreenLeftStickSensitivity.toFloat(),
-                                range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
-                                    AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
-                                steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
-                                    AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
-                                onValueChange = {
-                                    viewModel.setTouchscreenLeftStickSensitivity(it.roundToInt())
-                                },
-                                helpText = stringResource(
-                                    R.string.settings_help_touchscreen_left_stick_sensitivity
-                                ),
-                                onResetToDefault = {
-                                    viewModel.setTouchscreenLeftStickSensitivity(
-                                        AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK_SENSITIVITY
-                                    )
-                                }
-                            )
-                        }
-                        ToggleItem(
-                            icon = Icons.Rounded.TouchApp,
-                            title = stringResource(R.string.settings_touchscreen_right_stick),
-                            subtitle = stringResource(R.string.settings_touchscreen_right_stick_desc),
-                            checked = uiState.touchscreenRightStick,
-                            onCheckedChange = viewModel::setTouchscreenRightStick,
-                            helpText = stringResource(R.string.settings_help_touchscreen_right_stick),
-                            onResetToDefault = {
-                                viewModel.setTouchscreenRightStick(
-                                    AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK
-                                )
-                            }
-                        )
-                        if (uiState.touchscreenRightStick) {
-                            SliderItem(
-                                icon = Icons.Rounded.TouchApp,
-                                title = stringResource(R.string.settings_touchscreen_right_stick_sensitivity),
-                                subtitle = "${uiState.touchscreenRightStickSensitivity}%",
-                                value = uiState.touchscreenRightStickSensitivity.toFloat(),
-                                range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
-                                    AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
-                                steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
-                                    AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
-                                onValueChange = {
-                                    viewModel.setTouchscreenRightStickSensitivity(it.roundToInt())
-                                },
-                                helpText = stringResource(
-                                    R.string.settings_help_touchscreen_right_stick_sensitivity
-                                ),
-                                onResetToDefault = {
-                                    viewModel.setTouchscreenRightStickSensitivity(
-                                        AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK_SENSITIVITY
-                                    )
-                                }
-                            )
-                        }
-                        ToggleItem(
-                            icon = Icons.Rounded.TouchApp,
-                            title = stringResource(R.string.settings_racing_mode),
-                            subtitle = stringResource(R.string.settings_racing_mode_desc),
-                            checked = uiState.racingMode,
-                            onCheckedChange = viewModel::setRacingMode,
-                            helpText = stringResource(R.string.settings_help_racing_mode),
-                            onResetToDefault = { viewModel.setRacingMode(defaults.racingMode) }
-                        )
-                        StickyButtonsSelector(
-                            selected = uiState.stickyButtons,
-                            onSelectionChange = viewModel::setStickyButtons,
-                            helpText = stringResource(R.string.settings_help_sticky_buttons),
-                            onResetToDefault = { viewModel.setStickyButtons(defaults.stickyButtons) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Vibration,
-                            title = stringResource(R.string.settings_touch_haptics),
-                            subtitle = stringResource(R.string.settings_touch_haptics_desc),
-                            checked = uiState.touchHaptics,
-                            onCheckedChange = viewModel::setTouchHaptics,
-                            helpText = stringResource(R.string.settings_help_touch_haptics),
-                            onResetToDefault = { viewModel.setTouchHaptics(defaults.touchHaptics) }
-                        )
-                        // Preset, strength and test only matter while touch haptics are on, like the gyro options below.
-                        if (uiState.touchHaptics) {
-                            ChoiceSection(
-                                title = stringResource(R.string.settings_touch_haptics_preset),
-                                options = touchHapticsPresetOptions(),
-                                selectedValue = uiState.touchHapticsPreset,
-                                onSelect = viewModel::setTouchHapticsPreset,
-                                helpText = stringResource(R.string.settings_help_touch_haptics_preset),
-                                onResetToDefault = { viewModel.setTouchHapticsPreset(defaults.touchHapticsPreset) }
-                            )
-                            SettingsInlineNote(text = stringResource(R.string.settings_touch_haptics_preset_desc))
-                            SliderItem(
-                                icon = Icons.Rounded.Vibration,
-                                title = stringResource(R.string.settings_touch_haptics_strength),
-                                subtitle = "${uiState.touchHapticsStrength}%",
-                                valueLabel = { "${it.roundToInt()}%" },
-                                value = uiState.touchHapticsStrength.toFloat(),
-                                range = 10f..100f,
-                                steps = 8,
-                                onValueChange = { viewModel.setTouchHapticsStrength(it.roundToInt()) },
-                                helpText = stringResource(R.string.settings_help_touch_haptics_strength),
-                                onResetToDefault = { viewModel.setTouchHapticsStrength(defaults.touchHapticsStrength) }
-                            )
-                            ActionItem(
-                                icon = Icons.Rounded.Vibration,
-                                title = stringResource(R.string.settings_touch_haptics_test),
-                                subtitle = stringResource(R.string.settings_touch_haptics_test_desc),
-                                actionIcon = Icons.Rounded.PlayArrow,
-                                actionLabel = stringResource(R.string.settings_action_test),
-                                onClick = {
-                                    viewModel.testTouchHaptics(
-                                        strengthPercent = uiState.touchHapticsStrength,
-                                        preset = uiState.touchHapticsPreset
-                                    )
-                                },
-                                helpText = stringResource(R.string.settings_help_touch_haptics_test)
-                            )
-                        }
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_gyro_mode),
-                            options = gyroModeOptions(),
-                            selectedValue = uiState.gyroMode,
-                            onSelect = viewModel::setGyroMode,
-                            helpText = stringResource(R.string.settings_help_gyro_mode),
-                            onResetToDefault = { viewModel.setGyroMode(defaults.gyroMode) }
-                        )
-                        if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF &&
-                            !AndroidGyroscopeInput.isModeAvailable(context, uiState.gyroMode)
-                        ) {
-                            SettingsInlineNote(text = stringResource(R.string.settings_gyro_unavailable))
-                        }
-                        if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF) {
-                            SliderItem(
-                                icon = Icons.Rounded.ScreenRotation,
-                                title = stringResource(R.string.settings_gyro_sensitivity),
-                                subtitle = "${uiState.gyroSensitivity}%",
-                                valueLabel = { "${it.roundToInt()}%" },
-                                value = uiState.gyroSensitivity.toFloat(),
-                                range = 25f..300f,
-                                steps = 10,
-                                onValueChange = { viewModel.setGyroSensitivity(it.roundToInt()) },
-                                helpText = stringResource(R.string.settings_help_gyro_sensitivity),
-                                onResetToDefault = { viewModel.setGyroSensitivity(defaults.gyroSensitivity) }
-                            )
-                            SliderItem(
-                                icon = Icons.Rounded.Tune,
-                                title = stringResource(R.string.settings_gyro_smoothing),
-                                subtitle = "${uiState.gyroSmoothing}%",
-                                valueLabel = { "${it.roundToInt()}%" },
-                                value = uiState.gyroSmoothing.toFloat(),
-                                range = 0f..90f,
-                                steps = 8,
-                                onValueChange = { viewModel.setGyroSmoothing(it.roundToInt()) },
-                                helpText = stringResource(R.string.settings_help_gyro_smoothing),
-                                onResetToDefault = { viewModel.setGyroSmoothing(defaults.gyroSmoothing) }
-                            )
-                            ToggleItem(
-                                icon = Icons.Rounded.SwapHoriz,
-                                title = stringResource(R.string.settings_gyro_invert_x),
-                                subtitle = stringResource(R.string.settings_gyro_invert_x_desc),
-                                checked = uiState.gyroInvertX,
-                                onCheckedChange = viewModel::setGyroInvertX,
-                                helpText = stringResource(R.string.settings_help_gyro_invert_x),
-                                onResetToDefault = { viewModel.setGyroInvertX(defaults.gyroInvertX) }
-                            )
-                            if (uiState.gyroMode == AppPreferences.GYRO_MODE_AIM) {
-                                ToggleItem(
-                                    icon = Icons.Rounded.SwapVert,
-                                    title = stringResource(R.string.settings_gyro_invert_y),
-                                    subtitle = stringResource(R.string.settings_gyro_invert_y_desc),
-                                    checked = uiState.gyroInvertY,
-                                    onCheckedChange = viewModel::setGyroInvertY,
-                                    helpText = stringResource(R.string.settings_help_gyro_invert_y),
-                                    onResetToDefault = { viewModel.setGyroInvertY(defaults.gyroInvertY) }
-                                )
-                            }
-                        }
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_left_stick_sensitivity),
-                            subtitle = "${uiState.leftStickSensitivity}%",
-                            value = uiState.leftStickSensitivity.toFloat(),
-                            range = 50f..200f,
-                            steps = 14,
-                            onValueChange = { viewModel.setLeftStickSensitivity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_left_stick_sensitivity),
-                            onResetToDefault = { viewModel.setLeftStickSensitivity(overlayDefaults.leftStickSensitivity) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_right_stick_sensitivity),
-                            subtitle = "${uiState.rightStickSensitivity}%",
-                            value = uiState.rightStickSensitivity.toFloat(),
-                            range = 50f..200f,
-                            steps = 14,
-                            onValueChange = { viewModel.setRightStickSensitivity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_right_stick_sensitivity),
-                            onResetToDefault = { viewModel.setRightStickSensitivity(overlayDefaults.rightStickSensitivity) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_invert_left_stick),
-                            subtitle = stringResource(R.string.settings_invert_left_stick_desc),
-                            checked = uiState.invertLeftStick,
-                            onCheckedChange = viewModel::setInvertLeftStick,
-                            helpText = stringResource(R.string.settings_help_invert_left_stick),
-                            onResetToDefault = { viewModel.setInvertLeftStick(false) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_invert_left_stick_horizontal),
-                            subtitle = stringResource(R.string.settings_invert_left_stick_horizontal_desc),
-                            checked = uiState.invertLeftStickHorizontal,
-                            onCheckedChange = viewModel::setInvertLeftStickHorizontal,
-                            helpText = stringResource(R.string.settings_help_invert_left_stick_horizontal),
-                            onResetToDefault = { viewModel.setInvertLeftStickHorizontal(false) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_invert_right_stick),
-                            subtitle = stringResource(R.string.settings_invert_right_stick_desc),
-                            checked = uiState.invertRightStick,
-                            onCheckedChange = viewModel::setInvertRightStick,
-                            helpText = stringResource(R.string.settings_help_invert_right_stick),
-                            onResetToDefault = { viewModel.setInvertRightStick(false) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_invert_right_stick_horizontal),
-                            subtitle = stringResource(R.string.settings_invert_right_stick_horizontal_desc),
-                            checked = uiState.invertRightStickHorizontal,
-                            onCheckedChange = viewModel::setInvertRightStickHorizontal,
-                            helpText = stringResource(R.string.settings_help_invert_right_stick_horizontal),
-                            onResetToDefault = { viewModel.setInvertRightStickHorizontal(false) }
-                        )
-                    }
-                    SettingsSection(title = stringResource(R.string.settings_gamepad_section)) {
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_gamepad_mode),
-                            options = listOf(
-                                1 to stringResource(R.string.settings_gamepad_mode_replace_touch),
-                                0 to stringResource(R.string.settings_gamepad_mode_touch_plus_gamepad)
-                            ),
-                            selectedValue = if (uiState.enableAutoGamepad) 1 else 0,
-                            onSelect = { viewModel.setEnableAutoGamepad(it == 1) },
-                            helpText = stringResource(R.string.settings_help_gamepad_mode),
-                            onResetToDefault = { viewModel.setEnableAutoGamepad(defaults.enableAutoGamepad) }
-                        )
-                        SettingsInlineNote(text = stringResource(R.string.settings_gamepad_mode_desc))
-                        ToggleItem(
-                            icon = Icons.Rounded.SwapHoriz,
-                            title = stringResource(R.string.settings_gamepad_external_player_one),
-                            subtitle = stringResource(R.string.settings_gamepad_external_player_one_desc),
-                            checked = uiState.preferExternalGamepadPlayerOne,
-                            onCheckedChange = viewModel::setPreferExternalGamepadPlayerOne,
-                            helpText = stringResource(R.string.settings_help_gamepad_external_player_one),
-                            onResetToDefault = {
-                                viewModel.setPreferExternalGamepadPlayerOne(
-                                    defaults.preferExternalGamepadPlayerOne
-                                )
-                            }
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.Gamepad,
-                            label = stringResource(R.string.settings_gamepad_assignment_title),
-                            value = if (
-                                gamepadDeviceAssignments.isEmpty() &&
-                                ignoredGamepadDevices.isEmpty()
-                            ) {
-                                stringResource(R.string.settings_gamepad_assignment_auto)
-                            } else {
-                                stringResource(R.string.settings_gamepad_assignment_custom)
-                            },
-                            onClick = onOpenGamepadAssignment,
-                            helpText = stringResource(R.string.settings_help_gamepad_assignment)
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Visibility,
-                            title = stringResource(R.string.settings_gamepad_hide_overlay),
-                            subtitle = stringResource(R.string.settings_gamepad_hide_overlay_desc),
-                            checked = uiState.hideOverlayOnGamepad,
-                            onCheckedChange = viewModel::setHideOverlayOnGamepad,
-                            helpText = stringResource(R.string.settings_help_hide_overlay_on_gamepad),
-                            onResetToDefault = { viewModel.setHideOverlayOnGamepad(overlayDefaults.hideOverlayOnGamepad) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Bolt,
-                            title = stringResource(R.string.settings_fast_control_response),
-                            subtitle = stringResource(R.string.settings_fast_control_response_desc),
-                            checked = uiState.fastControlResponse,
-                            onCheckedChange = viewModel::setFastControlResponse,
-                            helpText = stringResource(R.string.settings_help_fast_control_response),
-                            onResetToDefault = { viewModel.setFastControlResponse(overlayDefaults.fastControlResponse) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Vibration,
-                            title = stringResource(R.string.settings_gamepad_button_haptics),
-                            subtitle = stringResource(R.string.settings_gamepad_button_haptics_desc),
-                            checked = uiState.gamepadButtonHaptics,
-                            onCheckedChange = viewModel::setGamepadButtonHaptics,
-                            helpText = stringResource(R.string.settings_help_gamepad_button_haptics),
-                            onResetToDefault = { viewModel.setGamepadButtonHaptics(defaults.gamepadButtonHaptics) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_gamepad_stick_deadzone),
-                            subtitle = "${uiState.gamepadStickDeadzone}%",
-                            value = uiState.gamepadStickDeadzone.toFloat(),
-                            range = 0f..35f,
-                            steps = 6,
-                            onValueChange = { viewModel.setGamepadStickDeadzone(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_deadzone),
-                            onResetToDefault = { viewModel.setGamepadStickDeadzone(defaults.gamepadStickDeadzone) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_gamepad_left_stick_sensitivity),
-                            subtitle = "${uiState.gamepadLeftStickSensitivity}%",
-                            value = uiState.gamepadLeftStickSensitivity.toFloat(),
-                            range = 50f..200f,
-                            steps = 14,
-                            onValueChange = { viewModel.setGamepadLeftStickSensitivity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_left_stick_sensitivity),
-                            onResetToDefault = { viewModel.setGamepadLeftStickSensitivity(defaults.gamepadLeftStickSensitivity) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_gamepad_right_stick_sensitivity),
-                            subtitle = "${uiState.gamepadRightStickSensitivity}%",
-                            value = uiState.gamepadRightStickSensitivity.toFloat(),
-                            range = 50f..200f,
-                            steps = 14,
-                            onValueChange = { viewModel.setGamepadRightStickSensitivity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_right_stick_sensitivity),
-                            onResetToDefault = { viewModel.setGamepadRightStickSensitivity(defaults.gamepadRightStickSensitivity) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_gamepad_left_stick_negative_deadzone),
-                            subtitle = "${uiState.gamepadLeftStickNegativeDeadzone}%",
-                            value = uiState.gamepadLeftStickNegativeDeadzone.toFloat(),
-                            range = 0f..AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX - 1,
-                            onValueChange = { viewModel.setGamepadLeftStickNegativeDeadzone(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_negative_deadzone),
-                            onResetToDefault = { viewModel.setGamepadLeftStickNegativeDeadzone(defaults.gamepadLeftStickNegativeDeadzone) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_gamepad_right_stick_negative_deadzone),
-                            subtitle = "${uiState.gamepadRightStickNegativeDeadzone}%",
-                            value = uiState.gamepadRightStickNegativeDeadzone.toFloat(),
-                            range = 0f..AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX - 1,
-                            onValueChange = { viewModel.setGamepadRightStickNegativeDeadzone(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_negative_deadzone),
-                            onResetToDefault = { viewModel.setGamepadRightStickNegativeDeadzone(defaults.gamepadRightStickNegativeDeadzone) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_gamepad_left_stick_anti_deadzone),
-                            subtitle = "${uiState.gamepadLeftStickAntiDeadzone}%",
-                            value = uiState.gamepadLeftStickAntiDeadzone.toFloat(),
-                            range = 0f..AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX - 1,
-                            onValueChange = { viewModel.setGamepadLeftStickAntiDeadzone(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_anti_deadzone),
-                            onResetToDefault = { viewModel.setGamepadLeftStickAntiDeadzone(defaults.gamepadLeftStickAntiDeadzone) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_gamepad_right_stick_anti_deadzone),
-                            subtitle = "${uiState.gamepadRightStickAntiDeadzone}%",
-                            value = uiState.gamepadRightStickAntiDeadzone.toFloat(),
-                            range = 0f..AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX - 1,
-                            onValueChange = { viewModel.setGamepadRightStickAntiDeadzone(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_anti_deadzone),
-                            onResetToDefault = { viewModel.setGamepadRightStickAntiDeadzone(defaults.gamepadRightStickAntiDeadzone) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_gamepad_left_stick_curve),
-                            subtitle = "${uiState.gamepadLeftStickCurve}%",
-                            value = uiState.gamepadLeftStickCurve.toFloat(),
-                            range = AppPreferences.GAMEPAD_STICK_CURVE_MIN.toFloat()..AppPreferences.GAMEPAD_STICK_CURVE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_CURVE_MAX - AppPreferences.GAMEPAD_STICK_CURVE_MIN - 1,
-                            onValueChange = { viewModel.setGamepadLeftStickCurve(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_curve),
-                            onResetToDefault = { viewModel.setGamepadLeftStickCurve(defaults.gamepadLeftStickCurve) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Gamepad,
-                            title = stringResource(R.string.settings_gamepad_right_stick_curve),
-                            subtitle = "${uiState.gamepadRightStickCurve}%",
-                            value = uiState.gamepadRightStickCurve.toFloat(),
-                            range = AppPreferences.GAMEPAD_STICK_CURVE_MIN.toFloat()..AppPreferences.GAMEPAD_STICK_CURVE_MAX.toFloat(),
-                            steps = AppPreferences.GAMEPAD_STICK_CURVE_MAX - AppPreferences.GAMEPAD_STICK_CURVE_MIN - 1,
-                            onValueChange = { viewModel.setGamepadRightStickCurve(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_gamepad_stick_curve),
-                            onResetToDefault = { viewModel.setGamepadRightStickCurve(defaults.gamepadRightStickCurve) }
-                        )
-                    }
-                    SettingsSection(title = stringResource(R.string.settings_gamepad_mapping_title)) {
-                        val selectedBindings = uiState.gamepadBindingsByPad[selectedGamepadPadIndex].orEmpty()
-                        val connectedControllerName = GamepadManager.connectedControllerName(selectedGamepadPadIndex)
-                        FadingLazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .tvFocusGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(end = 4.dp)
-                        ) {
-                            items(listOf(0)) { padIndex ->
-                                val interactionSource = remember { MutableInteractionSource() }
-                                FilterChip(
-                                    shape = neonChipShape(),
-                                    selected = selectedGamepadPadIndex == padIndex,
-                                    onClick = { selectedGamepadPadIndex = padIndex },
-                                    interactionSource = interactionSource,
-                                    colors = premiumFilterChipColors(),
-                                    label = { Text(gamepadPlayerLabel(padIndex)) }
-                                )
-                            }
-                        }
-                        SettingsInlineNote(
-                            text = connectedControllerName?.let {
-                                stringResource(
-                                    R.string.settings_gamepad_mapping_player_connected,
-                                    gamepadPlayerLabel(selectedGamepadPadIndex),
-                                    it
-                                )
-                            } ?: stringResource(
-                                R.string.settings_gamepad_mapping_player_disconnected,
-                                gamepadPlayerLabel(selectedGamepadPadIndex)
-                            )
-                        )
-                        for (action in gamepadActions) {
-                            val isCustomBinding = selectedBindings.containsKey(action.id)
-                            GamepadBindingRow(
-                                title = gamepadActionLabel(action.id),
-                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
-                                    ?: stringResource(R.string.settings_not_set),
-                                autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) null else {
-                                    stringResource(R.string.settings_gamepad_mapping_auto_format)
-                                },
-                                onBindClick = { onRequestGamepadBinding(selectedGamepadPadIndex, action.id) },
-                                onClearClick = if (isCustomBinding) {
-                                    { viewModel.clearGamepadBinding(selectedGamepadPadIndex, action.id) }
-                                } else {
-                                    null
-                                }
-                            )
-                        }
-                        SettingsItem(
-                            icon = Icons.Rounded.SettingsSuggest,
-                            label = stringResource(R.string.settings_gamepad_mapping_reset_title),
-                            value = stringResource(R.string.settings_gamepad_mapping_reset_desc),
-                            onClick = { viewModel.resetGamepadBindingsForPad(selectedGamepadPadIndex) }
-                        )
-                    }
-
-                    ControlsRemapSettingsSection()
-                    GlobalKeyboardMouseSettingsSection()
-
-                    SettingsSection(title = stringResource(R.string.settings_core_input)) {
-                        var coreControlsVersion by remember { mutableIntStateOf(0) }
-                        CoreOptionSettingsRows(
-                            options = remember { PpssppCoreOptions.controlsOptions() },
-                            version = coreControlsVersion,
-                            onValueChange = { key, value ->
-                                NativeApp.setCoreOption(key, value)
-                                coreControlsVersion++
-                            }
-                        )
-                    }
-                }
-
-                SettingsTab.Library -> {
-                    val gameDisplayName = if (uiState.gamePaths.isEmpty()) {
-                        notSetLabel
-                    } else {
-                        stringResource(R.string.settings_game_folders_count, uiState.gamePaths.size)
-                    }
-                    val emulatorDataDisplayName = when {
-                        uiState.emulatorDataPath.isNullOrBlank() -> stringResource(
-                            R.string.emulator_data_location_internal
-                        )
-                        uiState.sdCardDataPath != null && uiState.emulatorDataPath == uiState.sdCardDataPath -> {
-                            stringResource(R.string.emulator_data_location_sd_card)
-                        }
-                        else -> DocumentPathResolver.getFallbackDisplayName(uiState.emulatorDataPath)
-                    }
-                    val builtInCoverSourceLabel = stringResource(R.string.settings_cover_download_url_builtin)
-                    val coverDownloadDisabledLabel = stringResource(R.string.settings_cover_download_url_disabled)
-                    val customCoverSourceLabel = stringResource(R.string.settings_cover_download_url_custom)
-                    val coverUrlDisplay = if (!uiState.coverDownloadBaseUrl.isNullOrBlank()) {
-                        customCoverSourceLabel
-                    } else if (uiState.coverArtStyle == AppPreferences.COVER_ART_STYLE_DISABLED) {
-                        coverDownloadDisabledLabel
-                    } else {
-                        builtInCoverSourceLabel
-                    }
-                    SettingsSection(title = stringResource(R.string.settings_paths)) {
-                        SettingsItem(
-                            icon = Icons.Rounded.FolderOpen,
-                            label = stringResource(R.string.settings_game_path),
-                            value = gameDisplayName,
-                            onClick = launchGamePicker,
-                            helpText = stringResource(R.string.settings_help_game_path)
-                        )
-                        uiState.gamePaths.forEach { path ->
-                            SettingsItem(
-                                icon = Icons.Rounded.DeleteOutline,
-                                label = DocumentPathResolver.getFallbackDisplayName(path),
-                                value = stringResource(R.string.game_folders_remove),
-                                onClick = { viewModel.removeGamePath(path) }
-                            )
-                        }
-                        SettingsItem(
-                            icon = Icons.Rounded.SaveAs,
-                            label = stringResource(R.string.emulator_data_location_title),
-                            value = emulatorDataDisplayName,
-                            onClick = openEmulatorDataLocationDialog,
-                            helpText = stringResource(R.string.emulator_data_location_description)
-                        )
-                    }
-
-                    SettingsSection(title = stringResource(R.string.settings_covers_tab)) {
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_cover_art_style),
-                            options = listOf(
-                                AppPreferences.COVER_ART_STYLE_3D to stringResource(R.string.settings_cover_art_style_3d),
-                                AppPreferences.COVER_ART_STYLE_DISABLED to stringResource(R.string.settings_cover_art_style_off),
-                                AppPreferences.COVER_ART_STYLE_DEFAULT to stringResource(R.string.settings_cover_art_style_flat)
-                            ),
-                            selectedValue = uiState.coverArtStyle,
-                            onSelect = viewModel::setCoverArtStyle,
-                            helpText = stringResource(R.string.settings_help_cover_art_style),
-                              onResetToDefault = { viewModel.setCoverArtStyle(AppPreferences.COVER_ART_STYLE_3D) }
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.Link,
-                            label = stringResource(R.string.settings_cover_download_url),
-                            value = coverUrlDisplay,
-                            onClick = onOpenCoverUrlEditor
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.DeleteOutline,
-                            label = stringResource(R.string.settings_clear_cover_cache),
-                            value = stringResource(R.string.settings_clear_cover_cache_desc),
-                            onClick = onClearCoverCache
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.Restore,
-                            label = stringResource(R.string.settings_reset_custom_covers),
-                            value = stringResource(R.string.settings_reset_custom_covers_desc),
-                            onClick = onResetCustomCovers
-                        )
-                    }
-
-                    SettingsSection(title = stringResource(R.string.settings_backup_section_title)) {
-                        SettingsItem(
-                            icon = Icons.Rounded.Save,
-                            label = stringResource(R.string.settings_backup_export_title),
-                            value = stringResource(R.string.settings_backup_export_desc),
-                            onClick = launchSettingsBackupExport
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.FolderOpen,
-                            label = stringResource(R.string.settings_backup_restore_title),
-                            value = stringResource(R.string.settings_backup_restore_desc),
-                            onClick = launchSettingsBackupImport
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.CloudSync,
-                            label = stringResource(R.string.drive_title),
-                            value = stringResource(R.string.drive_private),
-                            onClick = launchCloudBackup
-                        )
-                    }
-                }
-
-                SettingsTab.Graphics -> {
-                    SettingsSection(title = stringResource(R.string.settings_graphics_tab)) {
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_renderer),
-                            options = listOf(
-                                12 to stringResource(R.string.settings_renderer_opengl),
-                                14 to stringResource(R.string.settings_renderer_vulkan),
-                                13 to stringResource(R.string.settings_renderer_software)
-                            ),
-                            selectedValue = RendererDefaults.normalizeAndroidRenderer(uiState.renderer),
-                            onSelect = viewModel::setRenderer,
-                            helpText = stringResource(R.string.settings_help_renderer),
-                            onResetToDefault = { viewModel.setRenderer(defaults.renderer) }
-                        )
-                        if (customGpuDriversSupported()) {
-                            val driverState by viewModel.driverUiState.collectAsState()
-                            val activeDriverName = driverState.customDriverPath
-                                ?.takeIf { driverState.gpuDriverType == 1 }
-                                ?.let { java.io.File(it).parentFile?.name ?: java.io.File(it).name }
-                            SettingsItem(
-                                icon = Icons.Rounded.Tune,
-                                label = stringResource(R.string.settings_gpu_driver_manager_title),
-                                value = activeDriverName ?: stringResource(R.string.settings_gpu_driver_system),
-                                onClick = onOpenGpuDriverManager,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                            )
-                        }
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_aspect_ratio),
-                            options = listOf(
-                                1 to stringResource(R.string.settings_aspect_ratio_auto),
-                                2 to stringResource(R.string.settings_aspect_ratio_43),
-                                3 to stringResource(R.string.settings_aspect_ratio_169),
-                                4 to stringResource(R.string.settings_aspect_ratio_107),
-                                0 to stringResource(R.string.emulation_aspect_stretch)
-                            ),
-                            selectedValue = uiState.aspectRatio,
-                            onSelect = viewModel::setAspectRatio,
-                            helpText = stringResource(R.string.settings_help_aspect_ratio),
-                            onResetToDefault = { viewModel.setAspectRatio(defaults.aspectRatio) }
-                        )
-                        // Internal resolution is the app-level "Image Quality"
-                        // setting. Exposing the raw core option here (1x, 2x, ...)
-                        // duplicated the setting under a different name than the
-                        // in-game menu / game manager, and persisted a global
-                        // core-option override that shadowed per-game values.
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_upscale),
-                            options = buildUpscaleOptions(
-                                stringResource(R.string.settings_upscale_native),
-                                EmulatorBridge.getMaxUpscaleMultiplier(uiState.renderer)
-                            ),
-                            selectedValue = upscaleMultiplierKey(uiState.upscaleMultiplier),
-                            onSelect = { key ->
-                                viewModel.setUpscaleMultiplier(upscaleKeyToMultiplier(key))
-                            },
-                            helpText = stringResource(R.string.settings_help_upscale),
-                            onResetToDefault = {
-                                viewModel.setUpscaleMultiplier(defaults.upscaleMultiplier)
-                            }
-                        )
-                        var coreGraphicsVersion by remember { mutableIntStateOf(0) }
-                        ToggleItem(
-                            icon = Icons.Rounded.AutoFixHigh,
-                            title = stringResource(R.string.settings_retroarch_shaders),
-                            subtitle = stringResource(R.string.settings_retroarch_shaders_desc),
-                            checked = uiState.shaderChainEnabled,
-                            onCheckedChange = viewModel::setShaderChainEnabled,
-                            helpText = stringResource(R.string.settings_help_retroarch_shaders),
-                            onResetToDefault = { viewModel.setShaderChainEnabled(false) }
-                        )
-                        ShaderPresetSelector(
-                            title = stringResource(R.string.settings_shader_preset),
-                            presets = uiState.shaderPresets,
-                            selectedPath = uiState.shaderChainPreset,
-                            onSelect = viewModel::setShaderChainPreset,
-                            onRemove = viewModel::removeShaderPresets,
-                            helpText = stringResource(R.string.settings_help_shader_preset)
-                        )
-                        ShaderPackDownloadItem(
-                            installed = uiState.isShaderPackInstalled,
-                            busy = uiState.isShaderPackBusy,
-                            progress = uiState.shaderPackProgress,
-                            onClick = viewModel::downloadOfficialShaderPack
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.FolderOpen,
-                            label = stringResource(R.string.settings_shader_pack_import),
-                            value = stringResource(R.string.settings_shader_pack_import_desc),
-                            onClick = launchShaderPackPicker
-                        )
-                        CoreOptionSettingsRows(
-                            options = remember(uiState.renderer) {
-                                PpssppCoreOptions.graphicsOptions(
-                                    RendererDefaults.normalizeAndroidRenderer(uiState.renderer)
-                                )
-                            },
-                            version = coreGraphicsVersion,
-                            onValueChange = { key, value ->
-                                NativeApp.setCoreOption(key, value)
-                                coreGraphicsVersion++
-                            }
-                        )
-                    }
-
-                }
-
-                SettingsTab.Emulation -> {
-                    SettingsSection(title = stringResource(R.string.emulation_performance_stats)) {
-                        ToggleItem(
-                            icon = Icons.Rounded.Speed,
-                            title = stringResource(R.string.settings_show_fps),
-                            subtitle = stringResource(R.string.settings_show_fps_desc),
-                            checked = uiState.showFps,
-                            onCheckedChange = viewModel::setShowFps,
-                            helpText = stringResource(R.string.settings_help_show_fps),
-                            onResetToDefault = { viewModel.setShowFps(defaults.showFps) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.FastForward,
-                            title = stringResource(R.string.settings_frame_limit),
-                            subtitle = stringResource(R.string.settings_frame_limit_desc),
-                            checked = uiState.frameLimitEnabled,
-                            onCheckedChange = viewModel::setFrameLimitEnabled,
-                            helpText = stringResource(R.string.settings_frame_limit_desc),
-                            onResetToDefault = { viewModel.setFrameLimitEnabled(defaults.frameLimitEnabled) }
-                        )
-                        ToggleItem(
-                            icon = Icons.Rounded.Restore,
-                            title = stringResource(R.string.settings_rewind),
-                            subtitle = stringResource(R.string.settings_rewind_desc),
-                            checked = uiState.rewindEnabled,
-                            onCheckedChange = viewModel::setRewindEnabled,
-                            helpText = stringResource(R.string.settings_rewind_desc),
-                            onResetToDefault = { viewModel.setRewindEnabled(defaults.rewindEnabled) }
-                        )
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_target_fps),
-                            options = TARGET_FPS_CHOICES.map { fps ->
-                                fps to if (fps == 0) {
-                                    stringResource(R.string.settings_aspect_ratio_auto)
-                                } else {
-                                    stringResource(R.string.settings_fps_value, fps)
-                                }
-                            },
-                            selectedValue = uiState.targetFps,
-                            onSelect = viewModel::setTargetFps,
-                            helpText = stringResource(R.string.settings_target_fps_desc),
-                            onResetToDefault = { viewModel.setTargetFps(defaults.targetFps) }
-                        )
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_fps_overlay_mode),
-                            options = listOf(
-                                FPS_OVERLAY_MODE_SIMPLE to stringResource(R.string.settings_fps_overlay_mode_simple),
-                                FPS_OVERLAY_MODE_DETAILED to stringResource(R.string.settings_fps_overlay_mode_detailed)
-                            ),
-                            selectedValue = uiState.fpsOverlayMode,
-                            onSelect = viewModel::setFpsOverlayMode,
-                            helpText = stringResource(R.string.settings_help_fps_overlay_mode),
-                            onResetToDefault = { viewModel.setFpsOverlayMode(defaults.fpsOverlayMode) }
-                        )
-                        ChoiceSection(
-                            title = stringResource(R.string.settings_fps_overlay_position),
-                            options = fpsOverlayCornerOptions(),
-                            selectedValue = uiState.fpsOverlayCorner,
-                            onSelect = viewModel::setFpsOverlayCorner,
-                            helpText = stringResource(R.string.settings_help_fps_overlay_position),
-                            onResetToDefault = { viewModel.setFpsOverlayCorner(defaults.fpsOverlayCorner) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.FormatSize,
-                            title = stringResource(R.string.settings_fps_overlay_scale),
-                            subtitle = stringResource(R.string.settings_fps_overlay_scale_value, uiState.fpsOverlayScale),
-                            value = uiState.fpsOverlayScale.toFloat(),
-                            range = AppPreferences.MIN_FPS_OVERLAY_SCALE.toFloat()..AppPreferences.MAX_FPS_OVERLAY_SCALE.toFloat(),
-                            steps = 24,
-                            onValueChange = { viewModel.setFpsOverlayScale(it.toInt()) },
-                            valueLabel = { "${it.toInt()}%" },
-                            helpText = stringResource(R.string.settings_help_fps_overlay_scale),
-                            onResetToDefault = { viewModel.setFpsOverlayScale(defaults.fpsOverlayScale) }
-                        )
-                        if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_DETAILED) {
-                            BitmaskChoiceSection(
-                                title = stringResource(R.string.settings_fps_overlay_metrics),
-                                options = fpsOverlayMetricOptions(),
-                                selectedMask = uiState.fpsOverlayMetrics,
-                                onToggle = { metric ->
-                                    viewModel.setFpsOverlayMetrics(uiState.fpsOverlayMetrics xor metric)
-                                },
-                                helpText = stringResource(R.string.settings_help_fps_overlay_metrics),
-                                onResetToDefault = { viewModel.setFpsOverlayMetrics(defaults.fpsOverlayMetrics) }
-                            )
-                        }
-                    }
-
-                    FirmwareSettingsSection()
-
-                    SettingsSection(title = stringResource(R.string.settings_core_cpu)) {
-                        var coreEmulationVersion by remember { mutableIntStateOf(0) }
-                        CoreOptionSettingsRows(
-                            options = remember { PpssppCoreOptions.emulationOptions() },
-                            version = coreEmulationVersion,
-                            onValueChange = { key, value ->
-                                NativeApp.setCoreOption(key, value)
-                                coreEmulationVersion++
-                            }
-                        )
-                    }
-                }
-
-                SettingsTab.Network -> {
-                    SettingsSection(title = stringResource(R.string.settings_network_tab)) {
-                        var coreNetworkVersion by remember { mutableIntStateOf(0) }
-                        CoreOptionSettingsRows(
-                            options = remember { PpssppCoreOptions.networkOptions() },
-                            version = coreNetworkVersion,
-                            onValueChange = { key, value ->
-                                NativeApp.setCoreOption(key, value)
-                                coreNetworkVersion++
-                            }
-                        )
-                    }
-                }
-
-
-                SettingsTab.DualScreen -> {
-                    if (secondaryDisplay != null) {
-                        SettingsSection(title = stringResource(R.string.settings_dual_screen_tab)) {
-                            SecondaryDisplaySettingsRows(secondaryDisplay, Modifier.padding(horizontal = 16.dp))
-                        }
-                    }
-                }
-
-                SettingsTab.Updates -> {
-                    AppUpdateTab(
-                        state = uiState.appUpdate,
-                        onLoadReleaseHistory = { force -> viewModel.loadAppReleaseHistory(showErrors = true, force = force) }
-                    )
-                }
-
-                SettingsTab.Pro -> {
-                    ProSettingsTab(
-                        uiState = uiState,
-                        onPurchase = { (context as? Activity)?.let { viewModel.purchasePro(it, source = "settings") } },
-                        onPurchaseTier = { tier ->
-                            (context as? Activity)?.let { activity ->
-                                viewModel.purchasePro(activity, tier, "settings")
-                            }
-                        },
-                        onRestore = viewModel::restoreProPurchases,
-                        onApplyCrimson = { viewModel.setThemeMode(ThemeMode.PRO) }
-                    )
-                }
-
-                SettingsTab.About -> {
-                    SettingsSection(title = stringResource(R.string.settings_about)) {
-                        SettingsItem(
-                            icon = Icons.Rounded.Info,
-                            label = stringResource(R.string.settings_version),
-                            value = uiState.appVersion,
-                            onClick = { }
-                        )
-                        SettingsItem(
-                            icon = Icons.Rounded.Memory,
-                            label = stringResource(R.string.settings_emulator_core),
-                              value = listOf(uiState.coreName, uiState.coreVersion)
-                                  .filter(String::isNotBlank).joinToString(" "),
-                            onClick = { }
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_app),
-                            body = stringResource(R.string.settings_about_app_desc)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_studio),
-                            body = stringResource(R.string.settings_about_studio_desc)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_website),
-                            body = stringResource(R.string.settings_about_website_desc),
-                            linkLabel = stringResource(R.string.settings_about_website_link),
-                            linkUrl = stringResource(R.string.settings_about_website_url)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_app_source),
-                            body = stringResource(R.string.settings_about_app_source_desc),
-                            linkLabel = stringResource(R.string.settings_about_app_source_link),
-                            linkUrl = stringResource(R.string.settings_about_app_source_url)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_core_source),
-                            body = stringResource(R.string.settings_about_core_source_desc),
-                            linkLabel = stringResource(R.string.settings_about_core_source_link),
-                            linkUrl = stringResource(R.string.settings_about_core_source_url)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_support_project),
-                            body = stringResource(R.string.settings_about_support_project_desc),
-                            linkLabel = stringResource(R.string.settings_about_support_project_link),
-                            linkUrl = stringResource(R.string.settings_about_support_project_url)
-                        )
-                        AboutNote(
-                            title = stringResource(R.string.settings_about_more_apps),
-                            body = stringResource(R.string.settings_about_more_apps_desc),
-                            linkLabel = stringResource(R.string.settings_about_more_apps_link),
-                            linkUrl = stringResource(R.string.settings_about_more_apps_url)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun homeBackgroundPresetLabel(preset: HomeBackgroundPreset): String = stringResource(
     when (preset) {
         HomeBackgroundPreset.OLYMPUS -> R.string.settings_customization_background_preset_olympus
@@ -2416,7 +1197,7 @@ private fun homeBackgroundPresetLabel(preset: HomeBackgroundPreset): String = st
 )
 
 @Composable
-private fun CustomizationSettingsTab(
+internal fun CustomizationSettingsTab(
     uiState: SettingsUiState,
     onPickBackground: () -> Unit,
     onPickSideArtwork: () -> Unit,
@@ -3128,7 +1909,7 @@ private fun UiSoundSettingsSection(
     }
 }
 @Composable
-private fun GameMenuSettingsTab(
+internal fun GameMenuSettingsTab(
     uiState: SettingsUiState,
     viewModel: SettingsViewModel
 ) {
@@ -3202,7 +1983,9 @@ private fun GameMenuLayoutStylePicker(
 ) {
     Text(
         text = stringResource(R.string.settings_game_menu_layout_section),
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier
+            .settingsJumpAnchor(stringResource(R.string.settings_game_menu_layout_section))
+            .padding(horizontal = 20.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.primary
     )
@@ -3227,7 +2010,7 @@ private fun GameMenuLayoutStylePicker(
 }
 
 @Composable
-private fun StickToggleTargetPicker(
+internal fun StickToggleTargetPicker(
     selected: Int,
     onSelect: (Int) -> Unit,
     helpText: String? = null
@@ -3284,7 +2067,9 @@ private fun DrawerVisualStylePicker(
 ) {
     Text(
         text = stringResource(R.string.settings_customization_drawer_style),
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier
+            .settingsJumpAnchor(stringResource(R.string.settings_customization_drawer_style))
+            .padding(horizontal = 20.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.primary
     )
@@ -3763,7 +2548,7 @@ private fun gameMenuSectionLabel(section: GameMenuSectionId): String = when (sec
 }
 
 @Composable
-private fun AboutNote(
+internal fun AboutNote(
     title: String,
     body: String,
     linkLabel: String? = null,
@@ -3821,15 +2606,8 @@ private fun openUriInChrome(context: android.content.Context, url: String) {
     }
 }
 
-private fun normalizeSettingsSearchToken(value: String): String {
-    return value
-        .lowercase()
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
-        .trim()
-}
-
 @Composable
-private fun ThemeSelector(
+internal fun ThemeSelector(
     selected: ThemeMode,
     isProUnlocked: Boolean,
     customThemeLibrary: CustomThemeLibrary,
@@ -3965,7 +2743,7 @@ internal fun SettingsSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val neon = LocalNeonTheme.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = Modifier.settingsJumpAnchor(title, inset = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = if (neon) title.uppercase() else title,
             style = MaterialTheme.typography.titleLarge.copy(
@@ -4036,6 +2814,7 @@ internal fun SettingsItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
+            .settingsJumpAnchor(label)
             .neonCornerAccent(
                 accent = neonAccentColor(label.hashCode().mod(3)),
                 markSize = 9.dp
@@ -4145,170 +2924,8 @@ internal fun SettingsItem(
     }
 }
 
-private data class SettingsSearchEntry(
-    val tab: SettingsTab,
-    val title: String,
-    val summary: String
-)
-
 @Composable
-private fun rememberSettingsSearchEntries(hasSecondaryDisplay: Boolean): List<SettingsSearchEntry> {
-    @Composable
-    fun entry(tab: SettingsTab, @StringRes titleRes: Int): SettingsSearchEntry {
-        return SettingsSearchEntry(tab = tab, title = stringResource(titleRes), summary = tab.label())
-    }
-    return listOfNotNull(
-        entry(SettingsTab.General, R.string.settings_language),
-        entry(SettingsTab.General, R.string.settings_tv_interface),
-        entry(SettingsTab.General, R.string.settings_theme),
-        entry(SettingsTab.General, R.string.settings_theme_manager),
-        entry(SettingsTab.Customization, R.string.settings_customization_background),
-        entry(SettingsTab.Customization, R.string.settings_customization_grid_size),
-        entry(SettingsTab.Customization, R.string.settings_customization_font),
-        entry(SettingsTab.Customization, R.string.settings_customization_font_size),
-        entry(SettingsTab.Customization, R.string.settings_customization_music_section),
-        entry(SettingsTab.Customization, R.string.settings_customization_click_sound_section),
-        entry(SettingsTab.Customization, R.string.settings_customization_menu_sound_section),
-        entry(SettingsTab.Customization, R.string.settings_customization_touch_controls_style),
-        entry(SettingsTab.Customization, R.string.settings_customization_drawer_style),
-        entry(SettingsTab.Customization, R.string.settings_customization_touch_press_effect),
-        entry(SettingsTab.GameMenu, R.string.game_menu_edge_handle),
-        entry(SettingsTab.GameMenu, R.string.settings_game_menu_tabs_section),
-        entry(SettingsTab.GameMenu, R.string.settings_game_menu_layout_section),
-        entry(SettingsTab.GameMenu, R.string.settings_game_menu_session_sections),
-        entry(SettingsTab.General, R.string.settings_keep_screen_on),
-        entry(SettingsTab.General, R.string.settings_emulation_both_orientations),
-        entry(SettingsTab.General, R.string.settings_respect_display_cutout),
-        entry(SettingsTab.General, R.string.settings_orientation_lock),
-        entry(SettingsTab.General, R.string.settings_back_button_exits_game),
-        entry(SettingsTab.General, R.string.settings_confirm_save_load_actions),
-        entry(SettingsTab.General, R.string.settings_floating_quick_actions),
-        entry(SettingsTab.General, R.string.settings_show_recent_games),
-        entry(SettingsTab.General, R.string.settings_hide_dlc_in_library),
-        entry(SettingsTab.General, R.string.settings_show_home_search),
-        entry(SettingsTab.General, R.string.settings_prefer_english_game_titles),
-        entry(SettingsTab.Audio, R.string.settings_audio_volume),
-        entry(SettingsTab.Audio, R.string.settings_audio_mute),
-        entry(SettingsTab.Audio, R.string.settings_audio_output_latency),
-        entry(SettingsTab.Audio, R.string.settings_audio_minimal_latency),
-        entry(SettingsTab.Controls, R.string.settings_overlay_scale),
-        entry(SettingsTab.Controls, R.string.settings_overlay_opacity),
-        entry(SettingsTab.Controls, R.string.settings_touchscreen_right_stick),
-        entry(SettingsTab.Controls, R.string.settings_touchscreen_right_stick_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_racing_mode),
-        entry(SettingsTab.Controls, R.string.settings_left_stick_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_right_stick_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_invert_left_stick),
-        entry(SettingsTab.Controls, R.string.settings_invert_left_stick_horizontal),
-        entry(SettingsTab.Controls, R.string.settings_invert_right_stick),
-        entry(SettingsTab.Controls, R.string.settings_invert_right_stick_horizontal),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_mode),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_external_player_one),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_assignment_title),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_hide_overlay),
-        entry(SettingsTab.Controls, R.string.settings_fast_control_response),
-        entry(SettingsTab.Controls, R.string.settings_touch_haptics),
-        entry(SettingsTab.Controls, R.string.settings_touch_haptics_preset),
-        entry(SettingsTab.Controls, R.string.settings_touch_haptics_strength),
-        entry(SettingsTab.Controls, R.string.settings_touch_haptics_test),
-        entry(SettingsTab.Controls, R.string.settings_gyro_mode),
-        entry(SettingsTab.Controls, R.string.settings_gyro_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_gyro_smoothing),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_stick_deadzone),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_left_stick_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_right_stick_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_left_stick_negative_deadzone),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_right_stick_negative_deadzone),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_left_stick_anti_deadzone),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_right_stick_anti_deadzone),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_left_stick_curve),
-        entry(SettingsTab.Controls, R.string.settings_gamepad_right_stick_curve),
-        entry(SettingsTab.Controls, R.string.controls_remap_title),
-        entry(SettingsTab.Controls, R.string.controls_floating_left_stick),
-        entry(SettingsTab.Controls, R.string.controls_floating_right_stick),
-        entry(SettingsTab.Controls, R.string.controls_touch_stick_deadzone),
-        entry(SettingsTab.Controls, R.string.controls_touch_stick_response),
-        entry(SettingsTab.Controls, R.string.controls_touch_stick_snap8),
-        entry(SettingsTab.Controls, R.string.controls_overlay_auto_dim),
-        entry(SettingsTab.Controls, R.string.controls_hotkeys),
-        entry(SettingsTab.Controls, R.string.settings_keyboard_input),
-        entry(SettingsTab.Controls, R.string.settings_mouse_input),
-        entry(SettingsTab.Controls, R.string.settings_keyboard_mapping_title),
-        entry(SettingsTab.Controls, R.string.settings_mouse_mapping_title),
-        entry(SettingsTab.Controls, R.string.settings_mouse_aim_mode),
-        entry(SettingsTab.Controls, R.string.settings_mouse_sensitivity),
-        entry(SettingsTab.Controls, R.string.settings_mouse_capture),
-        entry(SettingsTab.Library, R.string.settings_game_path),
-        entry(SettingsTab.Library, R.string.emulator_data_location_title),
-        entry(SettingsTab.Library, R.string.settings_cover_art_style),
-        entry(SettingsTab.Library, R.string.settings_cover_download_url),
-        entry(SettingsTab.Library, R.string.settings_clear_cover_cache),
-        entry(SettingsTab.Library, R.string.settings_reset_custom_covers),
-        entry(SettingsTab.Library, R.string.settings_backup_export_title),
-        entry(SettingsTab.Library, R.string.settings_backup_restore_title),
-        entry(SettingsTab.Library, R.string.drive_title),
-        entry(SettingsTab.Pro, R.string.settings_theme_pro),
-        entry(SettingsTab.Graphics, R.string.settings_renderer),
-        entry(SettingsTab.Graphics, R.string.settings_upscale),
-        entry(SettingsTab.Graphics, R.string.settings_aspect_ratio),
-        entry(SettingsTab.Graphics, R.string.settings_retroarch_shaders),
-        entry(SettingsTab.Graphics, R.string.settings_shader_preset),
-        entry(SettingsTab.Emulation, R.string.settings_firmware_title),
-        entry(SettingsTab.Emulation, R.string.settings_firmware_install),
-        entry(SettingsTab.Emulation, R.string.settings_show_fps),
-        entry(SettingsTab.Emulation, R.string.settings_fps_overlay_mode),
-        entry(SettingsTab.Emulation, R.string.settings_fps_overlay_position),
-        entry(SettingsTab.Emulation, R.string.settings_fps_overlay_scale),
-        entry(SettingsTab.Emulation, R.string.settings_fps_overlay_metrics),
-        if (hasSecondaryDisplay) entry(SettingsTab.DualScreen, R.string.settings_dual_screen_tab) else null,
-        if (hasSecondaryDisplay) entry(SettingsTab.DualScreen, R.string.settings_companion_display_mode) else null,
-        if (hasSecondaryDisplay) entry(SettingsTab.DualScreen, R.string.settings_companion_show_performance) else null,
-        entry(SettingsTab.Updates, R.string.settings_updates_tab)
-    )
-}
-
-@Composable
-private fun SettingsSearchResults(
-    query: String,
-    entries: List<SettingsSearchEntry>,
-    onOpen: (SettingsTab) -> Unit
-) {
-    val normalizedQuery = remember(query) { normalizeSettingsSearchToken(query) }
-    val filtered = remember(entries, normalizedQuery) {
-        entries.filter { entry ->
-            val haystack = normalizeSettingsSearchToken("${entry.title} ${entry.summary}")
-            haystack.contains(normalizedQuery)
-        }
-    }
-    SettingsSection(title = stringResource(R.string.settings_search_results_title)) {
-        if (filtered.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_search_no_results),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            filtered.forEach { entry ->
-                SettingsItem(
-                    icon = entry.tab.icon(),
-                    label = entry.title,
-                    value = entry.summary,
-                    onClick = { onOpen(entry.tab) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GamepadBindingRow(
+internal fun GamepadBindingRow(
     title: String,
     value: String,
     autoLabel: String?,
@@ -4403,6 +3020,7 @@ internal fun ToggleItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current)
+            .settingsJumpAnchor(title)
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -4491,7 +3109,7 @@ internal fun ToggleItem(
 }
 
 @Composable
-private fun ActionItem(
+internal fun ActionItem(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -4510,6 +3128,7 @@ private fun ActionItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current)
+            .settingsJumpAnchor(title)
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -4623,6 +3242,7 @@ internal fun SliderItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = com.sbro.emucorea.ui.common.LocalSettingItemInset.current)
+            .settingsJumpAnchor(title)
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -5419,7 +4039,7 @@ internal fun ChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.settingsJumpAnchor(title, inset = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -5485,34 +4105,41 @@ internal fun CoreOptionSettingsRows(
     version: Int,
     onValueChange: (String, String) -> Unit
 ) {
-    version
-    val context = LocalContext.current
     CoreNetworkSettingsNote(options)
-    options.forEach { option ->
-        val current = NativeApp.getCoreOption(option.key) ?: option.defaultValue
-        val localized = PpssppCoreOptionLocalization.resolve(context, option)
-        val title = localized.label
-        val help = ppssppCoreOptionHelpRes(option.key)?.let { stringResource(it) }
-        if (option.isBooleanToggle) {
-            ToggleItem(
-                icon = Icons.Rounded.Tune,
-                title = title,
-                subtitle = "",
-                checked = option.isEnabled(current),
-                onCheckedChange = { enabled -> onValueChange(option.key, option.valueForEnabled(enabled)) },
-                helpText = help,
-                onResetToDefault = { onValueChange(option.key, option.defaultValue) }
-            )
-        } else {
-            CoreStringChoiceSection(
-                title = title,
-                options = localized.choices.map { choice -> choice.value to choice.label },
-                selectedValue = current,
-                onSelect = { value -> onValueChange(option.key, value) },
-                helpText = help,
-                onResetToDefault = { onValueChange(option.key, option.defaultValue) }
-            )
-        }
+    options.forEach { option -> CoreOptionSettingsRow(option, version, onValueChange) }
+}
+
+/** One option of the core. Its value lives in the core; [version] goes up when one changed. */
+@Composable
+internal fun CoreOptionSettingsRow(
+    option: PpssppCoreOptions.Option,
+    @Suppress("UNUSED_PARAMETER") version: Int,
+    onValueChange: (String, String) -> Unit
+) {
+    val context = LocalContext.current
+    val current = NativeApp.getCoreOption(option.key) ?: option.defaultValue
+    val localized = PpssppCoreOptionLocalization.resolve(context, option)
+    val title = localized.label
+    val help = ppssppCoreOptionHelpRes(option.key)?.let { stringResource(it) }
+    if (option.isBooleanToggle) {
+        ToggleItem(
+            icon = Icons.Rounded.Tune,
+            title = title,
+            subtitle = "",
+            checked = option.isEnabled(current),
+            onCheckedChange = { enabled -> onValueChange(option.key, option.valueForEnabled(enabled)) },
+            helpText = help,
+            onResetToDefault = { onValueChange(option.key, option.defaultValue) }
+        )
+    } else {
+        CoreStringChoiceSection(
+            title = title,
+            options = localized.choices.map { choice -> choice.value to choice.label },
+            selectedValue = current,
+            onSelect = { value -> onValueChange(option.key, value) },
+            helpText = help,
+            onResetToDefault = { onValueChange(option.key, option.defaultValue) }
+        )
     }
 }
 
@@ -5538,7 +4165,7 @@ private fun CoreStringChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.settingsJumpAnchor(title, inset = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -5598,7 +4225,7 @@ private fun CoreStringChoiceSection(
 }
 
 @Composable
-private fun BitmaskChoiceSection(
+internal fun BitmaskChoiceSection(
     title: String,
     options: List<Pair<Int, String>>,
     selectedMask: Int,
@@ -5612,7 +4239,7 @@ private fun BitmaskChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.settingsJumpAnchor(title, inset = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -5682,7 +4309,7 @@ internal fun SettingsInlineNote(text: String) {
 }
 
 @Composable
-private fun touchHapticsPresetOptions(): List<Pair<Int, String>> = listOf(
+internal fun touchHapticsPresetOptions(): List<Pair<Int, String>> = listOf(
     AppPreferences.TOUCH_HAPTICS_PRESET_SOFT to stringResource(R.string.settings_touch_haptics_preset_soft),
     AppPreferences.TOUCH_HAPTICS_PRESET_BALANCED to stringResource(R.string.settings_touch_haptics_preset_balanced),
     AppPreferences.TOUCH_HAPTICS_PRESET_CRISP to stringResource(R.string.settings_touch_haptics_preset_crisp),
@@ -5690,14 +4317,14 @@ private fun touchHapticsPresetOptions(): List<Pair<Int, String>> = listOf(
 )
 
 @Composable
-private fun gyroModeOptions(): List<Pair<Int, String>> = listOf(
+internal fun gyroModeOptions(): List<Pair<Int, String>> = listOf(
     AppPreferences.GYRO_MODE_OFF to stringResource(R.string.settings_gyro_off),
     AppPreferences.GYRO_MODE_AIM to stringResource(R.string.settings_gyro_aim),
     AppPreferences.GYRO_MODE_STEERING to stringResource(R.string.settings_gyro_steering)
 )
 
 @Composable
-private fun fpsOverlayCornerOptions(): List<Pair<Int, String>> = listOf(
+internal fun fpsOverlayCornerOptions(): List<Pair<Int, String>> = listOf(
     AppPreferences.FPS_OVERLAY_CORNER_TOP_LEFT to stringResource(R.string.settings_fps_overlay_corner_top_left),
     AppPreferences.FPS_OVERLAY_CORNER_TOP_RIGHT to stringResource(R.string.settings_fps_overlay_corner_top_right),
     AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_LEFT to stringResource(R.string.settings_fps_overlay_corner_bottom_left),
@@ -5705,7 +4332,7 @@ private fun fpsOverlayCornerOptions(): List<Pair<Int, String>> = listOf(
 )
 
 @Composable
-private fun fpsOverlayMetricOptions(): List<Pair<Int, String>> = listOf(
+internal fun fpsOverlayMetricOptions(): List<Pair<Int, String>> = listOf(
     PerformanceOverlayMetrics.VERSION to stringResource(R.string.settings_fps_metric_version),
     PerformanceOverlayMetrics.FPS to stringResource(R.string.settings_fps_metric_fps),
     PerformanceOverlayMetrics.SPEED to stringResource(R.string.settings_fps_metric_speed),
@@ -5718,7 +4345,7 @@ private fun fpsOverlayMetricOptions(): List<Pair<Int, String>> = listOf(
 )
 
 @Composable
-private fun gamepadPlayerLabel(padIndex: Int): String {
+internal fun gamepadPlayerLabel(padIndex: Int): String {
     return stringResource(
         if (padIndex == 0) R.string.settings_gamepad_player_1 else R.string.settings_gamepad_player_2
     )
@@ -6053,7 +4680,7 @@ private fun rememberLanguageOptions(): List<LanguageUiOption> {
 }
 
 @Composable
-private fun languageLabel(tag: String?): String {
+internal fun languageLabel(tag: String?): String {
     return when (tag) {
         "en" -> stringResource(R.string.settings_language_english)
         "uk" -> stringResource(R.string.settings_language_ukrainian)
@@ -6078,7 +4705,7 @@ private fun languageLabel(tag: String?): String {
 }
 
 @Composable
-private fun ProSettingsTab(
+internal fun ProSettingsTab(
     uiState: SettingsUiState,
     onPurchase: () -> Unit,
     onPurchaseTier: (ProPurchaseTier) -> Unit,
@@ -6369,7 +4996,7 @@ private fun ProFeatureRow(
 ) {
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().settingsJumpAnchor(title)
             .padding(horizontal = 16.dp),
         shape = neonShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
@@ -6414,25 +5041,27 @@ private fun ProFeatureRow(
 }
 
 @Composable
-private fun SettingsTab.label(): String {
-    return when (this) {
-        SettingsTab.General -> stringResource(R.string.settings_general_tab)
-        SettingsTab.Graphics -> stringResource(R.string.settings_graphics_tab)
-        SettingsTab.Customization -> stringResource(R.string.settings_customization_tab)
-        SettingsTab.GameMenu -> stringResource(R.string.settings_game_menu_tab)
-        SettingsTab.Audio -> stringResource(R.string.settings_audio_tab)
-        SettingsTab.Controls -> stringResource(R.string.settings_controls_tab)
-        SettingsTab.Emulation -> stringResource(R.string.settings_emulation_tab)
-        SettingsTab.Network -> stringResource(R.string.settings_network_tab)
-        SettingsTab.Library -> stringResource(R.string.settings_library_tab)
-        SettingsTab.DualScreen -> stringResource(R.string.settings_dual_screen_tab)
-        SettingsTab.Updates -> stringResource(R.string.settings_updates_tab)
-        SettingsTab.Pro -> stringResource(R.string.settings_pro_tab)
-        SettingsTab.About -> stringResource(R.string.settings_about)
-    }
-}
+private fun SettingsTab.label(): String = stringResource(labelRes)
 
-private fun SettingsTab.icon(): ImageVector {
+@get:StringRes
+internal val SettingsTab.labelRes: Int
+    get() = when (this) {
+        SettingsTab.General -> R.string.settings_general_tab
+        SettingsTab.Customization -> R.string.settings_customization_tab
+        SettingsTab.GameMenu -> R.string.settings_game_menu_tab
+        SettingsTab.Graphics -> R.string.settings_graphics_tab
+        SettingsTab.Audio -> R.string.settings_audio_tab
+        SettingsTab.Controls -> R.string.settings_controls_tab
+        SettingsTab.Emulation -> R.string.settings_emulation_tab
+        SettingsTab.Network -> R.string.settings_network_tab
+        SettingsTab.Library -> R.string.settings_library_tab
+        SettingsTab.Pro -> R.string.settings_pro_tab
+        SettingsTab.DualScreen -> R.string.settings_dual_screen_tab
+        SettingsTab.Updates -> R.string.settings_updates_tab
+        SettingsTab.About -> R.string.settings_about
+    }
+
+internal fun SettingsTab.icon(): ImageVector {
     return when (this) {
         SettingsTab.General -> Icons.Rounded.Tune
         SettingsTab.Graphics -> Icons.Rounded.Wallpaper

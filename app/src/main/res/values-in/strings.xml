@@ -118,10 +118,10 @@
     <string name="settings_library_tab">Pustaka</string>
     <string name="settings_covers_tab">Sampul</string>
     <string name="settings_search">Cari pengaturan</string>
-    <string name="settings_search_subtitle">Temukan pengaturan berdasarkan nama</string>
     <string name="settings_search_placeholder">Cari pengaturan</string>
     <string name="settings_search_results_title">Hasil Pencarian</string>
     <string name="settings_search_no_results">Tidak ada pengaturan yang cocok ditemukan.</string>
+    <string name="settings_search_no_results_hint">Coba kata yang lebih pendek atau nama lain untuk opsi tersebut.</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
     <string name="settings_theme_light">Terang</string>

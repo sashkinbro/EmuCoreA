@@ -109,10 +109,10 @@
     <string name="settings_library_tab">المكتبة</string>
     <string name="settings_covers_tab">الأغلفة</string>
     <string name="settings_search">البحث في الإعدادات</string>
-    <string name="settings_search_subtitle">ابحث عن إعداد بالاسم</string>
     <string name="settings_search_placeholder">البحث في الإعدادات</string>
     <string name="settings_search_results_title">نتائج البحث</string>
     <string name="settings_search_no_results">لم يتم العثور على إعدادات مطابقة.</string>
+    <string name="settings_search_no_results_hint">جرّب كلمة أقصر أو اسمًا آخر للخيار.</string>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_system">النظام</string>
     <string name="settings_theme_light">فاتح</string>

@@ -109,10 +109,10 @@
     <string name="settings_library_tab">ライブラリ</string>
     <string name="settings_covers_tab">カバー</string>
     <string name="settings_search">設定を検索</string>
-    <string name="settings_search_subtitle">名前で設定を見つける</string>
     <string name="settings_search_placeholder">設定を検索</string>
     <string name="settings_search_results_title">検索結果</string>
     <string name="settings_search_no_results">一致する設定が見つかりません。</string>
+    <string name="settings_search_no_results_hint">短い言葉や別の名前で試してみてください。</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_system">システム</string>
     <string name="settings_theme_light">ライト</string>

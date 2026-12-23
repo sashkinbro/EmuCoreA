@@ -118,10 +118,10 @@
     <string name="settings_library_tab">Knihovna</string>
     <string name="settings_covers_tab">Přebaly</string>
     <string name="settings_search">Hledat v nastavení</string>
-    <string name="settings_search_subtitle">Najít nastavení podle názvu</string>
     <string name="settings_search_placeholder">Hledat v nastavení</string>
     <string name="settings_search_results_title">Výsledky hledání</string>
     <string name="settings_search_no_results">Nebyla nalezena žádná odpovídající nastavení.</string>
+    <string name="settings_search_no_results_hint">Zkuste kratší slovo nebo jiný název volby.</string>
     <string name="settings_theme">Motiv</string>
     <string name="settings_theme_system">Systémový</string>
     <string name="settings_theme_light">Světlý</string>

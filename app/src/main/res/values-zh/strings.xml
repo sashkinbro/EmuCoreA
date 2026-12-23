@@ -402,10 +402,10 @@
     <string name="settings_cover_download_url_invalid">请输入有效的 HTTP 或 HTTPS URL。</string>
     <string name="settings_covers_tab">封面</string>
     <string name="settings_search">搜索设置</string>
-    <string name="settings_search_subtitle">按名称查找设置</string>
     <string name="settings_search_placeholder">搜索设置</string>
     <string name="settings_search_results_title">搜索结果</string>
     <string name="settings_search_no_results">未找到匹配的设置。</string>
+    <string name="settings_search_no_results_hint">请尝试更短的词或该选项的其他名称。</string>
     <string name="settings_cover_art_style">封面样式</string>
     <string name="settings_cover_art_style_off">关闭</string>
     <string name="settings_cover_art_style_flat">平面</string>

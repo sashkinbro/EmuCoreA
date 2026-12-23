@@ -118,10 +118,10 @@
     <string name="settings_library_tab">Biblioteka</string>
     <string name="settings_covers_tab">Okładki</string>
     <string name="settings_search">Szukaj ustawień</string>
-    <string name="settings_search_subtitle">Znajdź ustawienie po nazwie</string>
     <string name="settings_search_placeholder">Szukaj ustawień</string>
     <string name="settings_search_results_title">Wyniki wyszukiwania</string>
     <string name="settings_search_no_results">Nie znaleziono pasujących ustawień.</string>
+    <string name="settings_search_no_results_hint">Spróbuj krótszego słowa lub innej nazwy opcji.</string>
     <string name="settings_theme">Motyw</string>
     <string name="settings_theme_system">Systemowy</string>
     <string name="settings_theme_light">Jasny</string>
