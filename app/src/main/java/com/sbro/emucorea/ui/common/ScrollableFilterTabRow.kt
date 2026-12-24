@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.common
 
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +16,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.sbro.emucorea.tv.LocalPageFocused
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -66,9 +74,16 @@ fun <T> ScrollableFilterTabRow(
         }
     }
 
+    // On a TV, Back climbs from deep in a tab to the tabs first.
+    var inTabs by remember { mutableStateOf(false) }
+    if (selectedTabFocusRequester != null) {
+        BackHandler(enabled = LocalPageFocused.current && !inTabs) { selectedTabFocusRequester.requestFocus() }
+    }
     LazyRow(
         state = listState,
         modifier = modifier
+            .onFocusChanged { inTabs = it.hasFocus }
+            .followSelected(selectedTab, selectedTabFocusRequester)
             .fillMaxWidth()
             .padding(vertical = verticalPadding)
             .scrollEdgeFade(
@@ -107,6 +122,22 @@ fun <T> ScrollableFilterTabRow(
             )
         }
     }
+}
+
+/** On a TV the focus in a row of tabs goes along when the shoulder buttons of a gamepad change the tab. */
+@Composable
+internal fun Modifier.followSelected(selected: Any?, selectedFocusRequester: FocusRequester?): Modifier {
+    if (!LocalTvUiEnvironment.current.enabled || selectedFocusRequester == null) return this
+    var inside by remember { mutableStateOf(false) }
+    LaunchedEffect(selected) {
+        // The row may still be scrolling the tab into view.
+        repeat(20) {
+            if (!inside) return@LaunchedEffect
+            withFrameNanos { }
+            if (runCatching { selectedFocusRequester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
+    return onFocusChanged { inside = it.hasFocus }
 }
 
 /**

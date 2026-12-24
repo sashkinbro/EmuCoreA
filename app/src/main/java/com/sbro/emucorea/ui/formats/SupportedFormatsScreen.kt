@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.formats
 
+import com.sbro.emucorea.ui.common.tvReadable
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -266,7 +267,7 @@ private fun FormatGroupCard(
     formats: List<String>
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().tvReadable(neonShape(20.dp)),
         shape = neonShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,

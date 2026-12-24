@@ -11,9 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 internal fun settingsTestEnv(
     app: Application,
     viewModel: SettingsViewModel,
-    ui: SettingsUiState
+    ui: SettingsUiState,
+    absentRows: Set<String> = emptySet()
 ): SettingsTabEnv {
     return SettingsTabEnv(
+        absentRows = absentRows,
         viewModel = viewModel,
         context = app,
         callbacks = SettingsTabCallbacks(),

@@ -1,6 +1,8 @@
 package com.sbro.emucorea.ui.settings
 
 import android.app.Application
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,9 +43,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSensor
 import org.robolectric.shadows.ShadowSystemClock
 
 /** The real settings screen: every row of every tab can be shown, and a found option is opened. */
@@ -133,6 +138,8 @@ class SettingsScreenRowsTest {
     @Config(qualifiers = "w640dp-h360dp-land-mdpi")
     fun aGamepadStaysOnTheFoundOption() {
         tv = true
+        // On a TV the option is there only with a gyroscope.
+        shadowOf(app.getSystemService(SensorManager::class.java)).addSensor(ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE))
         open()
         rule.runOnUiThread { inputMode.requestInputMode(InputMode.Keyboard) }
         val option = app.getString(R.string.settings_gyro_mode)
@@ -149,8 +156,15 @@ class SettingsScreenRowsTest {
         settle(1)
         val opened = place()
         settle(25)
-        rule.onNode(isFocused()).assert(hasText(option, substring = true))
+        // A name does nothing on a TV: the focus is on the chosen value beside it.
+        val focused = rule.onNode(isFocused()).assert(isSelected()).fetchSemanticsNode().boundsInRoot
+        val name = rule.onAllNodes(hasText(option, substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
+        assertTrue("the value of the option: $focused, $name", focused.center.y in name.top..name.bottom)
         assertTrue("the option is on the screen: $opened", opened.height > 0f)
-        assertEquals("the list has not moved", opened, place())
+        // The row comes clear of the edges, and the list does not run on to its top.
+        val shown = place()
+        settle(10)
+        assertTrue("the option is still on the screen: $shown", shown.height > 0f)
+        assertEquals("the list does not run on", shown, place())
     }
 }

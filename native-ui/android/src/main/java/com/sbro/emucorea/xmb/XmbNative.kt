@@ -71,6 +71,9 @@ object XmbNative {
 
     external fun nativeSetTouchMode(active: Boolean, showTutorial: Boolean)
 
+    /** On a TV: no touch rows; [remote] shows the keys of a remote. */
+    external fun nativeSetTvMode(tv: Boolean, remote: Boolean)
+
     external fun nativeTouchTap(normX: Float, normY: Float)
 
     external fun nativeTouchSwipe(direction: Int)

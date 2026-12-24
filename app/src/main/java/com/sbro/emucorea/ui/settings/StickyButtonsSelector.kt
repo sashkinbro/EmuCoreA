@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import com.sbro.emucorea.ui.common.focusText
+import com.sbro.emucorea.ui.common.NameAndChoices
+import com.sbro.emucorea.ui.common.nameFocus
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,26 +74,14 @@ internal fun StickyButtonsSelector(
     onResetToDefault: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val titleFocusRequester = remember { FocusRequester() }
-    val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     val insidePaddedSection = horizontalPadding <= 0.dp
     val contentPadding = if (insidePaddedSection) GameSettingsSectionContentPadding else horizontalPadding
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NameAndChoices(8.dp, modifier) {
         Row(
             modifier = Modifier
                 .padding(horizontal = horizontalPadding)
-                .then(
-                    if (tvUiEnabled && helpText != null) {
-                        Modifier
-                            .focusRequester(titleFocusRequester)
-                            .focusProperties { right = helpFocusRequester }
-                    } else {
-                        Modifier
-                    }
-                )
-                .focusText()
+                .nameFocus(helpText)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -114,8 +103,7 @@ internal fun StickyButtonsSelector(
                 TitleWithHelp(
                     text = stringResource(R.string.settings_sticky_buttons),
                     helpText = helpText,
-                    focusRequester = helpFocusRequester,
-                    returnFocusRequester = titleFocusRequester,
+                    onResetToDefault = onResetToDefault,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface
                 )

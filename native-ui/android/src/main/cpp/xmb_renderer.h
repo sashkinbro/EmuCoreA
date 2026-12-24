@@ -110,6 +110,10 @@ public:
 	void SetWirelessStatus(bool wifi_connected, bool bluetooth_enabled, bool bluetooth_connected, bool audio_muted);
 	void TriggerTransition(int kind);
 	void SetTouchMode(bool active, bool show_tutorial);
+	// On a TV: no touch rows, and the keys of a remote (arrows, OK, Back) are shown when one is in use.
+	void SetTvMode(bool tv, bool remote);
+	// A held OK: the options where there are any, else the same as OK.
+	void HoldConfirm();
 	void TouchTap(float norm_x, float norm_y);
 	void TouchSwipe(int direction);
 	void SetBattery(int level, bool charging);
@@ -329,6 +333,14 @@ private:
 	int view_height_ = 0;
 	float screen_width_ = 480.0f;
 	bool touch_mode_active_ = false;
+	bool tv_mode_ = false;
+	bool remote_mode_ = false;
+	bool HintsBarShown() const { return remote_mode_ || (touch_mode_active_ && settings_.touch_controls_enabled); }
+	bool KeepsOffCorners() const {
+		return settings_.aspect_mode == 0 && (screen_width_ > 490.0f || touch_mode_active_ || tv_mode_);
+	}
+	bool HasOptions() const { return (memory_stick_page_ && !games_.empty()) || (saved_data_page_ && !saves_.empty()); }
+	float DrawKeyTag(const char *key, float x, float y, float scale, const float color[4]);
 	bool touch_tutorial_active_ = false;
 	bool logged_gl_error_ = false;
 	bool initialized_once_ = false;

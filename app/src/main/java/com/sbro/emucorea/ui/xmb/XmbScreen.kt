@@ -57,6 +57,8 @@ import com.sbro.emucorea.xmb.XmbHost
 import com.sbro.emucorea.xmb.XmbIconVideoPlayer
 import com.sbro.emucorea.xmb.XmbNative
 import com.sbro.emucorea.xmb.XmbPs1Icon
+import androidx.compose.runtime.withFrameNanos
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.xmb.XmbResources
 import com.sbro.emucorea.xmb.XmbSurfaceRenderer
 import kotlinx.coroutines.Dispatchers
@@ -155,6 +157,13 @@ private fun pushWirelessAndAudioStatus(context: Context) {
         bluetoothConnected = btEnabled && btAudioConnected,
         audioMuted = audioMuted,
     )
+}
+
+/** Below zero: a TV has no battery to show. */
+private fun batteryPercent(battery: Intent, level: Int, scale: Int, tv: Boolean): Int = when {
+    tv && !battery.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true) -> -1
+    scale > 0 && level >= 0 -> (level * 100) / scale
+    else -> 100
 }
 
 private fun formatGameSize(sizeBytes: Long): String = when {
@@ -384,6 +393,7 @@ private val XMB_STRING_BINDINGS: List<Pair<String, Int>> = listOf(
     "xmb_touch_guide_4" to R.string.xmb_touch_guide_4,
     "xmb_touch_guide_skip" to R.string.xmb_touch_guide_skip,
     "xmb_hint_options" to R.string.xmb_hint_options,
+    "xmb_hint_hold_ok" to R.string.xmb_hint_hold_ok,
     "xmb_setting_touch_ctrl" to R.string.xmb_setting_touch_ctrl,
 )
 
@@ -533,6 +543,7 @@ private fun XmbScene(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
+    val tv = LocalTvUiEnvironment.current.enabled
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val localeTag = context.resources.configuration.locales.toLanguageTags()
@@ -783,7 +794,7 @@ private fun XmbScene(
 
     fun syncTouchModeToNative() {
         val touchEnabled = preferences.getBoolean("touch_controls_enabled", true)
-        val touchMode = touchEnabled && !hasPhysicalGamepadConnected()
+        val touchMode = touchEnabled && !tv && !hasPhysicalGamepadConnected()
         val tutorialShown = preferences.getBoolean("touch_tutorial_shown", false)
         val shouldShowTutorial = touchMode && !tutorialShown
         if (shouldShowTutorial) {
@@ -794,6 +805,9 @@ private fun XmbScene(
 
     val lastAppliedAssets = remember { object { var value: List<GameAssets>? = null } }
     val lastAppliedSaves = remember { object { var value: List<SaveStateEntryInfo>? = null } }
+
+    // Until a key is pressed: a remote, unless a gamepad is connected.
+    val remoteInUse = remember { booleanArrayOf(tv && !hasPhysicalGamepadConnected()) }
 
     val surface = remember(context) {
         var downX = 0f
@@ -812,6 +826,7 @@ private fun XmbScene(
                     pushStorageInfo()
                     pushWirelessAndAudioStatus(context)
                     pushSettingsToNativeOnGlThread()
+                    if (tv) XmbNative.nativeSetTvMode(true, remoteInUse[0])
                     syncTouchModeToNative()
                     val assetsSnapshot = currentAssets.value
                     val savesSnapshot = currentSaves.value
@@ -940,7 +955,7 @@ private fun XmbScene(
                 val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                     status == BatteryManager.BATTERY_STATUS_FULL
-                val pct = if (scale > 0 && level >= 0) (level * 100) / scale else 100
+                val pct = batteryPercent(intent, level, scale, tv)
                 surface.queueEvent {
                     XmbNative.nativeSetBattery(pct, charging)
                 }
@@ -978,7 +993,7 @@ private fun XmbScene(
             val status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
             val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                 status == BatteryManager.BATTERY_STATUS_FULL
-            val pct = if (scale > 0 && level >= 0) (level * 100) / scale else 100
+            val pct = batteryPercent(sticky, level, scale, tv)
             surface.queueEvent {
                 XmbNative.nativeSetBattery(pct, charging)
             }
@@ -1184,6 +1199,13 @@ private fun XmbScene(
             currentExit.value()
         }
 
+        if (tv) {
+            XmbHost.setRemoteListener { remote ->
+                remoteInUse[0] = remote
+                surface.queueEvent { XmbNative.nativeSetTvMode(true, remote) }
+            }
+        }
+
         XmbHost.setKeyListener { code ->
             backlight.onUserActivity()
             surface.queueEvent {
@@ -1251,6 +1273,7 @@ private fun XmbScene(
             XmbHost.setBrowserListener(null)
             XmbHost.setExitListener(null)
             XmbHost.setKeyListener(null)
+            XmbHost.setRemoteListener(null)
         }
     }
 
@@ -1290,6 +1313,19 @@ private fun XmbScene(
             XmbNative.nativeSetSavesLoading(loading)
             if (refChanged) {
                 pushSavesToNative(context, saveRepo, saves)
+            }
+        }
+    }
+
+    // Opened with a remote nothing else may move on the screen: the surface needs one more frame to appear, and one
+    // after the page has come in, or it stays as small as it was on the way.
+    if (tv) {
+        LaunchedEffect(surface) {
+            repeat(12) {
+                withFrameNanos { }
+                surface.requestLayout()
+                surface.invalidate()
+                delay(60)
             }
         }
     }

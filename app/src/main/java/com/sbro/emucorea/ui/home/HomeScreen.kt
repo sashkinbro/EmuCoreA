@@ -1,5 +1,12 @@
 package com.sbro.emucorea.ui.home
 
+import com.sbro.emucorea.tv.LocalTvFilePicker
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.withFrameNanos
+import androidx.core.content.pm.ShortcutManagerCompat
+import com.sbro.emucorea.tv.tvBackToTop
 import androidx.compose.animation.AnimatedContent
 import com.sbro.emucorea.core.GamepadManager
 import androidx.compose.animation.slideInHorizontally
@@ -200,6 +207,13 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // Games sent to the TV from its menu show up without asking for a refresh.
+    val filesManaged = LocalTvFilePicker.current?.managed ?: 0
+    var filesShown by rememberSaveable { mutableIntStateOf(filesManaged) }
+    LaunchedEffect(filesManaged) {
+        if (filesShown != filesManaged) viewModel.refreshGames()
+        filesShown = filesManaged
+    }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val windowSize = LocalWindowInfo.current.containerSize
@@ -412,6 +426,7 @@ fun HomeScreen(
         gridState = gridState,
         enabled = shouldRequestGamepadFocus && !isShelfView && !uiState.isLoading &&
             (uiState.games.isNotEmpty() || uiState.dlcGames.isNotEmpty()),
+        loading = uiState.isLoading,
         entryKey = standardViewMode
     )
 
@@ -790,7 +805,7 @@ fun HomeScreen(
                                     }
                                 }
                                 homeLibraryItems(sectionGames, columnsCount, isListView, platform?.let { "games_${it.name}" } ?: "games") { rowGames, _ ->
-                                    val rowFocusRequester = libraryFocusRegistry.rememberRowRequester("games_${rowGames.first().path}")
+                                    val rowFocusRequester = libraryFocusRegistry.rememberRowRequester("games_" + (if (tvUiEnabled && platform != null) "${platform.name}_" else "") + rowGames.first().path)
                                     HomeGameGridRow(
                                         games = rowGames,
                                         horizontalInset = horizontalInset,
@@ -1123,8 +1138,10 @@ private fun HomeHeader(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val count = stringResource(R.string.home_game_count, gamesCount)
+                    val menuHint = stringResource(R.string.tv_hold_ok_options)
                     Text(
-                        text = stringResource(R.string.home_game_count, gamesCount),
+                        text = if (LocalTvUiEnvironment.current.enabled && gamesCount > 0) "$count  ·  $menuHint" else count,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1335,6 +1352,7 @@ private fun ScrollToTopButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    if (tvBackToTop(visible, onClick)) return
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)) + scaleIn(tween(180)),
@@ -2116,7 +2134,10 @@ internal fun GameCardContextMenu(
             onClick = onOpenPlayTime
         )
         GameContextMenuDivider()
-        GameContextMenuItem(
+        // The home screen of a TV may have no place for shortcuts.
+        val shortcuts = !LocalTvUiEnvironment.current.enabled ||
+            remember(context) { ShortcutManagerCompat.isRequestPinShortcutSupported(context) }
+        if (shortcuts) GameContextMenuItem(
             text = stringResource(R.string.home_game_menu_shortcut),
             icon = Icons.Rounded.Link,
             onClick = onCreateShortcut

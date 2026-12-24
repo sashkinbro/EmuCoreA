@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.hub.detail
 
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.ui.common.focusText
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
@@ -414,7 +415,8 @@ private fun HubArticleContent(
         }
         }
 
-        HubScrollToTopButton(
+        // With a remote Back closes the article at once.
+        if (!LocalTvUiEnvironment.current.enabled) HubScrollToTopButton(
             visible = showScrollToTop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)

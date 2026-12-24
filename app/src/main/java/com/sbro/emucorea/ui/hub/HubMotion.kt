@@ -1,5 +1,7 @@
 package com.sbro.emucorea.ui.hub
 
+import com.sbro.emucorea.ui.common.tvChosen
+import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.data.hub.HubItem
 import com.sbro.emucorea.ui.common.fadingHorizontalScroll
 import android.provider.Settings
@@ -143,7 +145,7 @@ internal fun SegmentedSwitch(
     val panelTrack = style != com.sbro.emucorea.data.theme.UiStyle.STANDARD && style != com.sbro.emucorea.data.theme.UiStyle.NEON
     val idleContent = if (panelTrack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onBackground
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().tvFocusGroup(),
         shape = neonShape(22.dp),
         color = if (panelTrack) MaterialTheme.colorScheme.surface else Color.Transparent,
         border = if (panelTrack) null
@@ -202,6 +204,7 @@ internal fun SegmentedSwitch(
                             .width(segmentWidth)
                             .height(segmentHeight)
                             .then(if (selected && selectedFocusRequester != null) Modifier.focusRequester(selectedFocusRequester) else Modifier)
+                            .tvChosen(selected)
                             .focusFrame(shape, outlined = selected)
                             .clip(shape)
                             .clickable(interactionSource = interactionSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelected(index) }),

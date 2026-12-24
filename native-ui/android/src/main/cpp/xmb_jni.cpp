@@ -542,6 +542,7 @@ Java_com_sbro_emucorea_xmb_XmbNative_nativeKey(JNIEnv *, jclass, jint key) {
 	case 4: g_renderer.KeyPressed(xmb::XmbRenderer::Key::Confirm); break;
 	case 5: g_renderer.KeyPressed(xmb::XmbRenderer::Key::Back); break;
 	case 6: g_renderer.KeyPressed(xmb::XmbRenderer::Key::Options); break;
+	case 7: g_renderer.HoldConfirm(); break;
 	default: break;
 	}
 }
@@ -585,6 +586,11 @@ Java_com_sbro_emucorea_xmb_XmbNative_nativeTriggerTransition(JNIEnv *, jclass, j
 extern "C" JNIEXPORT void JNICALL
 Java_com_sbro_emucorea_xmb_XmbNative_nativeSetTouchMode(JNIEnv *, jclass, jboolean active, jboolean show_tutorial) {
 	g_renderer.SetTouchMode(active == JNI_TRUE, show_tutorial == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_sbro_emucorea_xmb_XmbNative_nativeSetTvMode(JNIEnv *, jclass, jboolean tv, jboolean remote) {
+	g_renderer.SetTvMode(tv == JNI_TRUE, remote == JNI_TRUE);
 }
 
 extern "C" JNIEXPORT void JNICALL

@@ -24,6 +24,8 @@ namespace xmb {
 namespace {
 
 constexpr const char *kTag = "EmuCoreXmb";
+// The Back key of a TV remote.
+constexpr const char *kBackKey = "↩";
 constexpr float kScreenWidth = 480.0f;
 constexpr float kScreenHeight = 272.0f;
 
@@ -1130,6 +1132,21 @@ void XmbRenderer::SetTouchMode(bool active, bool show_tutorial) {
 	}
 }
 
+void XmbRenderer::SetTvMode(bool tv, bool remote) {
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	tv_mode_ = tv;
+	remote_mode_ = tv && remote;
+}
+
+void XmbRenderer::HoldConfirm() {
+	bool options = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		options = HasOptions() && !options_menu_active_;
+	}
+	KeyPressed(options ? Key::Options : (settings_.swap_confirm ? Key::Back : Key::Confirm));
+}
+
 void XmbRenderer::TouchTap(float norm_x, float norm_y) {
 	Key action = Key::Confirm;
 	bool has_action = true;
@@ -1206,7 +1223,7 @@ void XmbRenderer::TouchTap(float norm_x, float norm_y) {
 					action = Key::Back;
 				} else {
 					// Tapping the bottom-right touch hint bar triggers Options (Triangle) or Back (Circle)
-					const float corner_pad = (settings_.aspect_mode == 0 && (screen_width_ > 490.0f || touch_mode_active_))
+					const float corner_pad = KeepsOffCorners()
 					                             ? std::clamp((screen_width_ - 480.0f) * 0.22f + 14.0f, 14.0f, 32.0f)
 					                             : 4.0f;
 					if (vy >= 232.0f) {
@@ -1381,7 +1398,7 @@ void XmbRenderer::DrawStatusBar() {
 	}
 
 	// Safe horizontal & vertical corner inset for smartphones with rounded physical display corners
-	const float corner_pad = (settings_.aspect_mode == 0 && (screen_width_ > 490.0f || touch_mode_active_))
+	const float corner_pad = KeepsOffCorners()
 	                             ? std::clamp((screen_width_ - 480.0f) * 0.22f + 14.0f, 14.0f, 32.0f)
 	                             : 4.0f;
 	const float top_y_off = (corner_pad > 8.0f) ? 2.0f : 0.0f;
@@ -1477,7 +1494,8 @@ void XmbRenderer::DrawStatusBar() {
 	}
 
 	auto battery = textures_.find("battery");
-	if (battery != textures_.end()) {
+	// Below zero: the device has no battery.
+	if (battery != textures_.end() && battery_level_ >= 0) {
 		int frame = 0;
 		if (battery_charging_) {
 			static const int charging_frames[] = {3, 2, 1, 0};
@@ -2224,8 +2242,34 @@ void XmbRenderer::DrawDialogFrame(float box_x, float box_y, float box_w, float b
 	DrawSolidQuad(box_x + box_w - 1.5f, box_y, 1.5f, box_h, border);
 }
 
+// The name of a remote's key in a small frame, drawn from x to the right. Returns its width.
+float XmbRenderer::DrawKeyTag(const char *key, float x, float y, float scale, const float color[4]) {
+	const float w = MeasureText(key, scale) + 7.0f;
+	const float back[4] = {1.0f, 1.0f, 1.0f, 0.20f * color[3]};
+	DrawSolidQuad(x, y - 9.0f, w, 11.5f, back);
+	DrawText(key, x + 3.5f, y, scale, color, false);
+	return w;
+}
+
 void XmbRenderer::DrawDialogHints(float box_x, float box_y, float box_w, float box_h, bool show_enter) {
 	if (!font_loaded_) return;
+	if (remote_mode_) {
+		const std::string enter = TextOr("xmb_hint_enter", "Enter");
+		const std::string back = TextOr("xmb_hint_back", "Back");
+		const float scale = 0.54f;
+		const float col[4] = {1.0f, 1.0f, 1.0f, 0.78f};
+		const float y = box_y + box_h - 10.0f;
+		float w = MeasureText(kBackKey, scale) + 11.0f + MeasureText(back, scale);
+		if (show_enter) w += MeasureText("OK", scale) + 11.0f + MeasureText(enter, scale) + 16.0f;
+		float x = box_x + box_w - w - 14.0f;
+		if (show_enter) {
+			x += DrawKeyTag("OK", x, y, scale, col) + 4.0f;
+			x += DrawText(enter, x, y, scale, col, true) + 16.0f;
+		}
+		x += DrawKeyTag(kBackKey, x, y, scale, col) + 4.0f;
+		DrawText(back, x, y, scale, col, true);
+		return;
+	}
 	const char *confirm_icon_key = settings_.swap_confirm ? "btn_circle" : "btn_cross";
 	const char *back_icon_key = settings_.swap_confirm ? "btn_cross" : "btn_circle";
 	auto confirm_icon = textures_.find(confirm_icon_key);
@@ -2480,7 +2524,7 @@ int XmbRenderer::SettingsRowCount() const {
 	case SettingsKind::Security: return 1;
 	case SettingsKind::Network: return 2;
 	case SettingsKind::Rss: return 1;
-	case SettingsKind::Display: return 2;
+	case SettingsKind::Display: return tv_mode_ ? 1 : 2;
 	case SettingsKind::Bluetooth: return 2;
 	}
 	return 1;
@@ -2755,6 +2799,7 @@ void XmbRenderer::DrawSettingsSubPage() {
 			{ TextOr("xmb_setting_aspect", "Aspect Ratio"), aspect_label(settings_.aspect_mode) },
 			{ TextOr("xmb_setting_touch_ctrl", "Touch Controls"), settings_.touch_controls_enabled ? opt_on : opt_off },
 		};
+		if (tv_mode_) rows.pop_back();
 	} else if (settings_kind_ == SettingsKind::Bluetooth) {
 		const std::string bt_state = bluetooth_enabled_
 		                                 ? (bluetooth_connected_ ? TextOr("xmb_bt_connected", "Connected") : opt_on)
@@ -3113,7 +3158,7 @@ void XmbRenderer::DrawTouchTutorialDialog() {
 }
 
 void XmbRenderer::DrawTouchControlsBar() {
-	if (!touch_mode_active_ || !settings_.touch_controls_enabled || !font_loaded_ || launching_ || opening_t_ < 0.72f) {
+	if (!HintsBarShown() || !font_loaded_ || launching_ || opening_t_ < 0.72f) {
 		return;
 	}
 	if (system_info_dialog_ || info_notice_active_ || info_dialog_active_ ||
@@ -3131,15 +3176,30 @@ void XmbRenderer::DrawTouchControlsBar() {
 	const std::string enter_lbl = TextOr("xmb_hint_enter", "Enter");
 	const std::string opt_lbl = TextOr("xmb_hint_options", "Options");
 	const std::string back_lbl = TextOr("xmb_hint_back", "Back");
-	const bool show_options = (memory_stick_page_ && !games_.empty()) || (saved_data_page_ && !saves_.empty());
+	const bool show_options = HasOptions();
 
-	const float corner_pad = (settings_.aspect_mode == 0 && (screen_width_ > 490.0f || touch_mode_active_))
+	const float corner_pad = KeepsOffCorners()
 	                             ? std::clamp((screen_width_ - 480.0f) * 0.22f + 14.0f, 14.0f, 32.0f)
 	                             : 4.0f;
 	const float bot_y_off = (corner_pad > 8.0f) ? 2.0f : 0.0f;
 	const float scale = 0.54f;
 	const float col[4] = {1.0f, 1.0f, 1.0f, 0.78f};
 	const float hint_y = kScreenHeight - 10.0f - bot_y_off;
+
+	if (remote_mode_) {
+		float x = screen_width_ - 14.0f - corner_pad;
+		auto hint = [&](const std::string &key, const std::string &label) {
+			x -= MeasureText(label, scale);
+			DrawText(label, x, hint_y, scale, col, true);
+			x -= MeasureText(key, scale) + 11.0f;
+			DrawKeyTag(key.c_str(), x, hint_y, scale, col);
+			x -= 16.0f;
+		};
+		hint(kBackKey, back_lbl);
+		if (show_options) hint(TextOr("xmb_hint_hold_ok", "Hold OK"), opt_lbl);
+		hint("OK", enter_lbl);
+		return;
+	}
 
 	float cur_x = screen_width_ - 14.0f - corner_pad;
 	// 1. Back (Circle) on far right
@@ -3544,7 +3604,7 @@ void XmbRenderer::KeyPressed(Key key) {
 
 		// 8. Triangle (Options) toggle
 		if (key == Key::Options) {
-			if ((memory_stick_page_ && !games_.empty()) || (saved_data_page_ && !saves_.empty())) {
+			if (HasOptions()) {
 				options_menu_active_ = !options_menu_active_;
 				options_selected_ = 0;
 				pending_sound = options_menu_active_ ? 4 : 2;
@@ -4040,7 +4100,7 @@ void XmbRenderer::SetSaveStates(const std::vector<SaveStateInfo> &saves) {
 
 void XmbRenderer::SetBattery(int level, bool charging) {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	battery_level_ = std::max(0, std::min(100, level));
+	battery_level_ = std::clamp(level, -1, 100);
 	battery_charging_ = charging;
 }
 
@@ -4311,7 +4371,7 @@ void XmbRenderer::DrawMemoryStickPage() {
 		const float pic0_w = 310.0f * fit;
 		const float pic0_h = 180.0f * fit;
 		// Leave the touch hints at the bottom readable.
-		const float bottom = touch_mode_active_ && settings_.touch_controls_enabled ? kScreenHeight - 34.0f : 267.0f;
+		const float bottom = HintsBarShown() ? kScreenHeight - 34.0f : 267.0f;
 		const float pic0_color[4] = {1.0f, 1.0f, 1.0f, pic0_alpha_};
 		DrawQuad(screen_width_ - 5.0f - pic0_w, bottom - pic0_h, pic0_w, pic0_h, pic0_color);
 	} else if (font_loaded_) {

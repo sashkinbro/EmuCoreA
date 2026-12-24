@@ -90,6 +90,7 @@ import com.sbro.emucorea.data.SettingsSnapshot
 import com.sbro.emucorea.data.UiSoundKind
 import com.sbro.emucorea.data.theme.ThemePackageRepository
 import com.sbro.emucorea.ui.common.FadingLazyRow
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.ui.common.ProPromoCard
 import com.sbro.emucorea.ui.common.ProPromoVariant
 import com.sbro.emucorea.ui.common.gamepadActionLabel
@@ -126,7 +127,8 @@ internal class SettingsTabEnv(
     private val touchscreenLeftStickSensitivityState: State<Int>,
     private val selectedGamepadPadIndexState: MutableIntState,
     private val customGpuDriversSupportedState: State<Boolean>,
-) {
+    override val absentRows: Set<String>
+) : RowsAbsent {
     val uiState: SettingsUiState get() = state.value
     val secondaryDisplay: Display? get() = secondaryDisplayState.value
     val gamepadDeviceAssignments: Map<Int, String> get() = gamepadDeviceAssignmentsState.value
@@ -272,7 +274,8 @@ internal fun rememberSettingsTabEnv(
     )
     val selectedGamepadPadIndex = rememberSaveable { mutableIntStateOf(0) }
     val gpuDriversSupported = rememberCustomGpuDriversSupported()
-    return remember(viewModel, context) {
+    val tv = LocalTvUiEnvironment.current
+    return remember(viewModel, context, tv) {
         SettingsTabEnv(
             viewModel = viewModel,
             context = context,
@@ -288,6 +291,11 @@ internal fun rememberSettingsTabEnv(
             touchscreenLeftStickSensitivityState = touchscreenLeftStickSensitivity,
             selectedGamepadPadIndexState = selectedGamepadPadIndex,
             customGpuDriversSupportedState = gpuDriversSupported,
+            absentRows = if (tv.enabled) {
+                tvAbsentRows(tv.launchedFromTv, hasTouchscreen(), context.hasGyroscope())
+            } else {
+                emptySet()
+            }
         )
     }
 }
@@ -922,7 +930,8 @@ private fun SettingsListBuilder<SettingsTabEnv>.controlsTab() {
             onLearnMore = onOpenProTab
         )
     }
-    section("touch-controls", R.string.settings_touch_controls) {
+    val touch = "edit-global-controls" !in env.absentRows
+    section("touch-controls", if (touch) R.string.settings_touch_controls else R.string.settings_controls_tab) {
         with(env) {
             row(
                 "edit-global-controls",
