@@ -1,6 +1,8 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.ui.common.helpAside
+import com.sbro.emucorea.ui.common.HelpAside
 import com.sbro.emucorea.core.inOwnSize
 import com.sbro.emucorea.core.ownSizeDensity
 import com.sbro.emucorea.ui.common.steadyBarsPadding
@@ -5350,6 +5352,7 @@ private fun SettingsToggle(
     helpText: String? = null,
     onResetToDefault: (() -> Unit)? = null
 ) {
+    val aside = remember { HelpAside() }
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
@@ -5357,6 +5360,7 @@ private fun SettingsToggle(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .helpAside(aside, helpText != null)
             .focusFrame(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -5388,6 +5392,8 @@ private fun SettingsToggle(
                 TitleWithHelp(
                     text = title,
                     helpText = helpText,
+                    focusRequester = aside.button,
+                    returnFocusRequester = aside.row,
                     onResetToDefault = onResetToDefault.takeIf { enabled },
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.weight(1f),
