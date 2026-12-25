@@ -90,6 +90,7 @@ data class SettingsUiState(
     val customTouchControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty,
     val appFontChoice: AppFontChoice = AppFontChoice.SYSTEM,
     val appFontScale: Float = AppPreferences.DEFAULT_APP_FONT_SCALE,
+    val interfaceScale: Float = AppPreferences.DEFAULT_INTERFACE_SCALE,
     val customFontName: String? = null,
     val uiSounds: UiSoundSettings = UiSoundSettings(),
     val homeGridScale: Float = AppPreferences.DEFAULT_HOME_GRID_SCALE,
@@ -255,6 +256,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         refreshInstalledGpuDrivers()
         initializeAboutInfo()
         refreshShaderPresets()
+        viewModelScope.launch {
+            preferences.interfaceScale.collect { scale -> _uiState.update { it.copy(interfaceScale = scale) } }
+        }
         viewModelScope.launch {
             // Built off the main thread; applied on it.
             preferences.settingsSnapshot.flowOn(Dispatchers.Default).collect { snapshot ->
@@ -540,6 +544,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(
             customizationMessageResId = com.sbro.emucorea.R.string.settings_customization_custom_font_removed
         ) }
+    }
+
+    fun setInterfaceScale(scale: Float) = viewModelScope.launch {
+        preferences.setInterfaceScale(scale)
     }
 
     fun setAppFontScale(scale: Float) = viewModelScope.launch {
@@ -828,6 +836,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.setAppFontChoice(AppFontChoice.SYSTEM)
         preferences.clearCustomFont()
         preferences.setAppFontScale(AppPreferences.DEFAULT_APP_FONT_SCALE)
+        preferences.setInterfaceScale(AppPreferences.DEFAULT_INTERFACE_SCALE)
         preferences.setTouchControlVisualStyle(TouchControlVisualStyle.CLASSIC)
         preferences.setTouchControlSkinPack(null)
         preferences.setTouchControlPressEffect(TouchControlPressEffect.GROW)

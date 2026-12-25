@@ -757,6 +757,9 @@ private fun SettingsListBuilder<SettingsTabEnv>.customizationTab() {
             R.string.settings_customization_font_size, R.string.settings_customization_font_size_help
         ),
         searchAs(
+            R.string.settings_customization_interface_scale, R.string.settings_customization_interface_scale_help
+        ),
+        searchAs(
             R.string.settings_customization_music_section, R.string.settings_customization_music_desc,
             R.string.settings_customization_music_help, R.string.settings_customization_sound_file,
             R.string.settings_customization_sound_volume, R.string.ui_sound_preset_custom,

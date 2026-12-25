@@ -1,5 +1,6 @@
 package com.sbro.emucorea
 
+import android.content.res.Configuration
 import com.sbro.emucorea.ui.theme.isDark
 import com.sbro.emucorea.data.theme.ThemePackageRepository
 import android.annotation.SuppressLint
@@ -31,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.sbro.emucorea.core.AppLocaleManager
+import com.sbro.emucorea.core.InterfaceScale
 import com.sbro.emucorea.core.GamepadManager
 import com.sbro.emucorea.core.KeyboardMouseManager
 import com.sbro.emucorea.core.NativeApp
@@ -73,6 +75,8 @@ open class MainActivity : ComponentActivity() {
     private var reviewRetryAfterResumeScheduled = false
     private var appliedDarkTheme = true
     private var tvUiEnabled = false
+    /** The window as Android describes it, without [InterfaceScale]. */
+    private var windowConfiguration = Configuration()
     private var currentOrientationLock: Int = AppPreferences.ORIENTATION_LOCK_AUTO
     private val orientationOverrides = LinkedHashMap<String, Int>()
     private val pendingOrientationClears = HashMap<String, Runnable>()
@@ -81,7 +85,8 @@ open class MainActivity : ComponentActivity() {
     private val tvBaseOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+        windowConfiguration = Configuration(newBase.resources.configuration)
+        super.attachBaseContext(InterfaceScale.wrap(AppLocaleManager.wrap(newBase), AppPreferences(newBase).getInterfaceScaleSync()))
     }
 
     private fun resolveAndApplyOrientation() {
@@ -174,6 +179,13 @@ open class MainActivity : ComponentActivity() {
                         recreate()
                     }
                 }
+        }
+
+        lifecycleScope.launch {
+            preferences.interfaceScale.collect { scale ->
+                preferences.rememberInterfaceScale(scale)
+                InterfaceScale.apply(this@MainActivity, windowConfiguration, scale)
+            }
         }
 
         UiSoundManager.init(applicationContext)
@@ -395,6 +407,12 @@ open class MainActivity : ComponentActivity() {
         // Keep music running across rotation/recreate (activity is momentarily stopped).
         if (!isChangingConfigurations) UiSoundManager.setAppForeground(false)
         super.onStop()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        windowConfiguration = Configuration(newConfig)
+        InterfaceScale.apply(this, windowConfiguration, InterfaceScale.current)
     }
 
     override fun onResume() {

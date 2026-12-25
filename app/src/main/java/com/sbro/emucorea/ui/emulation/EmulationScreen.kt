@@ -1,6 +1,8 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.core.inOwnSize
+import com.sbro.emucorea.core.ownSizeDensity
 import com.sbro.emucorea.ui.common.steadyBarsPadding
 import com.sbro.emucorea.ui.common.tvChosen
 import com.sbro.emucorea.ui.common.sliderGroup
@@ -1150,6 +1152,7 @@ fun EmulationScreen(
             gamepad = {
                 if (controlSkin.loaded) CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Ltr,
+                    LocalDensity provides ownSizeDensity(),
                     com.sbro.emucorea.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                     LocalTouchStickFeel provides touchStickFeel
                 ) {
@@ -1562,6 +1565,7 @@ fun EmulationScreen(
                 )
                 .zIndex(30f)
         ) {
+            CompositionLocalProvider(LocalDensity provides ownSizeDensity()) {
             if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
                 SimpleFpsCounter(
                     fps = liveState.value.fps,
@@ -1577,6 +1581,7 @@ fun EmulationScreen(
                     fontScale = uiState.fpsOverlayScale / 100f,
                     metricsMask = uiState.fpsOverlayMetrics
                 )
+            }
             }
         }
 
@@ -1765,6 +1770,8 @@ fun EmulationScreen(
             // stay aligned in Arabic, Persian, and every other RTL language.
             CompositionLocalProvider(
                 LocalLayoutDirection provides LayoutDirection.Ltr,
+                // Their layout has its own scale and must not move when the interface gets larger.
+                LocalDensity provides ownSizeDensity(),
                 com.sbro.emucorea.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                 LocalTouchStickFeel provides touchStickFeel,
                 com.sbro.emucorea.ui.common.LocalOverlayAlpha provides overlayAlpha
@@ -1813,10 +1820,10 @@ fun EmulationScreen(
                     // Controls always avoid the camera cutout and system bars,
                     // independently of the game image cutout option.
                     safeInsets = PaddingValues(
-                        start = overlayLeftSafeInset,
-                        top = overlayTopSafeInset,
-                        end = overlayRightSafeInset,
-                        bottom = overlayBottomSafeInset
+                        start = overlayLeftSafeInset.inOwnSize(),
+                        top = overlayTopSafeInset.inOwnSize(),
+                        end = overlayRightSafeInset.inOwnSize(),
+                        bottom = overlayBottomSafeInset.inOwnSize()
                     )
                     )
             }
