@@ -1906,6 +1906,7 @@
     <string name="settings_gpu_driver_downloaded">İndirildi</string>
     <string name="settings_gpu_driver_detected_device">Algılandı: %1$s · %2$s</string>
     <string name="settings_gpu_driver_device_hint">Uyumlu sürücüler önce gösterilir. Desteklenen Snapdragon çiplerini görmek için sürücü kartına dokunun.</string>
+    <string name="settings_gpu_driver_device_hint_tv">Uyumlu sürücüler önce gösterilir. Desteklenen Snapdragon çiplerini görmek için sürücü kartını açın.</string>
     <string name="settings_gpu_driver_compatibility">Snapdragon uyumluluğu</string>
     <string name="settings_gpu_driver_best_match">En iyi eşleşme</string>
     <string name="settings_gpu_driver_compatible">Uyumlu</string>
@@ -1914,6 +1915,7 @@
     <string name="settings_gpu_driver_compatibility_a7xx">Adreno 7xx: Snapdragon 8 Gen 1/2/3, 8s Gen 3, 7 Gen 3/4, 7+ Gen 2/3 ve 6 Gen 1/3</string>
     <string name="settings_gpu_driver_compatibility_a8xx">Adreno 8xx: Snapdragon 8 Elite Extreme Gen 6, 8 Elite Gen 6, 8 Gen 6, 8 Elite Gen 5, 8 Gen 5, 8s Gen 4, 7s Gen 3/4 ve 6 Gen 4</string>
     <string name="settings_gpu_driver_device_hint_generic">Uyumlu sürücüler önce gösterilir. Ayrıntılar için bir sürücü kartına dokunun.</string>
+    <string name="settings_gpu_driver_device_hint_generic_tv">Uyumlu sürücüler önce gösterilir. Ayrıntılar için bir sürücü kartını açın.</string>
     <string name="settings_gpu_driver_compatibility_mali">Mali uyumluluğu</string>
     <string name="settings_gpu_driver_compatibility_xclipse">Xclipse uyumluluğu</string>
     <string name="settings_gpu_driver_compatibility_generic">GPU uyumluluğu</string>
@@ -1921,6 +1923,7 @@
     <string name="game_picker_search_hint">Oyun ara…</string>
     <string name="game_picker_no_results">Aramanızla eşleşen oyun bulunamadı</string>
     <string name="game_picker_tap_to_select">Oyun seçmek için dokunun</string>
+    <string name="game_picker_tap_to_select_tv">Bir oyun seçin</string>
     <string name="game_picker_change_game">Oyunu değiştir</string>
     <string name="game_picker_all_filter">Tümü</string>
     <string name="game_picker_clear_search">Aramayı temizle</string>
@@ -2371,6 +2374,7 @@
     <string name="controls_overlay_dim_opacity">Boştayken opaklık</string>
     <string name="controls_remap_buttons">Düğmeler</string>
     <string name="controls_remap_buttons_desc">Bir düğmeye dokunarak basıldığında oyunun ne alacağını seçin.</string>
+    <string name="controls_remap_buttons_desc_tv">Bir düğme seçip basıldığında oyunun ne alacağını belirleyin.</string>
     <string name="controls_remap_default">Varsayılan (%1$s)</string>
     <string name="controls_remap_desc">✕/○, tetik veya çubukları değiştir, düğmeleri yeniden ata, turbo ve kilitleme</string>
     <string name="controls_remap_disabled">Kapalı</string>

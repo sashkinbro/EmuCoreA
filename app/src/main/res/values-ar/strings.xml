@@ -1914,6 +1914,7 @@
     <string name="settings_gpu_driver_downloaded">تم التنزيل</string>
     <string name="settings_gpu_driver_detected_device">تم الاكتشاف: %1$s · %2$s</string>
     <string name="settings_gpu_driver_device_hint">تظهر برامج التشغيل المتوافقة أولاً. اضغط على بطاقة برنامج التشغيل لرؤية شرائح Snapdragon المدعومة.</string>
+    <string name="settings_gpu_driver_device_hint_tv">تظهر برامج التشغيل المتوافقة أولاً. افتح بطاقة برنامج التشغيل لرؤية شرائح Snapdragon المدعومة.</string>
     <string name="settings_gpu_driver_compatibility">التوافق مع Snapdragon</string>
     <string name="settings_gpu_driver_best_match">أفضل تطابق</string>
     <string name="settings_gpu_driver_compatible">متوافق</string>
@@ -1922,6 +1923,7 @@
     <string name="settings_gpu_driver_compatibility_a7xx">Adreno 7xx: ‏Snapdragon 8 Gen 1/2/3 و8s Gen 3 و7 Gen 3/4 و7+ Gen 2/3 و6 Gen 1/3</string>
     <string name="settings_gpu_driver_compatibility_a8xx">Adreno 8xx: ‏Snapdragon 8 Elite Extreme Gen 6 و8 Elite Gen 6 و8 Gen 6 و8 Elite Gen 5 و8 Gen 5 و8s Gen 4 و7s Gen 3/4 و6 Gen 4</string>
     <string name="settings_gpu_driver_device_hint_generic">يتم عرض برامج التشغيل المتوافقة أولاً. اضغط على بطاقة برنامج التشغيل لعرض التفاصيل.</string>
+    <string name="settings_gpu_driver_device_hint_generic_tv">يتم عرض برامج التشغيل المتوافقة أولاً. افتح بطاقة برنامج التشغيل لعرض التفاصيل.</string>
     <string name="settings_gpu_driver_compatibility_mali">توافق Mali</string>
     <string name="settings_gpu_driver_compatibility_xclipse">توافق Xclipse</string>
     <string name="settings_gpu_driver_compatibility_generic">توافق GPU</string>
@@ -1929,6 +1931,7 @@
     <string name="game_picker_search_hint">بحث عن ألعاب…</string>
     <string name="game_picker_no_results">لا توجد ألعاب تطابق بحثك</string>
     <string name="game_picker_tap_to_select">انقر لاختيار لعبة</string>
+    <string name="game_picker_tap_to_select_tv">اختر لعبة</string>
     <string name="game_picker_change_game">تغيير اللعبة</string>
     <string name="game_picker_all_filter">الكل</string>
     <string name="game_picker_clear_search">مسح البحث</string>
@@ -2379,6 +2382,7 @@
     <string name="controls_overlay_dim_opacity">العتامة أثناء الخمول</string>
     <string name="controls_remap_buttons">الأزرار</string>
     <string name="controls_remap_buttons_desc">اضغط على زر لاختيار ما تستقبله اللعبة عند الضغط عليه.</string>
+    <string name="controls_remap_buttons_desc_tv">اختر زرًا لتحديد ما تستقبله اللعبة عند الضغط عليه.</string>
     <string name="controls_remap_default">الافتراضي (%1$s)</string>
     <string name="controls_remap_desc">تبديل ✕/○ أو الزنادات أو العصي، وإعادة تعيين أي زر، والتوربو والتثبيت</string>
     <string name="controls_remap_disabled">معطّل</string>

@@ -1927,6 +1927,7 @@
     <string name="settings_gpu_driver_downloaded">Pobrane</string>
     <string name="settings_gpu_driver_detected_device">Wykryto: %1$s · %2$s</string>
     <string name="settings_gpu_driver_device_hint">Kompatybilne sterowniki są wyświetlane w pierwszej kolejności. Stuknij w kartę sterownika, aby sprawdzić obsługiwane procesory Snapdragon.</string>
+    <string name="settings_gpu_driver_device_hint_tv">Kompatybilne sterowniki są wyświetlane w pierwszej kolejności. Otwórz kartę sterownika, aby sprawdzić obsługiwane procesory Snapdragon.</string>
     <string name="settings_gpu_driver_compatibility">Kompatybilność Snapdragon</string>
     <string name="settings_gpu_driver_best_match">Najlepsze dopasowanie</string>
     <string name="settings_gpu_driver_compatible">Kompatybilne</string>
@@ -1935,6 +1936,7 @@
     <string name="settings_gpu_driver_compatibility_a7xx">Adreno 7xx: Snapdragon 8 Gen 1/2/3, 8s Gen 3, 7 Gen 3/4, 7+ Gen 2/3 oraz 6 Gen 1/3</string>
     <string name="settings_gpu_driver_compatibility_a8xx">Adreno 8xx: Snapdragon 8 Elite Extreme Gen 6, 8 Elite Gen 6, 8 Gen 6, 8 Elite Gen 5, 8 Gen 5, 8s Gen 4, 7s Gen 3/4 oraz 6 Gen 4</string>
     <string name="settings_gpu_driver_device_hint_generic">Zgodne sterowniki są wyświetlane jako pierwsze. Dotknij karty sterownika, aby zobaczyć szczegóły.</string>
+    <string name="settings_gpu_driver_device_hint_generic_tv">Zgodne sterowniki są wyświetlane jako pierwsze. Otwórz kartę sterownika, aby zobaczyć szczegóły.</string>
     <string name="settings_gpu_driver_compatibility_mali">Zgodność z Mali</string>
     <string name="settings_gpu_driver_compatibility_xclipse">Zgodność z Xclipse</string>
     <string name="settings_gpu_driver_compatibility_generic">Zgodność GPU</string>
@@ -1942,6 +1944,7 @@
     <string name="game_picker_search_hint">Szukaj gier…</string>
     <string name="game_picker_no_results">Brak gier pasujących do wyszukiwania</string>
     <string name="game_picker_tap_to_select">Dotknij, aby wybrać grę</string>
+    <string name="game_picker_tap_to_select_tv">Wybierz grę</string>
     <string name="game_picker_change_game">Zmień grę</string>
     <string name="game_picker_all_filter">Wszystkie</string>
     <string name="game_picker_clear_search">Wyczyść wyszukiwanie</string>
@@ -2392,6 +2395,7 @@
     <string name="controls_overlay_dim_opacity">Krycie w spoczynku</string>
     <string name="controls_remap_buttons">Przyciski</string>
     <string name="controls_remap_buttons_desc">Dotknij przycisku, by wybrać, co otrzyma gra po jego naciśnięciu.</string>
+    <string name="controls_remap_buttons_desc_tv">Zaznacz przycisk, by wybrać, co otrzyma gra po jego naciśnięciu.</string>
     <string name="controls_remap_default">Domyślnie (%1$s)</string>
     <string name="controls_remap_desc">Zamiana ✕/○, spustów lub gałek, przypisania przycisków, turbo i przełączanie</string>
     <string name="controls_remap_disabled">Wyłączone</string>

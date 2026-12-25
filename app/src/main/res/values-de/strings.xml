@@ -1908,6 +1908,7 @@
     <string name="settings_gpu_driver_downloaded">Heruntergeladen</string>
     <string name="settings_gpu_driver_detected_device">Erkannt: %1$s · %2$s</string>
     <string name="settings_gpu_driver_device_hint">Kompatible Treiber werden zuerst angezeigt. Tippe auf eine Treiberkarte, um unterstützte Snapdragon-Chips zu sehen.</string>
+    <string name="settings_gpu_driver_device_hint_tv">Kompatible Treiber werden zuerst angezeigt. Öffne eine Treiberkarte, um unterstützte Snapdragon-Chips zu sehen.</string>
     <string name="settings_gpu_driver_compatibility">Snapdragon-Kompatibilität</string>
     <string name="settings_gpu_driver_best_match">Beste Übereinstimmung</string>
     <string name="settings_gpu_driver_compatible">Kompatibel</string>
@@ -1916,6 +1917,7 @@
     <string name="settings_gpu_driver_compatibility_a7xx">Adreno 7xx: Snapdragon 8 Gen 1/2/3, 8s Gen 3, 7 Gen 3/4, 7+ Gen 2/3 und 6 Gen 1/3</string>
     <string name="settings_gpu_driver_compatibility_a8xx">Adreno 8xx: Snapdragon 8 Elite Extreme Gen 6, 8 Elite Gen 6, 8 Gen 6, 8 Elite Gen 5, 8 Gen 5, 8s Gen 4, 7s Gen 3/4 und 6 Gen 4</string>
     <string name="settings_gpu_driver_device_hint_generic">Kompatible Treiber werden zuerst angezeigt. Tippe auf eine Treiberkarte für Details.</string>
+    <string name="settings_gpu_driver_device_hint_generic_tv">Kompatible Treiber werden zuerst angezeigt. Öffne eine Treiberkarte für Details.</string>
     <string name="settings_gpu_driver_compatibility_mali">Mali-Kompatibilität</string>
     <string name="settings_gpu_driver_compatibility_xclipse">Xclipse-Kompatibilität</string>
     <string name="settings_gpu_driver_compatibility_generic">GPU-Kompatibilität</string>
@@ -1923,6 +1925,7 @@
     <string name="game_picker_search_hint">Spiele suchen…</string>
     <string name="game_picker_no_results">Keine Spiele gefunden, die Ihrer Suche entsprechen</string>
     <string name="game_picker_tap_to_select">Tippen, um ein Spiel auszuwählen</string>
+    <string name="game_picker_tap_to_select_tv">Spiel auswählen</string>
     <string name="game_picker_change_game">Spiel ändern</string>
     <string name="game_picker_all_filter">Alle</string>
     <string name="game_picker_clear_search">Suche löschen</string>
@@ -2373,6 +2376,7 @@
     <string name="controls_overlay_dim_opacity">Deckkraft im Leerlauf</string>
     <string name="controls_remap_buttons">Tasten</string>
     <string name="controls_remap_buttons_desc">Tippe auf eine Taste, um zu wählen, was das Spiel beim Drücken erhält.</string>
+    <string name="controls_remap_buttons_desc_tv">Wähle eine Taste, um festzulegen, was das Spiel beim Drücken erhält.</string>
     <string name="controls_remap_default">Standard (%1$s)</string>
     <string name="controls_remap_desc">✕/○, Trigger oder Sticks tauschen, Tasten neu belegen, Turbo und Umschalten</string>
     <string name="controls_remap_disabled">Aus</string>

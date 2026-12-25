@@ -985,6 +985,7 @@
     <string name="game_picker_search_hint">Пошук ігор…</string>
     <string name="game_picker_no_results">Ігор не знайдено за вашим запитом</string>
     <string name="game_picker_tap_to_select">Натисніть, щоб вибрати гру</string>
+    <string name="game_picker_tap_to_select_tv">Виберіть гру</string>
     <string name="game_picker_change_game">Змінити гру</string>
     <string name="game_picker_all_filter">Всі</string>
     <string name="game_picker_clear_search">Очистити пошук</string>
@@ -1917,6 +1918,7 @@
     <string name="settings_gpu_driver_downloaded">Завантажені</string>
     <string name="settings_gpu_driver_detected_device">Виявлено: %1$s · %2$s</string>
     <string name="settings_gpu_driver_device_hint">Сумісні драйвери показано першими. Натисніть картку драйвера, щоб переглянути підтримувані чипи Snapdragon.</string>
+    <string name="settings_gpu_driver_device_hint_tv">Сумісні драйвери показано першими. Відкрийте картку драйвера, щоб переглянути підтримувані чипи Snapdragon.</string>
     <string name="settings_gpu_driver_compatibility">Сумісність зі Snapdragon</string>
     <string name="settings_gpu_driver_best_match">Найкращий вибір</string>
     <string name="settings_gpu_driver_compatible">Сумісний</string>
@@ -1925,6 +1927,7 @@
     <string name="settings_gpu_driver_compatibility_a7xx">Adreno 7xx: Snapdragon 8 Gen 1/2/3, 8s Gen 3, 7 Gen 3/4, 7+ Gen 2/3 та 6 Gen 1/3</string>
     <string name="settings_gpu_driver_compatibility_a8xx">Adreno 8xx: Snapdragon 8 Elite Extreme Gen 6, 8 Elite Gen 6, 8 Gen 6, 8 Elite Gen 5, 8 Gen 5, 8s Gen 4, 7s Gen 3/4 та 6 Gen 4</string>
     <string name="settings_gpu_driver_device_hint_generic">Сумісні драйвери показано першими. Натисніть картку драйвера, щоб переглянути подробиці.</string>
+    <string name="settings_gpu_driver_device_hint_generic_tv">Сумісні драйвери показано першими. Відкрийте картку драйвера, щоб переглянути подробиці.</string>
     <string name="settings_gpu_driver_compatibility_mali">Сумісність з Mali</string>
     <string name="settings_gpu_driver_compatibility_xclipse">Сумісність з Xclipse</string>
     <string name="settings_gpu_driver_compatibility_generic">Сумісність GPU</string>
@@ -2376,6 +2379,7 @@
     <string name="controls_overlay_dim_opacity">Прозорість у спокої</string>
     <string name="controls_remap_buttons">Кнопки</string>
     <string name="controls_remap_buttons_desc">Торкніться кнопки, щоб вибрати, що отримає гра, коли ви її натиснете.</string>
+    <string name="controls_remap_buttons_desc_tv">Виберіть кнопку, щоб указати, що отримає гра, коли ви її натиснете.</string>
     <string name="controls_remap_default">За замовчуванням (%1$s)</string>
     <string name="controls_remap_desc">Поміняти ✕/○, курки чи стіки, перепризначити кнопки, турбо й перемикач</string>
     <string name="controls_remap_disabled">Вимкнено</string>
