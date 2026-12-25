@@ -147,7 +147,7 @@ data class CustomTouchControl(
             "up", "down", "left", "right",
             "triangle", "cross", "square", "circle",
             "l1", "l2", "r1", "r2", "l3", "r3",
-            "select", "start", "fast_forward", "rewind", "walk"
+            "select", "start", "fast_forward", "rewind", "walk", "open_guide"
         )
 
         fun defaultLabelFor(actionId: String): String = when (actionId) {
@@ -164,6 +164,7 @@ data class CustomTouchControl(
             "start" -> "START"
             "fast_forward" -> "≫"
             "walk" -> "WALK"
+            "open_guide" -> "GUIDE"
             "rewind" -> "≪"
             else -> "X"
         }

@@ -97,6 +97,7 @@ object GamepadManager {
     /** Hotkey-only actions (Select + partner); never bound as plain buttons. */
     const val ACTION_PAUSE = "pause"
     const val ACTION_OPEN_MENU = "open_menu"
+    const val ACTION_OPEN_GUIDE = "open_guide"
     // Negative codes stand for scancode-only keys (KEYCODE_UNKNOWN); codes in
     // [AXIS_CODE_BASE, AXIS_CODE_BASE + 0xFFFF] stand for a generic axis pushed past a threshold.
     private const val SCAN_CODE_BASE = 0x10000
@@ -318,6 +319,7 @@ object GamepadManager {
         MappableButtonAction("walk", PadKey.Walk, emptyList()),
         MappableButtonAction(ACTION_QUICK_SAVE, null, emptyList()),
         MappableButtonAction(ACTION_QUICK_LOAD, null, emptyList()),
+        MappableButtonAction(ACTION_OPEN_GUIDE, null, emptyList()),
         MappableButtonAction(ACTION_FAST_FORWARD, PadKey.FastForward, listOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_10)),
         MappableButtonAction(ACTION_REWIND, PadKey.Rewind, listOf(KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_9)),
         MappableButtonAction("dpad_up", PadKey.Up, listOf(KeyEvent.KEYCODE_DPAD_UP)),
@@ -334,7 +336,7 @@ object GamepadManager {
         MappableButtonAction("right_stick_right", PadKey.RightStickRight, emptyList())
     )
     private val actionsById = mappableActions.associateBy { it.id }
-    private val shortcutActionIds = setOf(ACTION_QUICK_SAVE, ACTION_QUICK_LOAD)
+    private val shortcutActionIds = setOf(ACTION_QUICK_SAVE, ACTION_QUICK_LOAD, ACTION_OPEN_GUIDE)
     private val _gamepadShortcutActions = MutableSharedFlow<GamepadShortcutAction>(extraBufferCapacity = 8)
     val gamepadShortcutActions: SharedFlow<GamepadShortcutAction> = _gamepadShortcutActions
     private val _connectedGamepadCountState = MutableStateFlow(0)
@@ -742,10 +744,10 @@ object GamepadManager {
         KeyboardMouseManager.setEmulationInputEnabled(enabled)
     }
 
-    /** Allows keyboard/mouse mappings to reuse the existing quick save/load flow. */
+    /** Allows keyboard/mouse mappings and touch buttons to reuse the existing shortcut flow. */
     fun triggerShortcutAction(padIndex: Int, actionId: String) {
         if (!emulationInputEnabled) return
-        if (actionId != ACTION_QUICK_SAVE && actionId != ACTION_QUICK_LOAD) return
+        if (actionId != ACTION_QUICK_SAVE && actionId != ACTION_QUICK_LOAD && actionId != ACTION_OPEN_GUIDE) return
         _gamepadShortcutActions.tryEmit(GamepadShortcutAction(normalizePadIndex(padIndex), actionId))
     }
 
