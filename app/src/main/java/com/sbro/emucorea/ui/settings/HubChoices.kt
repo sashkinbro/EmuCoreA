@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.ui.common.tvChosen
 import com.sbro.emucorea.ui.common.focusFrame
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
@@ -191,6 +192,7 @@ internal fun HomeBackgroundCard(label: String, selected: Boolean, onClick: () ->
         modifier = Modifier
             .width(156.dp)
             .aspectRatio(16f / 9f)
+            .tvChosen(selected)
             .focusFrame(neonShape(14.dp), outlined = selected)
             .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick),
         shape = neonShape(14.dp),
