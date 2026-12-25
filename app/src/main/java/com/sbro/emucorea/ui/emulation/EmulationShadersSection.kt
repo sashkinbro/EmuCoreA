@@ -76,7 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.sbro.emucorea.ui.common.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sbro.emucorea.R
 import com.sbro.emucorea.data.RetroArchShaderPreset

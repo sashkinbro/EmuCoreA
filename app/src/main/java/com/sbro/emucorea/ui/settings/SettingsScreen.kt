@@ -1,5 +1,6 @@
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.tv.TvPageStart
 import com.sbro.emucorea.ui.common.tvChosen
 import com.sbro.emucorea.ui.common.sliderHelp
 import com.sbro.emucorea.ui.common.SliderFocus
@@ -184,7 +185,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.sbro.emucorea.ui.common.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -4488,6 +4489,9 @@ fun LanguageSettingsScreen(
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val horizontalSystemBarPadding = navigationBarsHorizontalPaddingValues()
     val options = rememberLanguageOptions()
+    // A TV starts at the chosen language.
+    val chosenFocus = remember { FocusRequester() }
+    TvPageStart(loading = !uiState.isLoaded) { chosenFocus.requestFocus() }
 
     Column(
         modifier = Modifier
@@ -4518,7 +4522,8 @@ fun LanguageSettingsScreen(
                     title = stringResource(option.titleRes),
                     subtitle = option.subtitleRes?.let { stringResource(it) },
                     selected = uiState.languageTag == option.tag,
-                    onClick = { viewModel.setLanguage(option.tag) }
+                    onClick = { viewModel.setLanguage(option.tag) },
+                    modifier = if (uiState.languageTag == option.tag) Modifier.focusRequester(chosenFocus) else Modifier
                 )
             }
             Spacer(modifier = Modifier.height(18.dp))
@@ -4534,12 +4539,13 @@ private fun LanguageOptionCard(
     title: String,
     subtitle: String?,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(20.dp)
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth(),
         shape = shape,
         border = cardOutline(),
