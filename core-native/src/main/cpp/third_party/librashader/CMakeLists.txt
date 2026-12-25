@@ -25,7 +25,12 @@ set(_lrs_path_modify)
 if(CMAKE_HOST_WIN32)
     find_program(_lrs_host_link link)
     find_program(_lrs_host_dlltool dlltool HINTS "C:/msys64/ucrt64/bin" "C:/msys64/mingw64/bin")
-    if(NOT _lrs_host_link AND _lrs_host_dlltool AND
+    # A build started from Git Bash finds the link command of coreutils, which is not MSVC's linker.
+    set(_lrs_host_has_msvc FALSE)
+    if(_lrs_host_link AND NOT _lrs_host_link MATCHES "/usr/bin/link(\\.exe)?$")
+        set(_lrs_host_has_msvc TRUE)
+    endif()
+    if(NOT _lrs_host_has_msvc AND _lrs_host_dlltool AND
        EXISTS "$ENV{USERPROFILE}/.rustup/toolchains/stable-x86_64-pc-windows-gnu")
         get_filename_component(_lrs_dlltool_dir "${_lrs_host_dlltool}" DIRECTORY)
         set(_lrs_host_env "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu")
