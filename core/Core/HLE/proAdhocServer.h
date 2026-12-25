@@ -382,4 +382,6 @@ int proAdhocServerThread(int port); // (int argc, char * argv[])
 
 //extern int _status;
 extern std::atomic<bool> adhocServerRunning;
+// Set from the start of the thread until the server listens, or turns out not to be needed or able to.
+extern std::atomic<bool> adhocServerStarting;
 extern std::thread adhocServerThread;

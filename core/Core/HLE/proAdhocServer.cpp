@@ -66,6 +66,7 @@ SceNetAdhocctlGameNode * _db_game = NULL;
 
 // Server Status
 std::atomic<bool> adhocServerRunning(false);
+std::atomic<bool> adhocServerStarting(false);
 std::thread adhocServerThread;
 
 // Crosslink database for cross region Adhoc play
@@ -1681,6 +1682,7 @@ int proAdhocServerThread(int port) // (int argc, char * argv[])
 
 	if (net::HostPortExists(g_Config.sProAdhocServer, SERVER_PORT, 200)) {
 		INFO_LOG(Log::sceNet, "AdhocServer: Skipped starting because the server is already available");
+		adhocServerStarting = false;
 		return 0;
 	}
 	else {
@@ -1695,6 +1697,7 @@ int proAdhocServerThread(int port) // (int argc, char * argv[])
 
 	// Create Listening Socket
 	int server = create_listen_socket(port); //SERVER_PORT
+	adhocServerStarting = false;
 
 	// Created Listening Socket
 	if(server != SOCKET_ERROR)

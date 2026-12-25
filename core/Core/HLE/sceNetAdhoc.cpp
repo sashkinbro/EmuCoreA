@@ -1966,6 +1966,7 @@ void __NetAdhocInit() {
 	}
 	if (g_Config.bEnableWlan && g_Config.bEnableAdhocServer) {
 		adhocServerRunning = true;
+		adhocServerStarting = true;
 		adhocServerThread = std::thread(proAdhocServerThread, SERVER_PORT);
 
 		// relay thread

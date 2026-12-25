@@ -245,7 +245,8 @@ int main(int argc, char **argv) {
     g_Config.bEnableWlan = true; g_Config.bEnableAdhocServer = server;
     g_Config.sProAdhocServer = "127.0.0.1";
     g_Config.iAdhocServerRelayMode = (int)AdhocServerRelayMode::AlwaysOff;
-    g_Config.sMACAddress = "00:11:22:33:44:55"; g_Config.sNickName = role;
+    // One run has an odd first byte (the group bit), as old configs and typed addresses can: peers must reach it.
+    g_Config.sMACAddress = offset ? "00:11:22:33:44:55" : "01:11:22:33:44:55"; g_Config.sNickName = role;
     g_Config.iPortOffset = offset; g_Config.bEnableUPnP = false; g_Config.bForcedFirstConnect = false;
     g_Config.iMinTimeout = 0; g_Config.bEnableSound = false; g_Config.bEnableCheats = false;
     g_Config.bAutoSaveSymbolMap = false; g_Config.sReportHost.clear();
@@ -281,7 +282,8 @@ int main(int argc, char **argv) {
             }
             if (server && stage >= 3 && stage < FAILED && !markedReady) { Mark(prefix + ".ready"); markedReady = true; }
             if (stage == DONE || stage == FAILED) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            // Not faster than a real console: the login has its own thread and gives up after guest time.
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         const uint32_t lastHle = Memory::ReadUnchecked_U32(RECORD + 4);
         if (stage != DONE || status) {

@@ -57,6 +57,7 @@
 #include "Core/HLE/AdhocTransport.h"
 #include "Core/Instance.h"
 #include "proAdhoc.h"
+#include "Core/HLE/proAdhocServer.h"
 
 #include "Core/HLE/NetAdhocCommon.h"
 
@@ -1474,6 +1475,12 @@ static void AdhocctlLogin(bool resolve, bool bind, struct adhocctl_addr_v4 bindA
 	SetCurrentThreadName("AdhocctlLogin");
 	if (resolve) {
 		ResolveAdhocServer();
+	}
+
+	// The built-in server starts on a thread of its own when the game boots. Until it listens the
+	// connection is refused, which would fail the Create, Connect or Scan waiting for this login.
+	for (int i = 0; i < 200 && adhocServerStarting && friendFinderRunning; i++) {
+		sleep_ms(10, "adhoc-server-start");
 	}
 
 	void *handle = nullptr;
