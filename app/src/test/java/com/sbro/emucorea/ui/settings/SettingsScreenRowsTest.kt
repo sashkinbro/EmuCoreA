@@ -37,6 +37,9 @@ import com.sbro.emucorea.R
 import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.ui.theme.EmuCoreATheme
 import java.time.Duration
+import com.sbro.emucorea.data.AppPreferences
+import com.sbro.emucorea.ui.common.ProPromoVariant
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -140,6 +143,8 @@ class SettingsScreenRowsTest {
         tv = true
         // On a TV the option is there only with a gyroscope.
         shadowOf(app.getSystemService(SensorManager::class.java)).addSensor(ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE))
+        // The Pro card above the option goes once Google Play, absent here, gives no price: the rows would move up.
+        runBlocking { AppPreferences(app).dismissProPromo(ProPromoVariant.CONTROLS.id, 0) { Long.MAX_VALUE } }
         open()
         rule.runOnUiThread { inputMode.requestInputMode(InputMode.Keyboard) }
         val option = app.getString(R.string.settings_gyro_mode)
