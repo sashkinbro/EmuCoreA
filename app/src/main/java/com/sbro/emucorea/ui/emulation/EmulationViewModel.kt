@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
@@ -1158,7 +1159,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             it.copy(
                 isAutoSaveInProgress = true,
                 isActionInProgress = if (showActionProgress) true else it.isActionInProgress,
-                actionLabel = if (showActionProgress) "saving" else it.actionLabel
+                actionLabel = if (showActionProgress) "exiting" else it.actionLabel
             )
         }
         val scheduled = lifecycleMutex.withLock {
@@ -4116,17 +4117,28 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         return matches.maxByOrNull { it.lastModified() }
     }
 
+    /**
+     * One save or load at a time. The buttons keep their look meanwhile, so a second press ends here; [label] names
+     * the one button that shows the progress.
+     */
+    private fun beginStateAction(label: String): Boolean {
+        val before = _uiState.getAndUpdate {
+            if (it.isActionInProgress) it else it.copy(isActionInProgress = true, actionLabel = label)
+        }
+        return !before.isActionInProgress
+    }
+
+    /** Whoever loads a state from the menu wants to play on from there; after a failed load the menu stays. */
+    private suspend fun continueLoadedGame() = withContext(Dispatchers.Main) {
+        if (_uiState.value.showMenu) closeMenu()
+    }
+
     fun quickSave() {
         val slot = _uiState.value.currentSlot
+        if (!beginStateAction("saving")) return
         viewModelScope.launch(Dispatchers.IO) {
             val path = currentGamePath
             val previousModified = path?.let { saveStateLastModified(it, slot) } ?: 0L
-            _uiState.update {
-                it.copy(
-                    isActionInProgress = true,
-                    actionLabel = "saving"
-                )
-            }
             val scheduled = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4155,13 +4167,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun quickLoad() {
         val slot = _uiState.value.currentSlot
+        if (!beginStateAction("loading")) return
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update {
-                it.copy(
-                    isActionInProgress = true,
-                    actionLabel = "loading"
-                )
-            }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4179,19 +4186,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     toastMessage = if (success) "loaded" else "load_failed"
                 )
             }
+            if (success) continueLoadedGame()
             delay(2000.milliseconds)
             _uiState.update { it.copy(toastMessage = null) }
         }
     }
 
     fun loadAutoSave() {
+        if (!beginStateAction("loading_auto")) return
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update {
-                it.copy(
-                    isActionInProgress = true,
-                    actionLabel = "loading"
-                )
-            }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4206,9 +4209,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 it.copy(
                     isActionInProgress = false,
                     actionLabel = null,
-                    toastMessage = if (success) "loaded" else null
+                    toastMessage = if (success) "loaded" else "load_failed"
                 )
             }
+            if (success) continueLoadedGame()
             delay(2000.milliseconds)
             _uiState.update { it.copy(toastMessage = null) }
         }
@@ -4222,7 +4226,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update {
             it.copy(
                 isActionInProgress = true,
-                actionLabel = "loading",
+                actionLabel = "loading_auto",
                 statusMessage = "status_loading_state"
             )
         }
