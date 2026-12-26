@@ -64,7 +64,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -148,6 +151,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -379,10 +383,10 @@ private fun fpsOverlayMetricLiveOptions(): List<Pair<Int, String>> = listOf(
 )
 
 private fun Int.toOverlayAlignment(): Alignment = when (this) {
-    AppPreferences.FPS_OVERLAY_CORNER_TOP_LEFT -> Alignment.TopStart
-    AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_LEFT -> Alignment.BottomStart
-    AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_RIGHT -> Alignment.BottomEnd
-    else -> Alignment.TopEnd
+    AppPreferences.FPS_OVERLAY_CORNER_TOP_LEFT -> AbsoluteAlignment.TopLeft
+    AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_LEFT -> AbsoluteAlignment.BottomLeft
+    AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_RIGHT -> AbsoluteAlignment.BottomRight
+    else -> AbsoluteAlignment.TopRight
 }
 
 private fun Int.isTopOverlayCorner(): Boolean {
@@ -1589,15 +1593,15 @@ fun EmulationScreen(
             exit = fadeOut(tween(160)),
             modifier = Modifier
                 .align(uiState.fpsOverlayCorner.toOverlayAlignment())
-                .padding(
-                    start = if (uiState.fpsOverlayCorner.isRightOverlayCorner()) 0.dp else overlayHorizontalSafeInset + 12.dp,
+                .absolutePadding(
+                    left = if (uiState.fpsOverlayCorner.isRightOverlayCorner()) 0.dp else overlayHorizontalSafeInset + 12.dp,
                     top = if (uiState.fpsOverlayCorner.isTopOverlayCorner()) overlayTopSafeInset + 12.dp else 0.dp,
-                    end = if (uiState.fpsOverlayCorner.isRightOverlayCorner()) overlayHorizontalSafeInset + 12.dp else 0.dp,
+                    right = if (uiState.fpsOverlayCorner.isRightOverlayCorner()) overlayHorizontalSafeInset + 12.dp else 0.dp,
                     bottom = if (uiState.fpsOverlayCorner.isBottomOverlayCorner()) overlayBottomSafeInset + 12.dp else 0.dp
                 )
                 .zIndex(30f)
         ) {
-            CompositionLocalProvider(LocalDensity provides ownSizeDensity()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalDensity provides ownSizeDensity()) {
             if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
                 SimpleFpsCounter(
                     fps = liveState.value.fps,
@@ -1937,8 +1941,8 @@ fun EmulationScreen(
         val gameMenuMotion by controlPreferences.gameMenuMotion.collectAsState(initial = GameMenuMotionSpec())
         AnimatedVisibility(
             visible = uiState.showMenu && !showControlsEditor,
-            enter = gameMenuMotion.enterTransition(includeFade = false),
-            exit = gameMenuMotion.exitTransition(includeFade = false),
+            enter = gameMenuMotion.enterTransition(gameMenuSideIsRight(), includeFade = false),
+            exit = gameMenuMotion.exitTransition(gameMenuSideIsRight(), includeFade = false),
             modifier = Modifier.fillMaxHeight()
         ) {
             val menuFade = gameMenuFade(gameMenuMotion)
@@ -3348,7 +3352,7 @@ private fun EmulationSidebarMenu(
     val sectionLabelTopPadding = 8.dp
     val navPadding = steadyBarsPadding(WindowInsets.navigationBars)
     val animatedRightInset by animateDpAsState(
-        targetValue = navPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+        targetValue = navPadding.calculateEndPadding(LocalLayoutDirection.current),
         animationSpec = tween(durationMillis = 220),
         label = "emulation_menu_right_inset"
     )
@@ -6782,7 +6786,7 @@ private fun FloatingQuickActionButton(
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         modifier = Modifier
-            .offset {
+            .absoluteOffset {
                 IntOffset(
                     x = (currentPosition.x * widthPx - sizePx / 2f).roundToInt(),
                     y = (currentPosition.y * heightPx - sizePx / 2f).roundToInt()
