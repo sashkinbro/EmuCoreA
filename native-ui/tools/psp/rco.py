@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 SBRO
+# SPDX-FileCopyrightText: 2026 EmuCore Team
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Reader for the PSP RCO (PRF) resource containers in flash0:/vsh/resource.
 

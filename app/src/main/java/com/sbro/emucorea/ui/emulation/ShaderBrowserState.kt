@@ -1,4 +1,7 @@
-﻿package com.sbro.emucorea.ui.emulation
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package com.sbro.emucorea.ui.emulation
 
 import com.sbro.emucorea.data.PerGameSettings
 import com.sbro.emucorea.data.RetroArchShaderPreset

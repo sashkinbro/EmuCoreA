@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 SBRO
+# SPDX-FileCopyrightText: 2026 EmuCore Team
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Extract the XMB's images, sounds, models and fonts from a local flash0 dump.
 

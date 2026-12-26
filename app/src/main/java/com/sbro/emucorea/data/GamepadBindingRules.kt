@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package com.sbro.emucorea.data
 
 /** Keeps mapped actions unique per physical button while merging per-game overrides. */

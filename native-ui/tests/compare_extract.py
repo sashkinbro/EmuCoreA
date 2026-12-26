@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 SBRO
+# SPDX-FileCopyrightText: 2026 EmuCore Team
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Compare two extracted resource trees (e.g. the Python extractor's and the
 native xmb_extract port's): same manifest entries, identical bytes for non-PNG

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 SBRO
+# SPDX-FileCopyrightText: 2026 EmuCore Team
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Builds tests/xmb_frames.cpp for this Windows PC and runs it.
