@@ -89,6 +89,7 @@ import com.sbro.emucorea.ui.playtime.PlayTimeFocus
 import com.sbro.emucorea.ui.playtime.PlayTimeScreen
 import com.sbro.emucorea.ui.settings.SettingsViewModel
 import com.sbro.emucorea.ui.textures.TextureManagerScreen
+import com.sbro.emucorea.ui.files.FileManagerScreen
 import com.sbro.emucorea.ui.theme.ThemeManagerScreen
 import com.sbro.emucorea.ui.common.appScreenEnterTransition
 import com.sbro.emucorea.ui.common.appScreenExitTransition
@@ -143,6 +144,9 @@ object GpuDriverSettingsRoute
 
 @Serializable
 object LanguageSettingsRoute
+
+@Serializable
+object FileManagerRoute
 
 @Serializable
 object ThemeManagerRoute
@@ -946,6 +950,11 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
+                        onOpenFileManager = {
+                            navController.navigate(FileManagerRoute) {
+                                launchSingleTop = true
+                            }
+                        },
                         onOpenThemeManager = {
                             navController.navigate(ThemeManagerRoute) {
                                 launchSingleTop = true
@@ -976,6 +985,12 @@ fun AppNavigation(
 
             page<LanguageSettingsRoute> {
                 LanguageSettingsScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            page<FileManagerRoute> {
+                FileManagerScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }

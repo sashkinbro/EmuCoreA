@@ -293,6 +293,7 @@ fun SettingsScreen(
     onBackClick: (() -> Unit)? = null,
     onOpenLanguageScreen: (() -> Unit)? = null,
     onOpenControlsLayoutEditor: (() -> Unit)? = null,
+    onOpenFileManager: (() -> Unit)? = null,
     onOpenThemeManager: (() -> Unit)? = null,
     onOpenTouchControlCreator: (() -> Unit)? = null,
     onOpenGpuDriverManager: () -> Unit = {},
@@ -592,6 +593,7 @@ fun SettingsScreen(
         },
         onOpenGpuDriverManager = onOpenGpuDriverManager,
         onOpenControlsLayoutEditor = onOpenControlsLayoutEditor,
+        onOpenFileManager = onOpenFileManager,
         onOpenThemeManager = onOpenThemeManager,
         onOpenTouchControlCreator = onOpenTouchControlCreator
     )

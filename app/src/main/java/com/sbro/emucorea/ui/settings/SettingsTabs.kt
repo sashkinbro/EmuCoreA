@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Gamepad
@@ -176,6 +177,7 @@ internal class SettingsTabEnv(
     val onOpenProTab get() = callbacks.onOpenProTab
     val onOpenGpuDriverManager get() = callbacks.onOpenGpuDriverManager
     val onOpenControlsLayoutEditor get() = callbacks.onOpenControlsLayoutEditor
+    val onOpenFileManager get() = callbacks.onOpenFileManager
     val onOpenThemeManager get() = callbacks.onOpenThemeManager
     val onOpenTouchControlCreator get() = callbacks.onOpenTouchControlCreator
 }
@@ -207,6 +209,7 @@ internal class SettingsTabCallbacks {
         val onOpenProTab: () -> Unit = {},
         val onOpenGpuDriverManager: (() -> Unit)? = null,
         val onOpenControlsLayoutEditor: (() -> Unit)? = null,
+        val onOpenFileManager: (() -> Unit)? = null,
         val onOpenThemeManager: (() -> Unit)? = null,
         val onOpenTouchControlCreator: (() -> Unit)? = null,
     )
@@ -240,11 +243,13 @@ internal class SettingsTabCallbacks {
 
     private val gpuDriverManager: () -> Unit = { latest.onOpenGpuDriverManager?.invoke() }
     private val controlsLayoutEditor: () -> Unit = { latest.onOpenControlsLayoutEditor?.invoke() }
+    private val fileManager: () -> Unit = { latest.onOpenFileManager?.invoke() }
     private val themeManager: () -> Unit = { latest.onOpenThemeManager?.invoke() }
     private val touchControlCreator: () -> Unit = { latest.onOpenTouchControlCreator?.invoke() }
 
     val onOpenGpuDriverManager get() = forward(latest.onOpenGpuDriverManager != null, gpuDriverManager)
     val onOpenControlsLayoutEditor get() = forward(latest.onOpenControlsLayoutEditor != null, controlsLayoutEditor)
+    val onOpenFileManager get() = forward(latest.onOpenFileManager != null, fileManager)
     val onOpenThemeManager get() = forward(latest.onOpenThemeManager != null, themeManager)
     val onOpenTouchControlCreator get() = forward(latest.onOpenTouchControlCreator != null, touchControlCreator)
 }
@@ -1905,6 +1910,15 @@ private fun SettingsListBuilder<SettingsTabEnv>.libraryTab() {
                     value = emulatorDataDisplayName,
                     onClick = openEmulatorDataLocationDialog,
                     helpText = stringResource(R.string.emulator_data_location_description)
+                )
+            }
+            row("file-manager", searchAs(R.string.files_title, R.string.files_desc, R.string.files_help)) {
+                SettingsItem(
+                    icon = Icons.Rounded.FolderCopy,
+                    label = stringResource(R.string.files_title),
+                    value = stringResource(R.string.files_desc),
+                    onClick = { onOpenFileManager?.invoke() },
+                    helpText = stringResource(R.string.files_help)
                 )
             }
         }
