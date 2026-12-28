@@ -1879,6 +1879,11 @@
     <string name="settings_gpu_driver_system">系统</string>
     <string name="settings_gpu_driver_custom">自定义</string>
     <string name="settings_gpu_driver_manager_title">GPU 驱动</string>
+    <string name="settings_gpu_driver_notice_title">更换驱动之前</string>
+    <string name="settings_gpu_driver_notice_first">请先用系统驱动运行游戏。只有出现画面错误或游戏速度不足时，才启用自定义驱动。</string>
+    <string name="settings_gpu_driver_notice_why">自定义驱动在某些设备上可能无法正常工作：游戏闪退、画面异常或速度下降。这是正常现象：驱动开发者不会在所有设备上测试，您的设备可能不兼容。</string>
+    <string name="settings_gpu_driver_notice_back">如果情况变差，请在此页面切换回系统驱动。</string>
+    <string name="settings_gpu_driver_notice_button">知道了</string>
     <string name="settings_gpu_driver_active_title">当前驱动</string>
     <string name="settings_gpu_driver_status_system_desc">EmuCoreA 将使用 Android 默认的 Vulkan 加载器。</string>
     <string name="settings_gpu_driver_status_active_desc">下次启动时，将使用此驱动进行 Vulkan 渲染。</string>

@@ -1890,6 +1890,11 @@
     <string name="settings_gpu_driver_system">Системний</string>
     <string name="settings_gpu_driver_custom">Кастомний</string>
     <string name="settings_gpu_driver_manager_title">Драйвери GPU</string>
+    <string name="settings_gpu_driver_notice_title">Перш ніж змінювати драйвер</string>
+    <string name="settings_gpu_driver_notice_first">Спочатку запустіть гру із системним драйвером. Вмикайте сторонній драйвер, лише якщо бачите графічні помилки або грі бракує швидкості.</string>
+    <string name="settings_gpu_driver_notice_why">На деяких пристроях сторонній драйвер може працювати некоректно: гра вилітає, зображення псується або швидкість падає. Це нормально: розробники драйверів не перевіряють їх на всіх пристроях, і ваш може виявитися несумісним.</string>
+    <string name="settings_gpu_driver_notice_back">Якщо стало гірше, поверніться до системного драйвера на цьому ж екрані.</string>
+    <string name="settings_gpu_driver_notice_button">Зрозуміло</string>
     <string name="settings_gpu_driver_active_title">Активний драйвер</string>
     <string name="settings_gpu_driver_status_system_desc">EmuCoreA використовуватиме стандартний завантажувач Vulkan від Android.</string>
     <string name="settings_gpu_driver_status_active_desc">Цей драйвер використовуватиметься для рендерингу Vulkan під час наступного запуску.</string>

@@ -1880,6 +1880,11 @@
     <string name="settings_gpu_driver_system">Sistema</string>
     <string name="settings_gpu_driver_custom">Personalizado</string>
     <string name="settings_gpu_driver_manager_title">Drivers GPU</string>
+    <string name="settings_gpu_driver_notice_title">Antes de cambiar el controlador</string>
+    <string name="settings_gpu_driver_notice_first">Primero inicia el juego con el controlador del sistema. Activa uno personalizado solo si ves fallos gráficos o si el juego va demasiado lento.</string>
+    <string name="settings_gpu_driver_notice_why">En algunos dispositivos, un controlador personalizado puede no funcionar bien: el juego se cierra, la imagen se estropea o baja la velocidad. Es normal: sus desarrolladores no los prueban en todos los dispositivos y el tuyo puede no ser compatible.</string>
+    <string name="settings_gpu_driver_notice_back">Si la cosa empeora, vuelve al controlador del sistema en esta misma pantalla.</string>
+    <string name="settings_gpu_driver_notice_button">Entendido</string>
     <string name="settings_gpu_driver_active_title">Controlador activo</string>
     <string name="settings_gpu_driver_status_system_desc">EmuCoreA utilizará el cargador Vulkan predeterminado de Android.</string>
     <string name="settings_gpu_driver_status_active_desc">Este controlador se utilizará para el renderizado Vulkan en el próximo inicio.</string>

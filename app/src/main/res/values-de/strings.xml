@@ -1880,6 +1880,11 @@
     <string name="settings_gpu_driver_system">System</string>
     <string name="settings_gpu_driver_custom">Benutzerdefiniert</string>
     <string name="settings_gpu_driver_manager_title">GPU-Treiber</string>
+    <string name="settings_gpu_driver_notice_title">Bevor du den Treiber wechselst</string>
+    <string name="settings_gpu_driver_notice_first">Starte das Spiel zuerst mit dem Systemtreiber. Aktiviere einen anderen Treiber nur, wenn du Grafikfehler siehst oder das Spiel zu langsam läuft.</string>
+    <string name="settings_gpu_driver_notice_why">Auf manchen Geräten funktioniert ein fremder Treiber nicht richtig: Das Spiel stürzt ab, das Bild ist fehlerhaft oder es läuft langsamer. Das ist normal: Die Entwickler testen ihre Treiber nicht auf allen Geräten, und deines ist vielleicht nicht kompatibel.</string>
+    <string name="settings_gpu_driver_notice_back">Wird es schlechter, wechsle auf diesem Bildschirm zurück zum Systemtreiber.</string>
+    <string name="settings_gpu_driver_notice_button">Verstanden</string>
     <string name="settings_gpu_driver_active_title">Aktiver Treiber</string>
     <string name="settings_gpu_driver_status_system_desc">EmuCoreA wird den standardmäßigen Vulkan-Loader von Android verwenden.</string>
     <string name="settings_gpu_driver_status_active_desc">Dieser Treiber wird beim nächsten Start für das Vulkan-Rendering verwendet.</string>
