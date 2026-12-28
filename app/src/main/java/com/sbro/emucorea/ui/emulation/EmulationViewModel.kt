@@ -37,7 +37,6 @@ import com.sbro.emucorea.ui.settings.recommendationRank
 import com.sbro.emucorea.core.KeyboardMouseManager
 import com.sbro.emucorea.core.MobileSocNameMapper
 import com.sbro.emucorea.core.NativeApp
-import com.sbro.emucorea.core.PpssppCoreOptionLocalization
 import com.sbro.emucorea.core.RuntimeFailure
 import com.sbro.emucorea.core.PpssppCoreOptions
 import com.sbro.emucorea.core.PerformanceProfiles
@@ -480,7 +479,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var shouldTrackCurrentProfilePlayTime = false
     private val playTimeSyncMutex = Mutex()
     init {
-        viewModelScope.launch(Dispatchers.IO) { PpssppCoreOptionLocalization.preload(getApplication()) }
         viewModelScope.launch {
             EmulatorBridge.runtimeFailure.collect { failure -> _uiState.update { it.copy(runtimeFailure = failure) } }
         }
