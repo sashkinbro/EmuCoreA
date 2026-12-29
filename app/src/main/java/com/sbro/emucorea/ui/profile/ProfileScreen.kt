@@ -681,7 +681,7 @@ private fun ProfileBottomNav(
         border = profileCardBorder()
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+            val tablet = !LocalTvUiEnvironment.current.enabled && LocalConfiguration.current.smallestScreenWidthDp >= 600
             val density = LocalDensity.current
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             val tabs = state.tabs
