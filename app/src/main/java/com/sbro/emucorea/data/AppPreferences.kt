@@ -67,6 +67,7 @@ data class SettingsSnapshot(
     val gameMenuLayoutStyle: GameMenuLayoutStyle = GameMenuLayoutStyle.SIDEBAR,
     val drawerVisualStyle: DrawerVisualStyle = DrawerVisualStyle.CLASSIC,
     val hiddenDrawerItems: Set<DrawerItemId> = emptySet(),
+    val drawerItemOrder: List<DrawerItemId> = DefaultDrawerItemOrder,
     val gameMenuTabOrder: List<GameMenuTabId> = DefaultGameMenuTabOrder,
     val hiddenGameMenuTabs: Set<GameMenuTabId> = emptySet(),
     val gameMenuSectionOrder: List<GameMenuSectionId> = DefaultGameMenuSectionOrder,
@@ -646,6 +647,7 @@ class AppPreferences(private val context: Context) {
         private val GAME_MENU_LAYOUT_STYLE = intPreferencesKey("game_menu_layout_style")
         private val DRAWER_VISUAL_STYLE = intPreferencesKey("drawer_visual_style")
         private val HIDDEN_DRAWER_ITEMS = stringPreferencesKey("hidden_drawer_items")
+        private val DRAWER_ITEM_ORDER = stringPreferencesKey("drawer_item_order")
         private val GAME_MENU_TAB_ORDER = stringPreferencesKey("game_menu_tab_order")
         private val HIDDEN_GAME_MENU_TABS = stringPreferencesKey("hidden_game_menu_tabs")
         private val GAME_MENU_SECTION_ORDER = stringPreferencesKey("game_menu_section_order")
@@ -1064,6 +1066,10 @@ class AppPreferences(private val context: Context) {
         .map { prefs -> sanitizeHiddenDrawerItems(prefs[HIDDEN_DRAWER_ITEMS]) }
         .distinctUntilChanged()
 
+    val drawerItemOrder: Flow<List<DrawerItemId>> = context.dataStore.data
+        .map { prefs -> sanitizeDrawerItemOrder(prefs[DRAWER_ITEM_ORDER]) }
+        .distinctUntilChanged()
+
     val gameMenuTabOrder: Flow<List<GameMenuTabId>> = context.dataStore.data
         .map { prefs -> sanitizeGameMenuTabOrder(prefs[GAME_MENU_TAB_ORDER]) }
         .distinctUntilChanged()
@@ -1390,6 +1396,10 @@ class AppPreferences(private val context: Context) {
         context.dataStore.edit {
             it[HIDDEN_DRAWER_ITEMS] = normalized.joinToString(",") { item -> item.name }
         }
+    }
+
+    suspend fun setDrawerItemOrder(order: List<DrawerItemId>) {
+        context.dataStore.edit { it[DRAWER_ITEM_ORDER] = order.joinToString(",") { item -> item.name } }
     }
 
     suspend fun setGameMenuTabOrder(order: List<GameMenuTabId>) {
@@ -1938,6 +1948,7 @@ class AppPreferences(private val context: Context) {
                 gameMenuLayoutStyle = GameMenuLayoutStyle.fromPreference(prefs[GAME_MENU_LAYOUT_STYLE]),
                 drawerVisualStyle = DrawerVisualStyle.fromPreference(prefs[DRAWER_VISUAL_STYLE]),
                 hiddenDrawerItems = sanitizeHiddenDrawerItems(prefs[HIDDEN_DRAWER_ITEMS]),
+                drawerItemOrder = sanitizeDrawerItemOrder(prefs[DRAWER_ITEM_ORDER]),
                 gameMenuTabOrder = sanitizeGameMenuTabOrder(prefs[GAME_MENU_TAB_ORDER]),
                 hiddenGameMenuTabs = sanitizeHiddenGameMenuTabs(prefs[HIDDEN_GAME_MENU_TABS]),
                 gameMenuSectionOrder = sanitizeGameMenuSectionOrder(prefs[GAME_MENU_SECTION_ORDER]),
@@ -3708,6 +3719,7 @@ class AppPreferences(private val context: Context) {
             put("gameMenuLayoutStyle", prefs[GAME_MENU_LAYOUT_STYLE] ?: GameMenuLayoutStyle.SIDEBAR.preferenceValue)
             put("drawerVisualStyle", prefs[DRAWER_VISUAL_STYLE] ?: DrawerVisualStyle.CLASSIC.preferenceValue)
             put("hiddenDrawerItems", prefs[HIDDEN_DRAWER_ITEMS] ?: "")
+            put("drawerItemOrder", prefs[DRAWER_ITEM_ORDER] ?: "")
             put("gameMenuTabOrder", prefs[GAME_MENU_TAB_ORDER] ?: DefaultGameMenuTabOrder.joinToString(",") { it.name })
             put("hiddenGameMenuTabs", prefs[HIDDEN_GAME_MENU_TABS] ?: "")
             put("gameMenuSectionOrder", prefs[GAME_MENU_SECTION_ORDER] ?: DefaultGameMenuSectionOrder.joinToString(",") { it.name })
@@ -4031,6 +4043,7 @@ class AppPreferences(private val context: Context) {
             prefs[DRAWER_VISUAL_STYLE] = DrawerVisualStyle.fromPreference(
                 json.optInt("drawerVisualStyle", DrawerVisualStyle.CLASSIC.preferenceValue)
             ).preferenceValue
+            prefs[DRAWER_ITEM_ORDER] = sanitizeDrawerItemOrder(json.optString("drawerItemOrder")).joinToString(",") { it.name }
             prefs[HIDDEN_DRAWER_ITEMS] = sanitizeHiddenDrawerItems(json.optString("hiddenDrawerItems"))
                 .joinToString(",") { it.name }
             prefs[GAME_MENU_TAB_ORDER] = sanitizeGameMenuTabOrder(json.optString("gameMenuTabOrder"))

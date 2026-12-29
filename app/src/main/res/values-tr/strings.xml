@@ -779,7 +779,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">Yan menü</string>
     <string name="settings_customization_drawer_summary">Yan menüde hangi öğelerin görüneceğini seçin. Gizlenen bölümlere uygulamanın başka yerlerinden erişilebilir.</string>
-    <string name="settings_customization_drawer_other">Gezinme ve topluluk</string>
     <string name="settings_customization_drawer_required_note">Bölümlere erişimi kaybetmemeniz için “Kitaplık” ve “Uygulama ayarları” her zaman görünür.</string>
     <string name="settings_customization_touch_style_arcade">Arcade</string>
     <string name="settings_customization_touch_style_minimal">Minimalist</string>
@@ -2829,4 +2828,6 @@
     <string name="settings_section_about_desc">Sürüm ve bağlantılar</string>
     <string name="home_recent_clear_title">Son oyunlar temizlensin mi?</string>
     <string name="home_recent_clear_text">Yalnızca bu satır temizlenir. Oyunlar, kayıtlar ve oynama süresi kalır.</string>
+    <string name="settings_move_up">Yukarı taşı</string>
+    <string name="settings_move_down">Aşağı taşı</string>
 </resources>

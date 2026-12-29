@@ -781,7 +781,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">Menu lateral</string>
     <string name="settings_customization_drawer_summary">Escolha quais seções aparecem no menu lateral. As ocultas continuam disponíveis em outros lugares do aplicativo.</string>
-    <string name="settings_customization_drawer_other">Navegação e comunidade</string>
     <string name="settings_customization_drawer_required_note">A biblioteca e as configurações do aplicativo estão sempre disponíveis, para que você possa voltar a tudo.</string>
     <string name="settings_customization_touch_style_arcade">Arcade</string>
     <string name="settings_customization_touch_style_minimal">Minimalista</string>
@@ -2831,4 +2830,6 @@
     <string name="settings_section_about_desc">Versão e links</string>
     <string name="home_recent_clear_title">Limpar os jogos recentes?</string>
     <string name="home_recent_clear_text">Só esta fileira é limpa. Os jogos, os saves e o tempo de jogo continuam.</string>
+    <string name="settings_move_up">Mover para cima</string>
+    <string name="settings_move_down">Mover para baixo</string>
 </resources>

@@ -783,7 +783,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">Боковое меню</string>
     <string name="settings_customization_drawer_summary">Выберите, какие пункты показывать в боковом меню. Скрытые разделы останутся доступны в других местах приложения.</string>
-    <string name="settings_customization_drawer_other">Навигация и сообщество</string>
     <string name="settings_customization_drawer_required_note">«Библиотека» и «Настройки приложения» доступны всегда, чтобы вы не потеряли доступ к разделам.</string>
     <string name="settings_customization_touch_style_arcade">Аркадный</string>
     <string name="settings_customization_touch_style_minimal">Минималистичный</string>
@@ -2833,4 +2832,6 @@
     <string name="settings_section_about_desc">Версия и ссылки</string>
     <string name="home_recent_clear_title">Очистить недавние игры?</string>
     <string name="home_recent_clear_text">Очистится только этот ряд. Игры, сохранения и время в игре останутся.</string>
+    <string name="settings_move_up">Переместить вверх</string>
+    <string name="settings_move_down">Переместить вниз</string>
 </resources>

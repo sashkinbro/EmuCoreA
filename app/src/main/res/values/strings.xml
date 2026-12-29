@@ -771,7 +771,6 @@
     <string name="settings_customization_background_removed">Custom background removed</string>
     <string name="settings_customization_drawer_section">Navigation drawer</string>
     <string name="settings_customization_drawer_summary">Choose which shortcuts appear in the navigation drawer. Hidden destinations remain available elsewhere in the app.</string>
-    <string name="settings_customization_drawer_other">Navigation and community</string>
     <string name="settings_customization_drawer_required_note">Library and App settings are always available so navigation cannot become locked.</string>
     <string name="settings_customization_grid_size">Game cover size</string>
     <string name="settings_customization_grid_size_help">Smaller covers fit more games on screen. The grid remains adaptive in portrait, landscape, tablets, and foldables.</string>
@@ -2851,4 +2850,6 @@
     <string name="settings_section_about_desc">Version and links</string>
     <string name="home_recent_clear_title">Clear the recent games?</string>
     <string name="home_recent_clear_text">Only this row is cleared. The games, saves and play time stay.</string>
+    <string name="settings_move_up">Move up</string>
+    <string name="settings_move_down">Move down</string>
 </resources>

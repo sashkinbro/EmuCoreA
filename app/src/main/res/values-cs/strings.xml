@@ -745,7 +745,6 @@
     <string name="settings_customization_background_removed">Vlastní pozadí bylo odebráno</string>
     <string name="settings_customization_drawer_section">Boční menu</string>
     <string name="settings_customization_drawer_summary">Zvolte, které položky se zobrazí v bočním menu. Skryté sekce zůstanou dostupné na jiných místech aplikace.</string>
-    <string name="settings_customization_drawer_other">Navigace a komunita</string>
     <string name="settings_customization_drawer_required_note">„Knihovna“ a „Nastavení aplikace“ jsou dostupné vždy, abyste neztratili přístup k ostatním sekcím.</string>
     <string name="settings_customization_grid_size">Velikost obalů her</string>
     <string name="settings_customization_grid_size_help">S menšími obaly se na obrazovku vejde víc her. Mřížka se přizpůsobí orientaci na výšku i na šířku, tabletům a skládacím zařízením.</string>
@@ -2850,4 +2849,6 @@
     <string name="settings_section_about_desc">Verze a odkazy</string>
     <string name="home_recent_clear_title">Vymazat naposledy otevřené hry?</string>
     <string name="home_recent_clear_text">Vymaže se jen tento řádek. Hry, uložené pozice i herní čas zůstanou.</string>
+    <string name="settings_move_up">Posunout nahoru</string>
+    <string name="settings_move_down">Posunout dolů</string>
 </resources>

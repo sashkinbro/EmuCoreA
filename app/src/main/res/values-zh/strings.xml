@@ -780,7 +780,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">侧边菜单</string>
     <string name="settings_customization_drawer_summary">选择侧边菜单中显示的快捷入口。隐藏的页面仍可从应用的其他地方打开。</string>
-    <string name="settings_customization_drawer_other">页面与社区</string>
     <string name="settings_customization_drawer_required_note">“游戏库”和“应用设置”始终显示，这样总能打开所需页面。</string>
     <string name="settings_customization_touch_style_arcade">街机</string>
     <string name="settings_customization_touch_style_minimal">简约</string>
@@ -2830,4 +2829,6 @@
     <string name="settings_section_about_desc">版本和链接</string>
     <string name="home_recent_clear_title">清除最近打开的游戏？</string>
     <string name="home_recent_clear_text">只清除这一行。游戏、存档和游戏时间都会保留。</string>
+    <string name="settings_move_up">上移</string>
+    <string name="settings_move_down">下移</string>
 </resources>

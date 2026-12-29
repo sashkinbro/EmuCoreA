@@ -70,7 +70,7 @@ import com.sbro.emucorea.ui.common.GameCoverAspectRatio
 import com.sbro.emucorea.core.UiSoundManager
 import com.sbro.emucorea.core.staysWhenScaled
 import com.sbro.emucorea.data.AppPreferences
-import com.sbro.emucorea.data.DrawerItemId
+import com.sbro.emucorea.data.DrawerGroupId
 import com.sbro.emucorea.data.EmulationSideArtwork
 import com.sbro.emucorea.data.EmulationSideArtworkRepository
 import com.sbro.emucorea.data.GameMenuTabId
@@ -326,25 +326,27 @@ internal fun SettingsListBuilder<SettingsTabEnv>.customizationTab() {
                     onSelect = viewModel::setDrawerVisualStyle
                 )
             }
-            DRAWER_GROUPS.forEachIndexed { group, (title, items) ->
-                items.forEachIndexed { index, item ->
-                    val terms = if (group == 0 && index == 0) arrayOf(DRAWER_WORDS) else emptyArray()
-                    row("drawer-${item.name}", *terms) {
-                        if (index == 0) {
-                            Text(
-                                text = stringResource(title),
-                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
+            DrawerGroupId.entries.forEachIndexed { place, group ->
+                row("drawer-${group.name}", *(if (place == 0) arrayOf(DRAWER_WORDS) else emptyArray())) {
+                    val items = group.ordered(uiState.drawerItemOrder)
+                    FoldingListCard(
+                        key = group.name,
+                        icon = group.icon,
+                        title = stringResource(group.title),
+                        summary = stringResource(R.string.game_dock_actions_count, items.count { it !in uiState.hiddenDrawerItems }, items.size)
+                    ) {
+                        items.forEachIndexed { index, item ->
+                            DrawerItemEditorRow(
+                                icon = drawerItemIcon(item),
+                                title = drawerItemLabel(item),
+                                visible = item !in uiState.hiddenDrawerItems,
+                                required = item.required,
+                                canMoveUp = index > 0,
+                                canMoveDown = index < items.lastIndex,
+                                onVisibleChange = { viewModel.setDrawerItemVisible(item, it) },
+                                onMove = { viewModel.moveDrawerItem(item, it) }
                             )
                         }
-                        DrawerItemEditorRow(
-                            icon = drawerItemIcon(item),
-                            title = drawerItemLabel(item),
-                            visible = item !in uiState.hiddenDrawerItems,
-                            required = item.required,
-                            onVisibleChange = { viewModel.setDrawerItemVisible(item, it) }
-                        )
                     }
                 }
             }
@@ -772,26 +774,6 @@ internal fun SettingsListBuilder<SettingsTabEnv>.gameMenuTab() {
     }
 }
 
-/** The drawer's items by its groups. */
-private val DRAWER_GROUPS = listOf(
-    R.string.shell_quick_actions to listOf(
-        DrawerItemId.LIBRARY, DrawerItemId.PSP_MODE, DrawerItemId.CATALOG_SEARCH, DrawerItemId.HUB
-    ),
-    R.string.shell_executables_section to listOf(
-        DrawerItemId.LAUNCH_GAME
-    ),
-    R.string.shell_app_section to listOf(
-        DrawerItemId.DATA_TRANSFER, DrawerItemId.RESET_SETTINGS
-    ),
-    R.string.shell_tools_section to listOf(
-        DrawerItemId.GAME_SETTINGS, DrawerItemId.CHEAT_MANAGER, DrawerItemId.TEXTURE_MANAGER, DrawerItemId.SAVE_STATES
-    ),
-    R.string.settings_customization_drawer_other to listOf(
-        DrawerItemId.APP_SETTINGS, DrawerItemId.SUPPORTED_FORMATS, DrawerItemId.ACHIEVEMENTS, DrawerItemId.PLAY_TIME,
-        DrawerItemId.FEEDBACK, DrawerItemId.DISCORD
-    )
-)
-
 private val DRAWER_WORDS = searchAs(
     R.string.settings_customization_drawer_section, R.string.shell_library, R.string.shell_psp_mode,
     R.string.shell_catalog_search, R.string.hub_title, R.string.shell_launch_game,
@@ -799,7 +781,7 @@ private val DRAWER_WORDS = searchAs(
     R.string.settings_reset_all_action, R.string.psp_memstick_title, R.string.shell_texture_manager,
     R.string.shell_cheat_manager, R.string.shell_achievements, R.string.profile_title,
     R.string.nav_play_time, R.string.shell_save_states, R.string.shell_app_settings,
-    R.string.shell_supported_formats, R.string.feedback_title, R.string.discord_title,
+    R.string.shell_supported_formats, R.string.feedback_title, R.string.discord_title, R.string.projects_title,
     R.string.settings_customization_drawer_summary
 )
 

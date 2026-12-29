@@ -783,7 +783,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">القائمة الجانبية</string>
     <string name="settings_customization_drawer_summary">اختر الاختصارات التي تظهر في القائمة الجانبية. تبقى الأقسام المخفية متاحة من أماكن أخرى في التطبيق.</string>
-    <string name="settings_customization_drawer_other">التنقل والمجتمع</string>
     <string name="settings_customization_drawer_required_note">«المكتبة» و«إعدادات التطبيق» ظاهرتان دائمًا كي لا تفقد طريق التنقل.</string>
     <string name="settings_customization_touch_style_arcade">أركيد</string>
     <string name="settings_customization_touch_style_minimal">بسيط</string>
@@ -2837,4 +2836,6 @@
     <string name="settings_section_about_desc">الإصدار والروابط</string>
     <string name="home_recent_clear_title">مسح الألعاب الأخيرة؟</string>
     <string name="home_recent_clear_text">يُمسح هذا الصف فقط. تبقى الألعاب والمحفوظات ووقت اللعب.</string>
+    <string name="settings_move_up">نقل لأعلى</string>
+    <string name="settings_move_down">نقل لأسفل</string>
 </resources>

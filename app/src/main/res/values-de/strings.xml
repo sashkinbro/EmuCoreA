@@ -781,7 +781,6 @@
     </plurals>
     <string name="settings_customization_drawer_section">Seitenmenü</string>
     <string name="settings_customization_drawer_summary">Wähle, welche Einträge im Seitenmenü erscheinen. Ausgeblendete Bereiche erreichst du weiterhin an anderen Stellen der App.</string>
-    <string name="settings_customization_drawer_other">Navigation und Community</string>
     <string name="settings_customization_drawer_required_note">„Bibliothek“ und „App-Einstellungen“ sind immer verfügbar, damit du dich nicht aussperrst.</string>
     <string name="settings_customization_touch_style_arcade">Arcade</string>
     <string name="settings_customization_touch_style_minimal">Minimalistisch</string>
@@ -2831,4 +2830,6 @@
     <string name="settings_section_about_desc">Version und Links</string>
     <string name="home_recent_clear_title">Zuletzt geöffnete Spiele leeren?</string>
     <string name="home_recent_clear_text">Nur diese Reihe wird geleert. Spiele, Spielstände und Spielzeit bleiben.</string>
+    <string name="settings_move_up">Nach oben</string>
+    <string name="settings_move_down">Nach unten</string>
 </resources>
