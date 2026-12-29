@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -37,6 +38,7 @@ import com.sbro.emucorea.data.PspSavedGame
 import com.sbro.emucorea.ui.common.AppAlertDialog
 import com.sbro.emucorea.ui.common.ScreenTopBar
 import com.sbro.emucorea.ui.common.appScreenTopPadding
+import com.sbro.emucorea.ui.common.fadingHorizontalScroll
 import com.sbro.emucorea.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucorea.ui.common.premiumFilterChipColors
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
@@ -229,8 +231,8 @@ fun PspMemoryStickScreen(onBackClick: () -> Unit) {
                                     color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(shape = neonButtonShape(),
                                 onClick = { showCreateDialog = true }, enabled = !isWorking) {
                                 Icon(Icons.Rounded.Add, contentDescription = null,
