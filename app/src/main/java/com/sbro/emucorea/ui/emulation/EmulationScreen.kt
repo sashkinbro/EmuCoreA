@@ -169,7 +169,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -3380,8 +3379,7 @@ private fun EmulationSidebarMenu(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .width(72.dp)
-                                    .aspectRatio(com.sbro.emucorea.ui.common.GameCoverAspectRatio),
-                                placeholderShape = RectangleShape
+                                    .aspectRatio(com.sbro.emucorea.ui.common.GameCoverAspectRatio)
                             )
                             Column(
                                 modifier = Modifier.weight(1f),

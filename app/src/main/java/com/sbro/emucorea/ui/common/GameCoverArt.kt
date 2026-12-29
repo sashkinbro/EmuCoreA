@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,7 +44,6 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import com.sbro.emucorea.ui.theme.neon.neonShape
 
 /** Portrait box-art canvas; images retain their original proportions within it. */
 val LocalGameCoverAspectRatio = androidx.compose.runtime.staticCompositionLocalOf { 2f / 3f }
@@ -96,7 +94,6 @@ fun GameCoverArt(
     matchImageAspectRatio: Boolean = false,
     showTitleWhileLoading: Boolean = true,
     shimmerWhileLoading: Boolean = true,
-    placeholderShape: Shape = neonShape(20.dp),
     decodeWidth: Int = DEFAULT_COVER_DECODE_WIDTH,
     decodeHeight: Int = DEFAULT_COVER_DECODE_HEIGHT,
     onAspectRatioResolved: ((Float) -> Unit)? = null
@@ -190,7 +187,6 @@ fun GameCoverArt(
     } else {
         Box(
             modifier = imageModifier
-                .clip(placeholderShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 .shimmer(showShimmer = isLoading && shimmerWhileLoading),
             contentAlignment = Alignment.Center
