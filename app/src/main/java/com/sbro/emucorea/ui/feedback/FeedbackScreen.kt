@@ -69,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sbro.emucorea.R
+import com.sbro.emucorea.core.LocalTvUiEnvironment
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.GameItem
 import com.sbro.emucorea.data.GameLibraryCacheRepository
@@ -255,7 +256,7 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
                 subtitle = stringResource(R.string.feedback_subtitle),
                 onBackClick = requestBack,
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .capOnTv()
                     .fillMaxWidth()
                     .padding(top = 12.dp, bottom = 2.dp),
                 titleMaxLines = 2,
@@ -263,12 +264,12 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
             )
         }
         if (!FeedbackUploadScheduler.isConfigured) {
-            item { FeedbackConfigurationWarning(Modifier.widthIn(max = 760.dp)) }
+            item { FeedbackConfigurationWarning(Modifier.capOnTv().fillMaxWidth()) }
         }
         item {
             Surface(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .capOnTv()
                     .fillMaxWidth(),
                 // The same card as the other content screens.
                 shape = neonShape(20.dp),
@@ -520,7 +521,7 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
         item {
             Surface(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .capOnTv()
                     .fillMaxWidth(),
                 // The same card as the other content screens.
                 shape = neonShape(20.dp),
@@ -565,7 +566,7 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
                 onClick = submitFeedback,
                 enabled = !isQueueing && !isInspectingAttachments && FeedbackUploadScheduler.isConfigured,
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .capOnTv()
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
@@ -710,3 +711,7 @@ private fun formatLibraryGame(game: GameItem): String {
     return game.serial?.takeIf(String::isNotBlank)?.let { serial -> "${game.title} · $serial" }
         ?: game.title
 }
+
+/** A tablet gets the whole width; the TV layout keeps its column in the middle. */
+@Composable
+private fun Modifier.capOnTv(): Modifier = if (LocalTvUiEnvironment.current.enabled) widthIn(max = 760.dp) else this
