@@ -799,6 +799,7 @@ public:
 	int iAchievementsProgressPos;
 	int iAchievementsChallengePos;
 	int iAchievementsUnlockedPos;
+	int iAchievementsStatusPos;
 
 	// Customizations
 	std::string sAchievementsUnlockAudioFile;
@@ -807,7 +808,6 @@ public:
 	// Achivements login info. Note that password is NOT stored, only a login token.
 	// Still, we may wanna store it more securely than in PPSSPP.ini, especially on Android.
 	std::string sAchievementsUserName;
-	std::string sAchievementsToken;  // Not saved, to be used if you want to manually make your RA login persistent. See Native_SaveSecret for the normal case.
 	std::string sAchievementsHost;  // Optional custom host for debugging against alternate RA servers.
 
 	// Various directories. Autoconfigured, not read from ini.
