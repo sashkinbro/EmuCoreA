@@ -3465,7 +3465,7 @@ private fun EmulationSidebarMenu(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
@@ -3477,45 +3477,51 @@ private fun EmulationSidebarMenu(
                                 )
                             )
                             .padding(horizontal = 18.dp, vertical = 18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        GameCoverArt(
-                            coverPath = gameHeader.coverPath,
-                            fallbackTitle = menuTitle,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .width(72.dp)
-                                .aspectRatio(com.sbro.emucorea.ui.common.GameCoverAspectRatio),
-                            placeholderShape = RectangleShape
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = menuTitle,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
+                            GameCoverArt(
+                                coverPath = gameHeader.coverPath,
+                                fallbackTitle = menuTitle,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .width(72.dp)
+                                    .aspectRatio(com.sbro.emucorea.ui.common.GameCoverAspectRatio),
+                                placeholderShape = RectangleShape
                             )
-                            Text(
-                                text = gameHeader.subtitle.ifBlank { stringResource(R.string.emulation_menu_subtitle) },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Surface(
-                                    shape = neonShape(999.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-                                ) {
-                                    RecomposeScope {
+                                Text(
+                                    text = menuTitle,
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = gameHeader.subtitle.ifBlank { stringResource(R.string.emulation_menu_subtitle) },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            DeviceHealthBadges(Modifier.weight(1f))
+                            Surface(
+                                shape = neonShape(999.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                            ) {
+                                RecomposeScope {
                                     Text(
                                         text = stringResource(
                                             R.string.emulation_play_time_badge,
@@ -3525,7 +3531,6 @@ private fun EmulationSidebarMenu(
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
-                                    }
                                 }
                             }
                         }
