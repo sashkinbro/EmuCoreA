@@ -2851,4 +2851,5 @@
     <string name="home_recent_clear_text">Vymaže se jen tento řádek. Hry, uložené pozice i herní čas zůstanou.</string>
     <string name="settings_move_up">Posunout nahoru</string>
     <string name="settings_move_down">Posunout dolů</string>
+    <string name="card_saves_count">Uložené pozice: %1$d</string>
 </resources>

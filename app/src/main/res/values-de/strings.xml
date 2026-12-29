@@ -2832,4 +2832,5 @@
     <string name="home_recent_clear_text">Nur diese Reihe wird geleert. Spiele, Spielstände und Spielzeit bleiben.</string>
     <string name="settings_move_up">Nach oben</string>
     <string name="settings_move_down">Nach unten</string>
+    <string name="card_saves_count">Spielstände: %1$d</string>
 </resources>

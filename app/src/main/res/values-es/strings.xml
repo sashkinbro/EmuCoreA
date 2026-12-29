@@ -2832,4 +2832,5 @@
     <string name="home_recent_clear_text">Solo se vacía esta fila. Los juegos, las partidas y el tiempo de juego se conservan.</string>
     <string name="settings_move_up">Subir</string>
     <string name="settings_move_down">Bajar</string>
+    <string name="card_saves_count">Partidas: %1$d</string>
 </resources>

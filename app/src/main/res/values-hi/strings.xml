@@ -2830,4 +2830,5 @@
     <string name="home_recent_clear_text">सिर्फ़ यह सूची साफ़ होगी। गेम, सेव और खेलने का समय बने रहेंगे।</string>
     <string name="settings_move_up">ऊपर ले जाएँ</string>
     <string name="settings_move_down">नीचे ले जाएँ</string>
+    <string name="card_saves_count">सेव: %1$d</string>
 </resources>

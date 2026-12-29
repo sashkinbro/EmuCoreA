@@ -2831,4 +2831,5 @@
     <string name="home_recent_clear_text">只清除这一行。游戏、存档和游戏时间都会保留。</string>
     <string name="settings_move_up">上移</string>
     <string name="settings_move_down">下移</string>
+    <string name="card_saves_count">存档：%1$d</string>
 </resources>

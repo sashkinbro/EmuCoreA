@@ -2851,4 +2851,5 @@
     <string name="home_recent_clear_text">Wyczyszczony zostanie tylko ten rząd. Gry, zapisy i czas gry zostaną.</string>
     <string name="settings_move_up">Przesuń w górę</string>
     <string name="settings_move_down">Przesuń w dół</string>
+    <string name="card_saves_count">Zapisy: %1$d</string>
 </resources>

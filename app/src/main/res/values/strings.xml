@@ -2852,4 +2852,5 @@
     <string name="home_recent_clear_text">Only this row is cleared. The games, saves and play time stay.</string>
     <string name="settings_move_up">Move up</string>
     <string name="settings_move_down">Move down</string>
+    <string name="card_saves_count">Saves: %1$d</string>
 </resources>

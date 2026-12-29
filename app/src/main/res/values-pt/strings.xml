@@ -2832,4 +2832,5 @@
     <string name="home_recent_clear_text">Só esta fileira é limpa. Os jogos, os saves e o tempo de jogo continuam.</string>
     <string name="settings_move_up">Mover para cima</string>
     <string name="settings_move_down">Mover para baixo</string>
+    <string name="card_saves_count">Saves: %1$d</string>
 </resources>

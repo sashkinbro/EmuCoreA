@@ -2829,4 +2829,5 @@
     <string name="home_recent_clear_text">이 목록만 지워집니다. 게임, 세이브, 플레이 시간은 그대로 남습니다.</string>
     <string name="settings_move_up">위로 이동</string>
     <string name="settings_move_down">아래로 이동</string>
+    <string name="card_saves_count">세이브: %1$d</string>
 </resources>

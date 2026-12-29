@@ -2834,4 +2834,5 @@
     <string name="home_recent_clear_text">Очистится только этот ряд. Игры, сохранения и время в игре останутся.</string>
     <string name="settings_move_up">Переместить вверх</string>
     <string name="settings_move_down">Переместить вниз</string>
+    <string name="card_saves_count">Сохранений: %1$d</string>
 </resources>
