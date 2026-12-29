@@ -3,6 +3,7 @@
 
 package com.sbro.emucorea.ui.common
 
+import androidx.compose.ui.layout.onVisibilityChanged
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
 import android.app.Activity
 import android.content.Context
@@ -196,12 +197,6 @@ fun ProPromoCard(
     // Long.MAX_VALUE: not read yet.
     if (hiddenUntil == Long.MAX_VALUE || ProReminderPolicy.isCardHidden(System.currentTimeMillis(), hiddenUntil)) return
 
-    LaunchedEffect(variant) {
-        if (ProPromoImpressionThrottle.shared.tryAcquire(variant.id, SystemClock.elapsedRealtime())) {
-            AppAnalytics.logProPromoImpression(variant.id)
-        }
-    }
-
     val price = state.productPrice
     val colors = MaterialTheme.colorScheme
     // Neon theme: cut corners, neon yellow/red frame, corner marks, uppercase title.
@@ -346,6 +341,12 @@ fun ProPromoCard(
 
     Surface(
         modifier = modifier
+            // The pages beside the open tab are made ahead of a swipe: a card there has not been seen by anyone.
+            .onVisibilityChanged(minDurationMs = 500, minFractionVisible = 0.5f) { visible ->
+                if (visible && ProPromoImpressionThrottle.shared.tryAcquire(variant.id, SystemClock.elapsedRealtime())) {
+                    AppAnalytics.logProPromoImpression(variant.id)
+                }
+            }
             .fillMaxWidth()
             .neonCornerAccent(LocalThemeExtras.current.accent1, markSize = 10.dp, bracket = true),
         shape = shape,
