@@ -4,6 +4,7 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.ui.common.WholeWords
 import com.sbro.emucorea.core.AppMotion
 import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.core.motionDelay
@@ -3401,11 +3402,7 @@ private fun EmulationSidebarMenu(
                                 )
                             }
                         }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            DeviceHealthBadges(Modifier.weight(1f))
+                        DeviceHealthBadges {
                             Surface(
                                 shape = neonShape(999.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
@@ -6367,6 +6364,7 @@ private fun MenuButton(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = text,
+                    autoSize = WholeWords(MaterialTheme.typography.bodyMedium.fontSize),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = when {
                         unavailable -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
