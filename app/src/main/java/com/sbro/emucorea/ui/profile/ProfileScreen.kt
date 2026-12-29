@@ -3,6 +3,9 @@
 
 package com.sbro.emucorea.ui.profile
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -192,6 +195,7 @@ import com.sbro.emucorea.ui.theme.neon.neonChipShape
 import com.sbro.emucorea.ui.theme.neon.neonButtonShape
 import com.sbro.emucorea.ui.common.FadingLazyColumn
 import com.sbro.emucorea.ui.common.fadingVerticalScroll
+import kotlinx.coroutines.flow.drop
 
 private enum class ProfileTab {
     Overview,
@@ -697,6 +701,14 @@ private fun ProfileBottomNav(
                 }
             }
             SideEffect { if (state.bounds != bounds) state.bounds = bounds }
+            // A gamepad's focus that stands on the tabs goes on to the one that opens.
+            var focused by remember { mutableStateOf(false) }
+            LaunchedEffect(state) {
+                snapshotFlow { state.current }.drop(1).collect {
+                    withFrameNanos { }
+                    if (focused) runCatching { focus.requestFocus() }
+                }
+            }
             Box(Modifier.padding(NAV_PADDING)) {
                 Box(
                     Modifier
@@ -705,7 +717,7 @@ private fun ProfileBottomNav(
                         .size(width = tabWidth, height = NAV_TAB_HEIGHT)
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), neonShape(22.dp))
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(NAV_TAB_GAP)) {
+                Row(Modifier.onFocusChanged { focused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(NAV_TAB_GAP)) {
                     tabs.forEachIndexed { index, tab ->
                         Surface(
                             selected = tab == state.current,
