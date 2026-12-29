@@ -196,7 +196,7 @@
     <string name="settings_updates_parallel_download">Stáhnout</string>
     <string name="settings_updates_parallel_unavailable">Pro toto vydání není k dispozici samostatné APK.</string>
     <string name="settings_upscale">Rozlišení vykreslování</string>
-    <string name="settings_upscale_native">Nativní</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Poměr stran</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2313,7 +2313,7 @@
     <string name="companion_status_paused">Pozastaveno</string>
     <string name="companion_sound_on">Zvuk zap.</string>
     <string name="companion_sound_muted">Ztlumeno</string>
-    <string name="companion_speed_normal">Rychlost 1×</string>
+    <string name="companion_speed_normal">Rychlost 1x</string>
     <string name="companion_speed_fast">Bez limitu</string>
     <string name="settings_dual_screen_gameplay">Zobrazovat hru na druhém displeji</string>
     <string name="settings_firmware_title">Firmware PSP</string>

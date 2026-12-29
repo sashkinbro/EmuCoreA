@@ -172,7 +172,7 @@
     <string name="settings_updates_parallel_download">تنزيل</string>
     <string name="settings_updates_parallel_unavailable">لا يوجد ملف APK منفصل لهذا الإصدار.</string>
     <string name="settings_upscale">دقة الرسم</string>
-    <string name="settings_upscale_native">أصلية (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">نسبة الأبعاد</string>
     <string name="settings_aspect_ratio_auto">تلقائي</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2300,7 +2300,7 @@
     <string name="companion_status_paused">متوقف مؤقتًا</string>
     <string name="companion_sound_on">الصوت مفعّل</string>
     <string name="companion_sound_muted">مكتوم</string>
-    <string name="companion_speed_normal">السرعة 1×</string>
+    <string name="companion_speed_normal">السرعة 1x</string>
     <string name="companion_speed_fast">بلا حد</string>
     <string name="settings_dual_screen_gameplay">عرض اللعبة على الشاشة الثانية</string>
     <string name="settings_firmware_title">برنامج PSP الثابت</string>

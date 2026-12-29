@@ -121,7 +121,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Роздільна здатність рендерингу</string>
-    <string name="settings_upscale_native">Рідна (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Співвідношення сторін</string>
     <string name="settings_aspect_ratio_auto">Авто</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2297,7 +2297,7 @@
     <string name="companion_status_paused">Призупинено</string>
     <string name="companion_sound_on">Звук увімк.</string>
     <string name="companion_sound_muted">Без звуку</string>
-    <string name="companion_speed_normal">Швидкість 1×</string>
+    <string name="companion_speed_normal">Швидкість 1x</string>
     <string name="companion_speed_fast">Без обмеження</string>
     <string name="settings_dual_screen_gameplay">Показувати гру на другому екрані</string>
     <string name="settings_firmware_title">Прошивка PSP</string>
