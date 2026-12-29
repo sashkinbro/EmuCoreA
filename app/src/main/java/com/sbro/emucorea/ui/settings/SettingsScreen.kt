@@ -1347,6 +1347,7 @@ internal fun StickToggleTargetPicker(
             ).forEach { (target, labelRes) ->
                 val isSelected = AppPreferences.normalizeStickToggleTarget(selected) == target
                 FilterChip(
+                    colors = premiumFilterChipColors(),
                     selected = isSelected,
                     onClick = { onSelect(target) },
                     label = { Text(stringResource(labelRes)) },
