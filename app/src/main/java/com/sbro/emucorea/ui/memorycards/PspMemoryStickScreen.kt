@@ -231,7 +231,7 @@ fun PspMemoryStickScreen(onBackClick: () -> Unit) {
                                     color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        Row(Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                        Row(Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState(), inset = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(shape = neonButtonShape(),
                                 onClick = { showCreateDialog = true }, enabled = !isWorking) {

@@ -79,6 +79,7 @@ import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.core.motionPageFling
 import com.sbro.emucorea.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucorea.ui.theme.style.FilterChip
+import com.sbro.emucorea.ui.theme.style.PassingChip
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -547,19 +548,10 @@ internal fun <T : Any> PagedTabStrip(
                         modifier = Modifier.layoutId(MARK).focusProperties { canFocus = false }.clearAndSetSemantics { }
                     )
                 }
-                val passing = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    containerColor = Color.Transparent,
-                    labelColor = scheme.onPrimaryContainer,
-                    iconColor = scheme.onPrimaryContainer
-                )
                 tabs.forEachIndexed { index, tab ->
-                    androidx.compose.material3.FilterChip(
-                        selected = false,
-                        onClick = {},
+                    PassingChip(
                         label = { TabLabel(label(tab)) },
                         leadingIcon = icon?.let { { TabIcon(it(tab)) } },
-                        colors = passing,
-                        border = null,
                         modifier = Modifier
                             .layoutId(PASSING)
                             .focusProperties { canFocus = false }
