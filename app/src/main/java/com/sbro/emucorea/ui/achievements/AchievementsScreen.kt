@@ -4,6 +4,7 @@
 package com.sbro.emucorea.ui.achievements
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -11,6 +12,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,25 +30,35 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.runtime.LaunchedEffect
+import com.sbro.emucorea.core.LocalTvUiEnvironment
+import com.sbro.emucorea.ui.common.fadingVerticalScroll
+import com.sbro.emucorea.ui.common.premiumFilterChipColors
+import com.sbro.emucorea.ui.theme.neon.neonChipShape
 import com.sbro.emucorea.ui.theme.style.Button
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import com.sbro.emucorea.ui.theme.style.FilterChip
+import com.sbro.emucorea.ui.theme.style.LinearProgressIndicator
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
@@ -103,6 +116,16 @@ fun AchievementsScreen(
     // Kept outside the detail branch so returning from a game restores the
     // exact scroll position of the hub list.
     val hubListState = rememberLazyListState()
+    val hubSideState = rememberScrollState()
+    // Kept by the screen: turning the device moves the account card between one and two columns.
+    var username by rememberSaveable { mutableStateOf("") }
+    val passwordState = rememberTextFieldState()
+    LaunchedEffect(state.loggedIn) {
+        if (state.loggedIn) {
+            username = ""
+            passwordState.clearText()
+        }
+    }
 
     selectedGame?.let { game ->
         // The system gesture must close the game details, not the whole screen.
@@ -119,133 +142,316 @@ fun AchievementsScreen(
         return
     }
 
-    FadingLazyColumn(
-        state = hubListState,
+    val accountCard: @Composable () -> Unit = {
+        AccountSection(
+            state = state,
+            username = username,
+            onUsernameChange = { username = it },
+            passwordState = passwordState,
+            earned = libraryGames.sumOf { it.earned },
+            total = libraryGames.sumOf { it.total },
+            onLogin = viewModel::login,
+            onLogout = viewModel::logout
+        )
+    }
+    val options: @Composable () -> Unit = { AchievementOptions(state = state, viewModel = viewModel) }
+    val hasNotices = state.unsupportedImage || state.imageReadError || state.lastError != null
+    val games: LazyListScope.() -> Unit = {
+        achievementGames(
+            state = state,
+            games = libraryGames,
+            loading = libraryLoading,
+            failed = libraryError,
+            onRetry = { viewModel.refreshLibrary(force = true) },
+            onOpen = viewModel::openGame
+        )
+    }
+    val tv = LocalTvUiEnvironment.current.enabled
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontalSystemBarPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(
-            start = ScreenHorizontalPadding,
-            end = ScreenHorizontalPadding,
-            top = 0.dp,
-            bottom = 24.dp + bottomInset
-        )
+            .padding(horizontalSystemBarPadding)
     ) {
-        item {
-            ScreenTopBar(
-                title = stringResource(R.string.achievements_title),
-                onBackClick = onBackClick,
-                modifier = Modifier.padding(top = topInset, bottom = 4.dp)
-            )
-        }
-
-        if (!ready) {
-            item { AchievementsSkeleton() }
-            return@FadingLazyColumn
-        }
-
-        if (!state.available) {
-            item { NoticeCard(text = stringResource(R.string.achievements_unavailable)) }
-            return@FadingLazyColumn
-        }
-
-        item {
-            AccountSection(
-                state = state,
-                onLogin = viewModel::login,
-                onLogout = viewModel::logout
-            )
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.achievements_options)) {
-                ToggleItem(
-                    icon = Icons.Rounded.EmojiEvents,
-                    title = stringResource(R.string.achievements_enable),
-                    subtitle = stringResource(R.string.achievements_enable_desc),
-                    checked = state.enabled,
-                    onCheckedChange = viewModel::setEnabled,
-                    helpText = stringResource(R.string.help_app_ra_enabled)
-                )
-                ToggleItem(
-                    icon = Icons.Rounded.SportsEsports,
-                    title = stringResource(R.string.achievements_hardcore),
-                    subtitle = stringResource(R.string.achievements_hardcore_desc),
-                    checked = state.hardcore,
-                    onCheckedChange = viewModel::setHardcore,
-                    helpText = stringResource(R.string.help_app_ra_hardcore),
-                    enabled = state.enabled
-                )
-                ToggleItem(
-                    icon = Icons.Rounded.EmojiEvents,
-                    title = stringResource(R.string.achievements_unofficial),
-                    subtitle = stringResource(R.string.achievements_unofficial_desc),
-                    checked = state.unofficial,
-                    onCheckedChange = viewModel::setUnofficial,
-                    helpText = stringResource(R.string.help_app_ra_unofficial),
-                    enabled = state.enabled
-                )
-                ToggleItem(
-                    icon = Icons.Rounded.EmojiEvents,
-                    title = stringResource(R.string.achievements_encore),
-                    subtitle = stringResource(R.string.achievements_encore_desc),
-                    checked = state.encore,
-                    onCheckedChange = viewModel::setEncore,
-                    helpText = stringResource(R.string.help_app_ra_encore),
-                    enabled = state.enabled
-                )
+        AchievementsTopBar(
+            title = stringResource(R.string.achievements_title),
+            topInset = topInset,
+            onBackClick = onBackClick
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val usable = ready && state.available
+            if (usable && maxWidth >= HUB_TWO_COLUMNS_WIDTH && !tv) {
+                // The account and the switches on one side, the games on the other: both are in sight at once.
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(0.45f)
+                            .fadingVerticalScroll(hubSideState)
+                            .padding(bottom = 24.dp + bottomInset),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        accountCard()
+                        options()
+                        if (hasNotices) HubNotices(state)
+                    }
+                    FadingLazyColumn(
+                        state = hubListState,
+                        modifier = Modifier.weight(0.55f).fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
+                        content = games
+                    )
+                }
+            } else {
+                FadingLazyColumn(
+                    state = hubListState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp + bottomInset)
+                ) {
+                    when {
+                        !ready -> item { AchievementsSkeleton() }
+                        !state.available -> item { NoticeCard(text = stringResource(R.string.achievements_unavailable)) }
+                        else -> {
+                            item(key = "account") { accountCard() }
+                            item(key = "options") { options() }
+                            if (hasNotices) item(key = "notices") { HubNotices(state) }
+                            games()
+                        }
+                    }
+                }
             }
         }
+    }
+}
 
+private val HUB_TWO_COLUMNS_WIDTH = 720.dp
+
+/** The bar stays where it is while the list under it scrolls. */
+@Composable
+private fun AchievementsTopBar(
+    title: String,
+    topInset: androidx.compose.ui.unit.Dp,
+    onBackClick: () -> Unit,
+    subtitle: String? = null
+) {
+    ScreenTopBar(
+        title = title,
+        subtitle = subtitle,
+        onBackClick = onBackClick,
+        modifier = Modifier.padding(
+            start = ScreenHorizontalPadding,
+            end = ScreenHorizontalPadding,
+            top = topInset,
+            bottom = 12.dp
+        )
+    )
+}
+
+@Composable
+private fun AchievementOptions(state: RetroAchievementsState, viewModel: AchievementsViewModel) {
+    SettingsSection(title = stringResource(R.string.achievements_options)) {
+        ToggleItem(
+            icon = Icons.Rounded.EmojiEvents,
+            title = stringResource(R.string.achievements_enable),
+            subtitle = stringResource(R.string.achievements_enable_desc),
+            checked = state.enabled,
+            onCheckedChange = viewModel::setEnabled,
+            helpText = stringResource(R.string.help_app_ra_enabled)
+        )
+        ToggleItem(
+            icon = Icons.Rounded.SportsEsports,
+            title = stringResource(R.string.achievements_hardcore),
+            subtitle = stringResource(R.string.achievements_hardcore_desc),
+            checked = state.hardcore,
+            onCheckedChange = viewModel::setHardcore,
+            helpText = stringResource(R.string.help_app_ra_hardcore),
+            enabled = state.enabled
+        )
+        ToggleItem(
+            icon = Icons.Rounded.EmojiEvents,
+            title = stringResource(R.string.achievements_unofficial),
+            subtitle = stringResource(R.string.achievements_unofficial_desc),
+            checked = state.unofficial,
+            onCheckedChange = viewModel::setUnofficial,
+            helpText = stringResource(R.string.help_app_ra_unofficial),
+            enabled = state.enabled
+        )
+        ToggleItem(
+            icon = Icons.Rounded.EmojiEvents,
+            title = stringResource(R.string.achievements_encore),
+            subtitle = stringResource(R.string.achievements_encore_desc),
+            checked = state.encore,
+            onCheckedChange = viewModel::setEncore,
+            helpText = stringResource(R.string.help_app_ra_encore),
+            enabled = state.enabled
+        )
+    }
+}
+
+@Composable
+private fun HubNotices(state: RetroAchievementsState) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.unsupportedImage) {
-            item { NoticeCard(text = stringResource(R.string.achievements_unsupported_image)) }
+            NoticeCard(text = stringResource(R.string.achievements_unsupported_image))
         }
         if (state.imageReadError) {
-            item { NoticeCard(text = stringResource(R.string.achievements_game_unavailable), isError = true) }
+            NoticeCard(text = stringResource(R.string.achievements_game_unavailable), isError = true)
         }
         state.lastError?.takeUnless { state.unsupportedImage || state.imageReadError }?.let { error ->
-            item { NoticeCard(text = stringResource(R.string.achievements_error, error), isError = true) }
+            NoticeCard(text = stringResource(R.string.achievements_error, error), isError = true)
         }
+    }
+}
 
-        if (!state.enabled) {
-            item { NoticeCard(text = stringResource(R.string.achievements_disabled)) }
-            return@FadingLazyColumn
-        }
+private fun LazyListScope.achievementGames(
+    state: RetroAchievementsState,
+    games: List<RetroAchievementsLibraryGame>,
+    loading: Boolean,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    onOpen: (RetroAchievementsLibraryGame) -> Unit
+) {
+    if (!state.enabled) {
+        item(key = "disabled") { NoticeCard(text = stringResource(R.string.achievements_disabled)) }
+        return
+    }
 
-        if (!state.loggedIn) {
-            item { NoticeCard(text = stringResource(R.string.achievements_not_signed_in)) }
-            return@FadingLazyColumn
-        }
+    if (!state.loggedIn) {
+        item(key = "signed-out") { NoticeCard(text = stringResource(R.string.achievements_not_signed_in)) }
+        return
+    }
 
-        item {
-            SectionHeader(text = stringResource(R.string.achievements_library_header))
-        }
+    item(key = "games-title") {
+        val title = stringResource(R.string.achievements_library_header)
+        SectionHeader(text = if (games.isEmpty()) title else "$title · ${games.size}")
+    }
 
-        if (libraryError) {
-            item {
+    if (failed) {
+        item(key = "library-error") {
+            Column {
                 NoticeCard(text = stringResource(R.string.achievements_library_error), isError = true)
-                TextButton(onClick = { viewModel.refreshLibrary(force = true) }) {
+                TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = ScreenHorizontalPadding)) {
                     Text(stringResource(R.string.hub_retry))
                 }
             }
         }
-        when {
-            libraryGames.isEmpty() && libraryError -> Unit
-            libraryGames.isEmpty() && libraryLoading -> {
-                item { LibrarySkeleton() }
-            }
+    }
+    when {
+        games.isEmpty() && failed -> Unit
+        games.isEmpty() && loading -> item(key = "library-loading") { LibrarySkeleton() }
+        games.isEmpty() -> item(key = "library-empty") { NoticeCard(text = stringResource(R.string.achievements_library_empty)) }
+        else -> items(games, key = { it.path.ifBlank { "id:${it.gameId}" } }) { game ->
+            LibraryGameCard(game = game, onClick = { onOpen(game) })
+        }
+    }
+}
 
-            libraryGames.isEmpty() -> {
-                item { NoticeCard(text = stringResource(R.string.achievements_library_empty)) }
-            }
+private enum class AchievementFilter(@param:StringRes val label: Int, val takes: (AchievementItem) -> Boolean) {
+    ALL(R.string.achievement_filter_all, { true }),
+    UNLOCKED(R.string.achievements_unlocked_header, { it.unlocked }),
+    LOCKED(R.string.achievements_locked_header, { !it.unlocked })
+}
 
-            else -> {
-                items(libraryGames, key = { it.path.ifBlank { "id:${it.gameId}" } }) { game ->
-                    LibraryGameCard(game = game, onClick = { viewModel.openGame(game) })
+@Composable
+private fun AchievementFilterRow(
+    selected: AchievementFilter,
+    counts: Map<AchievementFilter, Int>,
+    onSelect: (AchievementFilter) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = ScreenHorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AchievementFilter.entries.forEach { filter ->
+            FilterChip(
+                shape = neonChipShape(),
+                selected = selected == filter,
+                onClick = { onSelect(filter) },
+                label = { Text("${stringResource(filter.label)} · ${counts[filter] ?: 0}", maxLines = 1) },
+                colors = premiumFilterChipColors()
+            )
+        }
+    }
+}
+
+/** The picture of the game and how far it is done, over the list; its name stands in the bar above. */
+@Composable
+private fun GameAchievementsHeader(data: RetroAchievementsGameData, fallbackImageUrl: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenHorizontalPadding),
+        shape = neonShape(23.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val image = data.imageUrl.ifBlank { fallbackImageUrl }
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(neonShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (image.isNotBlank()) {
+                    AsyncImage(
+                        model = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(72.dp).clip(neonShape(18.dp))
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.EmojiEvents,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp)
+                    )
                 }
             }
+            EarnedProgress(
+                label = if (data.totalPoints > 0) {
+                    "${stringResource(R.string.achievements_points_label)}: ${data.earnedPoints}/${data.totalPoints}"
+                } else {
+                    stringResource(R.string.achievements_title)
+                },
+                earned = data.earnedCount,
+                total = data.totalCount
+            )
         }
+    }
+}
+
+/** How much of it is done: the words and the numbers over one line. */
+@Composable
+private fun EarnedProgress(label: String, earned: Int, total: Int, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "$earned/$total",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        LinearProgressIndicator(
+            progress = { if (total > 0) (earned.toFloat() / total).coerceIn(0f, 1f) else 0f },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -259,72 +465,51 @@ private fun GameAchievementsDetail(
     horizontalSystemBarPadding: PaddingValues,
     onBackClick: () -> Unit
 ) {
-    FadingLazyColumn(
+    var filter by rememberSaveable(game.gameId) { mutableStateOf(AchievementFilter.ALL) }
+    val visible = data?.achievements.orEmpty().filterNot { it.isWarning }
+    // The unlocked ones stand first, the rest keep the order of the set.
+    val shown = visible.filter(filter.takes).sortedByDescending { it.unlocked }
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontalSystemBarPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(
-            start = ScreenHorizontalPadding,
-            end = ScreenHorizontalPadding,
-            top = 0.dp,
-            bottom = 24.dp + bottomInset
-        )
+            .padding(horizontalSystemBarPadding)
     ) {
-        item {
-            ScreenTopBar(
-                title = game.title,
-                subtitle = game.serial?.takeIf { it.isNotBlank() },
-                onBackClick = onBackClick,
-                modifier = Modifier.padding(top = topInset, bottom = 4.dp)
-            )
-        }
+        AchievementsTopBar(
+            title = game.title,
+            subtitle = game.serial?.takeIf { it.isNotBlank() },
+            topInset = topInset,
+            onBackClick = onBackClick
+        )
+        FadingLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + bottomInset)
+        ) {
+            if (loading && data == null) {
+                item { GameDetailSkeleton() }
+                return@FadingLazyColumn
+            }
 
-        if (loading && data == null) {
-            item { GameDetailSkeleton() }
-            return@FadingLazyColumn
-        }
+            if (data == null) {
+                item { NoticeCard(text = stringResource(R.string.achievements_game_unavailable), isError = true) }
+                return@FadingLazyColumn
+            }
 
-        if (data == null) {
-            item { NoticeCard(text = stringResource(R.string.achievements_game_unavailable), isError = true) }
-            return@FadingLazyColumn
-        }
+            item(key = "header") { GameAchievementsHeader(data = data, fallbackImageUrl = game.imageUrl) }
 
-        item {
-            SummaryRow(
-                firstValue = "${data.earnedCount}/${data.totalCount}",
-                firstLabel = stringResource(R.string.achievements_title),
-                secondValue = "${data.earnedPoints}/${data.totalPoints}",
-                secondLabel = stringResource(R.string.achievements_points_label)
-            )
-        }
+            if (visible.isEmpty()) {
+                item { NoticeCard(text = stringResource(R.string.achievements_none)) }
+                return@FadingLazyColumn
+            }
 
-        if (data.totalCount > 0) {
-            item {
-                LinearProgressIndicator(
-                    progress = { data.progressFraction },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
+            item(key = "filter") {
+                AchievementFilterRow(
+                    selected = filter,
+                    counts = AchievementFilter.entries.associateWith { visible.count(it.takes) },
+                    onSelect = { filter = it }
                 )
             }
-        }
-
-        val visibleAchievements = data.achievements.filterNot { it.isWarning }
-        if (visibleAchievements.isEmpty()) {
-            item { NoticeCard(text = stringResource(R.string.achievements_none)) }
-            return@FadingLazyColumn
-        }
-
-        val unlocked = visibleAchievements.filter { it.unlocked }
-        val locked = visibleAchievements.filterNot { it.unlocked }
-        if (unlocked.isNotEmpty()) {
-            item { SectionHeader(text = stringResource(R.string.achievements_unlocked_header)) }
-            items(unlocked, key = { it.id }) { item -> AchievementCard(item = item) }
-        }
-        if (locked.isNotEmpty()) {
-            item { SectionHeader(text = stringResource(R.string.achievements_locked_header)) }
-            items(locked, key = { it.id }) { item -> AchievementCard(item = item) }
+            items(shown, key = { it.id }) { item -> AchievementCard(item = item) }
         }
     }
 }
@@ -332,6 +517,11 @@ private fun GameAchievementsDetail(
 @Composable
 private fun AccountSection(
     state: RetroAchievementsState,
+    username: String,
+    onUsernameChange: (String) -> Unit,
+    passwordState: TextFieldState,
+    earned: Int,
+    total: Int,
     onLogin: (String, String) -> Unit,
     onLogout: () -> Unit
 ) {
@@ -346,64 +536,69 @@ private fun AccountSection(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             ) {
-                Row(
+                Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    if (!user?.avatarUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = user.avatarUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Person, contentDescription = null)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (!user?.avatarUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = user.avatarUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Person, contentDescription = null)
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = user?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: user?.username.orEmpty(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.achievements_score,
+                                    if (state.hardcore) {
+                                        user?.score ?: 0
+                                    } else {
+                                        user?.softcoreScore ?: 0
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = onLogout) {
+                            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.achievements_sign_out))
                         }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = user?.displayName?.takeIf { it.isNotBlank() }
-                                ?: user?.username.orEmpty(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.achievements_score,
-                                if (state.hardcore) {
-                                    user?.score ?: 0
-                                } else {
-                                    user?.softcoreScore ?: 0
-                                }
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.achievements_sign_out))
+                    if (total > 0) {
+                        EarnedProgress(label = stringResource(R.string.achievements_unlocked_header), earned = earned, total = total)
                     }
                 }
             }
         } else {
-            var username by rememberSaveable { mutableStateOf("") }
-            val passwordState = rememberTextFieldState()
             val password = passwordState.text.toString()
             Column(
                 modifier = Modifier
@@ -413,7 +608,7 @@ private fun AccountSection(
             ) {
                 OutlinedTextField(
                     value = username,
-                    onValueChange = { username = it },
+                    onValueChange = onUsernameChange,
                     label = { Text(stringResource(R.string.achievements_username)) },
                     leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                     singleLine = true,
@@ -491,20 +686,20 @@ private fun LibraryGameCard(game: RetroAchievementsLibraryGame, onClick: () -> U
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniBadge(text = "${game.earned}/${game.total}", highlighted = game.earned > 0)
-                }
-                LinearProgressIndicator(
-                    progress = { game.progressFraction },
-                    modifier = Modifier.fillMaxWidth()
+                EarnedProgress(
+                    label = stringResource(R.string.achievements_unlocked_header),
+                    earned = game.earned,
+                    total = game.total
                 )
             }
-            Icon(
-                imageVector = Icons.Rounded.EmojiEvents,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
+            if (game.total > 0 && game.earned >= game.total) {
+                Icon(
+                    imageVector = Icons.Rounded.EmojiEvents,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
@@ -520,12 +715,12 @@ private fun AchievementCard(item: AchievementItem) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ScreenHorizontalPadding),
-        shape = neonShape(23.dp),
+        shape = neonShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -536,7 +731,7 @@ private fun AchievementCard(item: AchievementItem) {
             }
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(64.dp)
                     .clip(neonShape(18.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
                 contentAlignment = Alignment.Center
@@ -547,7 +742,7 @@ private fun AchievementCard(item: AchievementItem) {
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(68.dp)
+                            .size(64.dp)
                             .clip(neonShape(18.dp))
                     )
                 } else {
@@ -576,7 +771,7 @@ private fun AchievementCard(item: AchievementItem) {
                         text = item.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (item.unlocked) 1f else 0.7f),
-                        maxLines = 3,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -585,6 +780,10 @@ private fun AchievementCard(item: AchievementItem) {
                         text = item.progressText,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
+                    )
+                    LinearProgressIndicator(
+                        progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Row(
@@ -604,50 +803,6 @@ private fun AchievementCard(item: AchievementItem) {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SummaryRow(
-    firstValue: String,
-    firstLabel: String,
-    secondValue: String,
-    secondLabel: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SummaryCard(value = firstValue, label = firstLabel, modifier = Modifier.weight(1f))
-        SummaryCard(value = secondValue, label = secondLabel, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun SummaryCard(value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = neonShape(21.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(modifier = Modifier.size(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -863,22 +1018,19 @@ private fun GameDetailSkeleton() {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ScreenHorizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SkeletonCard(Modifier.weight(1f)) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(Modifier.fillMaxWidth(0.5f).height(22.dp), alpha)
-                    SkeletonBox(Modifier.fillMaxWidth(0.7f).height(11.dp), alpha)
-                }
-            }
-            SkeletonCard(Modifier.weight(1f)) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(Modifier.fillMaxWidth(0.5f).height(22.dp), alpha)
-                    SkeletonBox(Modifier.fillMaxWidth(0.7f).height(11.dp), alpha)
+        SkeletonCard(Modifier.skeletonCardInsets()) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SkeletonBox(Modifier.size(72.dp), alpha, neonShape(18.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SkeletonBox(Modifier.fillMaxWidth(0.5f).height(14.dp), alpha)
+                    SkeletonBox(Modifier.fillMaxWidth().height(4.dp), alpha, neonShape(2.dp))
                 }
             }
         }
