@@ -234,7 +234,7 @@ int main(int argc, char **argv) {
     const bool server = !std::strcmp(argv[1], "server");
     const std::string root = argv[2], role = argv[1];
     const int offset = argc == 4 ? std::atoi(argv[3]) : 10000;
-    if (offset != 0 && offset != 10000) return 2;
+    if (offset < 0 || offset > 30000) return 2;
     std::ofstream(root + "/" + role + ".pid") << getpid() << '\n';
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     g_logManager.Init(&g_Config.bEnableLogging, false);

@@ -28,7 +28,8 @@ foreach ($networkLibrary in @('libemucorea_core.so', 'libc++_shared.so', 'liblib
 }
 Invoke-NetworkAdb -CommandArgs @('push', "$networkOutput/network_multiplayer_test", "$networkRemote/")
 Invoke-NetworkAdb -CommandArgs @('shell', 'chmod', '755', "$networkRemote/network_multiplayer_test")
-$networkOffsets = @(10000, 0)
+# 10000 would need port 40002, which some phones keep for themselves (ip_local_reserved_ports).
+$networkOffsets = @(11000, 0)
 try {
     foreach ($networkOffset in $networkOffsets) {
         $networkWork = "$networkRemote/offset$networkOffset"
@@ -97,4 +98,4 @@ foreach ($networkOffset in $networkOffsets) {
         }
     }
 }
-Write-Output 'Two real Android PPSSPP cores: discovery + PDP UDP + PTP TCP + second session, offsets 10000 and 0 PASS'
+Write-Output 'Two real Android PPSSPP cores: discovery + PDP UDP + PTP TCP + second session, offsets 11000 and 0 PASS'
