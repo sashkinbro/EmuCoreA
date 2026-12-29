@@ -6,6 +6,7 @@ package com.sbro.emucorea.tv
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import com.sbro.emucorea.core.AppMotion
 import com.sbro.emucorea.ui.common.toRowStart
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -111,7 +112,7 @@ internal fun tvBackToTop(scrolled: Boolean, onTop: () -> Unit): Boolean {
     LaunchedEffect(scrolled) {
         if (scrolled || !going) return@LaunchedEffect
         going = false
-        delay(TOP_REACHED)
+        delay(TOP_REACHED * AppMotion.scaleFactor.toDouble().coerceAtLeast(1.0))
         page.goThere()
     }
     return true

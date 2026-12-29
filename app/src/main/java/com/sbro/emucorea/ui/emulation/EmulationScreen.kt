@@ -4,6 +4,9 @@
 
 package com.sbro.emucorea.ui.emulation
 
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
+import com.sbro.emucorea.core.motionDelay
 import com.sbro.emucorea.ui.common.helpAside
 import com.sbro.emucorea.ui.common.HelpAside
 import com.sbro.emucorea.core.inOwnSize
@@ -119,7 +122,7 @@ import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.NameAndChoices
 import com.sbro.emucorea.ui.common.nameFocus
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -1502,7 +1505,7 @@ fun EmulationScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        androidx.compose.material3.CircularProgressIndicator(
+                        CircularProgressIndicator(
                             modifier = Modifier.size(48.dp),
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 4.dp
@@ -1567,7 +1570,7 @@ fun EmulationScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (!isRunningStatus) {
-                        androidx.compose.material3.CircularProgressIndicator(
+                        CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             color = Color.White.copy(alpha = 0.85f),
                             strokeWidth = 2.dp
@@ -1705,7 +1708,7 @@ fun EmulationScreen(
             scope.launch {
                 // Let the dock fade first; PixelCopy only reads the game surface, but a short
                 // pause keeps the feedback after the panel is gone.
-                kotlinx.coroutines.delay(160)
+                motionDelay(MotionKind.GAME_MENU, 160)
                 val saved = surface != null && captureGameScreenshot(context, surface, title)
                 Toast.makeText(context, if (saved) screenshotSaved else screenshotFailed, Toast.LENGTH_SHORT).show()
             }
@@ -1754,7 +1757,10 @@ fun EmulationScreen(
             modifier = Modifier.fillMaxSize().zIndex(31f)
         ) {
             // The box fills the screen: a fade with a layer would render all of it offscreen over the game.
-            Box(Modifier.fillMaxSize().then(fadeWithoutLayer(enterMillis = 220, exitMillis = 140))) {
+            Box(Modifier.fillMaxSize().then(fadeWithoutLayer(
+                enterMillis = AppMotion.millis(MotionKind.GAME_MENU, 220),
+                exitMillis = AppMotion.millis(MotionKind.GAME_MENU, 140)
+            ))) {
             GameMenuEdgeHandleHost(
                 look = GameMenuHandleLook(
                     style = gameMenuHandleStyle,
@@ -5601,7 +5607,7 @@ private fun InGameAchievementsTab() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
                 )
@@ -6486,7 +6492,7 @@ private fun MenuButton(
                 )
             }
             if (showProgress) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
@@ -6596,7 +6602,7 @@ private fun SaveSlotPreview(
                     .background(Color.Black.copy(alpha = 0.35f)),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(26.dp),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
@@ -6678,7 +6684,7 @@ private fun QuickIconActionButton(
             contentAlignment = Alignment.Center
         ) {
             if (showProgress) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
@@ -6826,7 +6832,7 @@ private fun FloatingQuickActionButton(
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (showProgress) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary
@@ -6886,7 +6892,7 @@ private fun CompactIconActionButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (showProgress) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.primary

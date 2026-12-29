@@ -12,6 +12,8 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sbro.emucorea.EmuCoreAApp
+import com.sbro.emucorea.core.MotionKind
+import com.sbro.emucorea.core.motionDelay
 import com.sbro.emucorea.discord.DiscordIntegration
 import com.sbro.emucorea.core.AndroidGamePerformance
 import com.sbro.emucorea.core.AndroidGamePhase
@@ -1895,7 +1897,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         // again or a game sent to the background meanwhile stays paused.
         resumeAfterMenuJob?.cancel()
         resumeAfterMenuJob = viewModelScope.launch {
-            delay(menuExitMillis.milliseconds)
+            motionDelay(MotionKind.GAME_MENU, menuExitMillis)
             withContext(Dispatchers.IO) {
                 lifecycleMutex.withLock {
                     val state = _uiState.value

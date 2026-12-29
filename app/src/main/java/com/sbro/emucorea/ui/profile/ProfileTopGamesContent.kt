@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Update
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

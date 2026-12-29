@@ -4,6 +4,7 @@
 package com.sbro.emucorea
 
 import android.content.res.Configuration
+import com.sbro.emucorea.core.AppMotion
 import com.sbro.emucorea.ui.theme.isDark
 import com.sbro.emucorea.data.theme.ThemePackageRepository
 import android.annotation.SuppressLint
@@ -188,6 +189,15 @@ open class MainActivity : ComponentActivity() {
             preferences.interfaceScale.collect { scale ->
                 preferences.rememberInterfaceScale(scale)
                 InterfaceScale.apply(this@MainActivity, windowConfiguration, scale)
+            }
+        }
+
+        AppMotion.applyToDialogs(this)
+        lifecycleScope.launch {
+            preferences.animationSpeeds.collect { speeds ->
+                preferences.rememberAnimationSpeeds(speeds)
+                AppMotion.apply(speeds)
+                AppMotion.applyToDialogs(this@MainActivity)
             }
         }
 

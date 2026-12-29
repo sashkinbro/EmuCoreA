@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sbro.emucorea.core.rememberMotionScheme
 import com.sbro.emucorea.data.AppFontChoice
 import com.sbro.emucorea.data.AppPreferences
 import com.sbro.emucorea.data.CustomThemeConfig
@@ -249,6 +250,7 @@ fun EmuCoreATheme(
     }.withTitleLetterSpacing(if (effectiveMode == ThemeMode.PACKAGE) extras.titleLetterSpacingSp else 0f)
     MaterialTheme(
         colorScheme = colorScheme,
+        motionScheme = rememberMotionScheme(),
         typography = typography,
         shapes = shapes
     ) {

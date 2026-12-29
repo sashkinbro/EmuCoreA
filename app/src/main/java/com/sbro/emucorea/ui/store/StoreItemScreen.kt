@@ -6,6 +6,7 @@ package com.sbro.emucorea.ui.store
 import android.os.SystemClock
 import com.sbro.emucorea.core.LocalTvUiEnvironment
 import androidx.compose.runtime.withFrameNanos
+import com.sbro.emucorea.core.motionPageFling
 import com.sbro.emucorea.tv.TvPageStart
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
@@ -54,9 +55,9 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -407,6 +408,7 @@ private fun StoreGallery(
             HorizontalPager(
                 state = pagerState,
                 pageSpacing = 10.dp,
+                flingBehavior = motionPageFling(pagerState),
                 modifier = Modifier.fillMaxWidth().height(height)
             ) { page ->
                 val file = images[page]

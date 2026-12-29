@@ -19,6 +19,7 @@ import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.focusFrame
 import com.sbro.emucorea.ui.common.focusSilhouette
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
 import com.sbro.emucorea.ui.theme.LiveThemeBackground
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
@@ -96,7 +97,6 @@ import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewModule
 import com.sbro.emucorea.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon

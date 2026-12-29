@@ -19,6 +19,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,6 +35,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sbro.emucorea.R
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.data.HomeBackgroundPreset
 import com.sbro.emucorea.data.HomeBackgroundType
 import com.sbro.emucorea.data.decodeHomeBackgroundImage
@@ -106,7 +109,7 @@ private fun ImageBackground(file: File, modifier: Modifier, stretch: Boolean = f
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val powerManager = remember(context) { context.getSystemService(PowerManager::class.java) }
-    val allowAnimation = powerManager?.isPowerSaveMode != true
+    val allowAnimation = powerManager?.isPowerSaveMode != true && AppMotion.total(MotionKind.DECORATIONS) > 0f
     // Decoding a large picture on the main thread stalled the first frame of the home screen. It is decoded
     // off the main thread once; coming back to the home screen reuses it, so the background never blinks.
     val cacheKey = "${file.absolutePath}:${file.lastModified()}:${file.length()}"
@@ -134,6 +137,8 @@ private fun ImageBackground(file: File, modifier: Modifier, stretch: Boolean = f
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        // Switching the movement on or off starts this effect again; leaving the old one took the picture away.
+        imageView?.let { if (it.drawable !== drawable) it.setImageDrawable(drawable) }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             animatedDrawable?.stop()
@@ -189,10 +194,11 @@ private fun VideoBackground(file: File, modifier: Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val powerManager = remember(context) { context.getSystemService(PowerManager::class.java) }
-    val allowPlayback = powerManager?.isPowerSaveMode != true
+    val allowPlayback = powerManager?.isPowerSaveMode != true && AppMotion.total(MotionKind.DECORATIONS) > 0f
+    val mayPlay by rememberUpdatedState(allowPlayback)
     var videoView by remember(file.absolutePath) { mutableStateOf<VideoView?>(null) }
 
-    DisposableEffect(lifecycleOwner, videoView) {
+    DisposableEffect(lifecycleOwner, videoView, allowPlayback) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> if (allowPlayback) videoView?.start()
@@ -225,7 +231,7 @@ private fun VideoBackground(file: File, modifier: Modifier) {
                     player.isLooping = true
                     player.setVolume(0f, 0f)
                     player.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
-                    if (allowPlayback && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    if (mayPlay && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         start()
                     } else {
                         seekTo(1)

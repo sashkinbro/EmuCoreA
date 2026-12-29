@@ -3,6 +3,8 @@
 
 package com.sbro.emucorea.ui.settings
 
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.ui.common.tvFocusGroup
 import com.sbro.emucorea.ui.common.tvChosen
 import androidx.compose.animation.AnimatedVisibility
@@ -135,9 +137,9 @@ private fun MotionPreview(spec: GameMenuMotionSpec, label: String, selected: Boo
     LaunchedEffect(spec) {
         while (true) {
             open = true
-            delay(1500)
+            delay(1000 + (500 * AppMotion.total(MotionKind.GAME_MENU)).toLong())
             open = false
-            delay(900)
+            delay(500 + (400 * AppMotion.total(MotionKind.GAME_MENU)).toLong())
         }
     }
     Column(

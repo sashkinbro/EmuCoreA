@@ -3,6 +3,7 @@
 
 package com.sbro.emucorea.ui.detail
 
+import com.sbro.emucorea.core.motionPageFling
 import com.sbro.emucorea.tv.TvPageStart
 import com.sbro.emucorea.ui.common.tvReadable
 import com.sbro.emucorea.data.psp.PspCatalogDetails
@@ -1000,6 +1001,7 @@ private fun ScreenshotViewerOverlay(
         ) {
             HorizontalPager(
                 state = pagerState,
+                flingBehavior = motionPageFling(pagerState),
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 Box(
@@ -1109,6 +1111,7 @@ private fun VideoPlayerOverlay(
         ) {
             HorizontalPager(
                 state = pagerState,
+                flingBehavior = motionPageFling(pagerState),
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 BoxWithConstraints(

@@ -10,15 +10,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
 
 internal fun appScreenEnterTransition(): EnterTransition =
-    fadeIn(animationSpec = tween(durationMillis = 260, delayMillis = 70, easing = EaseOut)) +
-        scaleIn(initialScale = 0.96f, animationSpec = tween(260, delayMillis = 70, easing = EaseOut))
+    fadeIn(animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut)) +
+        scaleIn(initialScale = 0.96f, animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut))
 
 internal fun appScreenExitTransition(): ExitTransition = ExitTransition.None
 
 internal fun appScreenPopEnterTransition(): EnterTransition =
-    scaleIn(initialScale = 0.96f, animationSpec = tween(260, delayMillis = 70, easing = EaseOut))
+    scaleIn(initialScale = 0.96f, animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut))
 
 internal fun appScreenPopExitTransition(): ExitTransition =
-    fadeOut(animationSpec = tween(durationMillis = 260, delayMillis = 70, easing = EaseOut))
+    fadeOut(animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut))
+
+private fun screenMillis(usual: Int): Int = AppMotion.millis(MotionKind.SCREENS, usual)

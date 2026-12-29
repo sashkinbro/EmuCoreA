@@ -45,6 +45,7 @@ import com.sbro.emucorea.ui.common.FadingLazyRow
 import com.sbro.emucorea.ui.common.dialogCutoutPadding
 import com.sbro.emucorea.ui.emulation.rememberSecondaryDisplay
 import androidx.compose.material.icons.rounded.OndemandVideo
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.HeaderSurface
 import androidx.compose.ui.platform.LocalConfiguration
 import com.sbro.emucorea.data.theme.InstalledThemePackage
@@ -144,7 +145,6 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WarningAmber
 import com.sbro.emucorea.ui.store.StoreEntryButton
 import com.sbro.emucorea.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.DropdownMenu
 import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api

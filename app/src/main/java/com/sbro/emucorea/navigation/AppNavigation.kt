@@ -3,6 +3,8 @@
 
 package com.sbro.emucorea.navigation
 
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.tv.TvUnderPage
 import android.net.Uri
 import android.util.Log
@@ -745,13 +747,13 @@ fun AppNavigation(
                     AnimatedVisibility(
                         visible = detailBackStack.isNotEmpty(),
                         enter = slideInHorizontally(
-                            animationSpec = tween(durationMillis = 260, easing = EaseOut),
+                            animationSpec = tween(AppMotion.millis(MotionKind.SCREENS, 260), easing = EaseOut),
                             initialOffsetX = { it / 5 }
-                        ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                        ) + fadeIn(animationSpec = tween(AppMotion.millis(MotionKind.SCREENS, 180))),
                         exit = slideOutHorizontally(
-                            animationSpec = tween(durationMillis = 220, easing = EaseIn),
+                            animationSpec = tween(AppMotion.millis(MotionKind.SCREENS, 220), easing = EaseIn),
                             targetOffsetX = { it / 5 }
-                        ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                        ) + fadeOut(animationSpec = tween(AppMotion.millis(MotionKind.SCREENS, 180)))
                     ) {
                         detailBackStack.lastOrNull()?.let { contentId ->
                             TvPage {

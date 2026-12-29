@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.ui.theme.style.rememberWaitingClock
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -57,7 +59,7 @@ fun Modifier.shimmer(
         initialValue = -800f,
         targetValue = 1600f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = LinearEasing),
+            animation = tween(AppMotion.loopMillis(1500), easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "shimmerTranslate"
@@ -97,9 +99,8 @@ fun EmuCoreALoadingAnimation(
     size: Dp = 64.dp,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    val transition = rememberInfiniteTransition(label = "EmuCoreALoading")
     // One master clock in seconds; every part derives its motion from it.
-    val clock = transition.animateFloat(
+    val clock = if (AppMotion.off) rememberWaitingClock(12f) else rememberInfiniteTransition(label = "EmuCoreALoading").animateFloat(
         initialValue = 0f,
         targetValue = 12f,
         animationSpec = infiniteRepeatable(tween(12_000, easing = LinearEasing), RepeatMode.Restart),

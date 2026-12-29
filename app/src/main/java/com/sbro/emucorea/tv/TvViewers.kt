@@ -30,7 +30,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sbro.emucorea.core.motionPageFling
 import com.sbro.emucorea.ui.common.Dialog
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
@@ -100,7 +101,7 @@ internal fun TvImageViewer(
             }
         }
     ) {
-        HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+        HorizontalPager(pager, Modifier.fillMaxSize(), flingBehavior = motionPageFling(pager)) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { image(page) }
         }
         ViewerCaption(visible = shownFor(presses)) {

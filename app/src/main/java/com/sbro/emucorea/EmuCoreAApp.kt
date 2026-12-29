@@ -10,6 +10,7 @@ import android.os.Process
 import android.os.StrictMode
 import com.sbro.emucorea.core.AppAnalytics
 import com.sbro.emucorea.core.AppIconManager
+import com.sbro.emucorea.core.AppMotion
 import com.sbro.emucorea.core.BackupSessionGate
 import com.sbro.emucorea.core.CrashLogger
 import com.sbro.emucorea.core.DeviceGpuInfoProvider
@@ -65,6 +66,7 @@ class EmuCoreAApp : Application() {
                 }
             }
         }
+        AppMotion.install(this, AppPreferences(this).getAnimationSpeedsSync())
         AppAnalytics.initialize(this)
         AppIconManager.applyProIcon(this, AppPreferences(this).getProUnlockedSync())
         DriveBackupWork.resumePending(this)

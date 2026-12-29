@@ -31,6 +31,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import com.sbro.emucorea.core.AnimationSpeeds
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.data.GameMenuMotionPart
 import com.sbro.emucorea.data.GameMenuMotionSpec
 import kotlin.math.roundToInt
@@ -44,7 +47,7 @@ internal fun gameMenuSideIsRight(): Boolean = LocalLayoutDirection.current == La
  * sits at, so "side" slides from that edge and "opposite" from the other one.
  */
 internal fun GameMenuMotionSpec.enterTransition(sideIsRight: Boolean = true, includeFade: Boolean = true): EnterTransition {
-    val part = enter
+    val part = enter.atPresentSpeed()
     if (part.durationMs <= 0) return EnterTransition.None
     var transition = EnterTransition.None
     when (part.from) {
@@ -61,7 +64,7 @@ internal fun GameMenuMotionSpec.enterTransition(sideIsRight: Boolean = true, inc
 }
 
 internal fun GameMenuMotionSpec.exitTransition(sideIsRight: Boolean = true, includeFade: Boolean = true): ExitTransition {
-    val part = exit
+    val part = exit.atPresentSpeed()
     if (part.durationMs <= 0) return ExitTransition.None
     var transition = ExitTransition.None
     when (part.from) {
@@ -86,10 +89,14 @@ internal fun GameMenuMotionSpec.exitTransition(sideIsRight: Boolean = true, incl
  * The only difference is where the menu's own translucent pieces overlap, during ~120 ms.
  */
 @Composable
-internal fun AnimatedVisibilityScope.gameMenuFade(spec: GameMenuMotionSpec): Modifier = fadeWithoutLayer(
-    enterMillis = if (spec.enter.fade && spec.enter.durationMs > 0) spec.enter.fadeDurationMs() else 0,
-    exitMillis = if (spec.exit.fade && spec.exit.durationMs > 0) spec.exit.fadeDurationMs() else 0
-)
+internal fun AnimatedVisibilityScope.gameMenuFade(spec: GameMenuMotionSpec): Modifier {
+    val enter = spec.enter.atPresentSpeed()
+    val exit = spec.exit.atPresentSpeed()
+    return fadeWithoutLayer(
+        enterMillis = if (enter.fade && enter.durationMs > 0) enter.fadeDurationMs() else 0,
+        exitMillis = if (exit.fade && exit.durationMs > 0) exit.fadeDurationMs() else 0
+    )
+}
 
 /** `fadeIn`/`fadeOut` without their offscreen buffer; 0 ms means no fade on that side. */
 @Composable
@@ -117,6 +124,11 @@ private fun horizontalSign(from: String, sideIsRight: Boolean): Int {
     val fromRight = (from == GameMenuMotionPart.FROM_SIDE) == sideIsRight
     return if (fromRight) 1 else -1
 }
+
+/** The part of [MotionKind.GAME_MENU]; the speed of all animations is added by Compose. */
+private fun GameMenuMotionPart.atPresentSpeed(): GameMenuMotionPart =
+    if (AppMotion.speeds.gameMenu == AnimationSpeeds.NORMAL) this
+    else copy(durationMs = AppMotion.millis(MotionKind.GAME_MENU, durationMs))
 
 /** The fade runs a little shorter than the movement, as the original slide did (170 ms slide, 120 ms fade). */
 private fun GameMenuMotionPart.fadeDurationMs(): Int =

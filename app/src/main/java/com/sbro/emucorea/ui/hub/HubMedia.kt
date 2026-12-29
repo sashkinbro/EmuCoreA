@@ -3,6 +3,8 @@
 
 package com.sbro.emucorea.ui.hub
 
+import com.sbro.emucorea.core.AppMotion
+import com.sbro.emucorea.core.motionPageFling
 import com.sbro.emucorea.tv.TvVideoPlayer
 import com.sbro.emucorea.tv.TvImageViewer
 import com.sbro.emucorea.core.LocalTvUiEnvironment
@@ -62,10 +64,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucorea.ui.common.focusText
+import com.sbro.emucorea.ui.theme.style.CircularProgressIndicator
 import com.sbro.emucorea.ui.theme.style.IconButton
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
@@ -150,7 +152,7 @@ fun HubImage(
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(model)
-            .crossfade(true)
+            .crossfade((200 * AppMotion.scaleFactor).toInt())
             .build(),
         contentDescription = spec.contentDescription,
         contentScale = contentScale,
@@ -209,7 +211,7 @@ fun HubImageViewer(
                 }
                 .focusable()
         ) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            HorizontalPager(state = pagerState, flingBehavior = motionPageFling(pagerState), modifier = Modifier.fillMaxSize()) { page ->
                 ZoomableHubImage(images[page])
             }
             Row(
