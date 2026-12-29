@@ -2831,7 +2831,7 @@
     <string name="settings_search_recent">Trovate di recente</string>
     <string name="settings_search_recent_clear">Cancella</string>
     <string name="settings_search_start_title">Trova qualsiasi opzione</string>
-    <string name="settings_search_start_hint">Scrivi un’opzione, una modalità o una sezione. Vanno bene anche i nomi inglesi.</string>
+    <string name="settings_search_start_hint">Scrivi un’opzione, una modalità o una sezione. Puoi cercare anche in inglese.</string>
     <string name="settings_look_tabs">Mostra come schede</string>
     <string name="settings_look_sections">Mostra come sezioni</string>
     <string name="settings_sections_hint">Scegli una sezione</string>

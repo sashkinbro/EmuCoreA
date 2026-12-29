@@ -2852,7 +2852,7 @@
     <string name="settings_search_recent">Ostatnio znalezione</string>
     <string name="settings_search_recent_clear">Wyczyść</string>
     <string name="settings_search_start_title">Znajdź dowolną opcję</string>
-    <string name="settings_search_start_hint">Wpisz nazwę opcji, trybu lub sekcji. Angielskie nazwy też działają.</string>
+    <string name="settings_search_start_hint">Wpisz nazwę opcji, trybu lub sekcji. Możesz też szukać po angielsku.</string>
     <string name="settings_look_tabs">Pokaż jako karty</string>
     <string name="settings_look_sections">Pokaż jako sekcje</string>
     <string name="settings_sections_hint">Wybierz sekcję</string>

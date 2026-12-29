@@ -2833,7 +2833,7 @@
     <string name="settings_search_recent">Encontrados hace poco</string>
     <string name="settings_search_recent_clear">Borrar</string>
     <string name="settings_search_start_title">Encuentra cualquier opción</string>
-    <string name="settings_search_start_hint">Escribe una opción, un modo o una sección. También valen los nombres en inglés.</string>
+    <string name="settings_search_start_hint">Escribe una opción, un modo o una sección. También puedes buscar en inglés.</string>
     <string name="settings_look_tabs">Mostrar en pestañas</string>
     <string name="settings_look_sections">Mostrar en secciones</string>
     <string name="settings_sections_hint">Elige una sección</string>

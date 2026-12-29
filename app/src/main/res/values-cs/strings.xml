@@ -2852,7 +2852,7 @@
     <string name="settings_search_recent">Naposledy nalezené</string>
     <string name="settings_search_recent_clear">Vymazat</string>
     <string name="settings_search_start_title">Najděte jakoukoli možnost</string>
-    <string name="settings_search_start_hint">Napište název volby, režimu nebo sekce. Fungují i anglické názvy.</string>
+    <string name="settings_search_start_hint">Napište název volby, režimu nebo sekce. Hledat můžete i anglicky.</string>
     <string name="settings_look_tabs">Zobrazit jako karty</string>
     <string name="settings_look_sections">Zobrazit jako sekce</string>
     <string name="settings_sections_hint">Vyberte sekci</string>

@@ -2832,7 +2832,7 @@
     <string name="settings_search_recent">最近找到的設定</string>
     <string name="settings_search_recent_clear">清除</string>
     <string name="settings_search_start_title">查找任意选项</string>
-    <string name="settings_search_start_hint">輸入選項、模式或分區的名稱，也可以用英文名稱。</string>
+    <string name="settings_search_start_hint">輸入選項、模式或分區的名稱，也可以用英文搜尋。</string>
     <string name="settings_look_tabs">以标签页显示</string>
     <string name="settings_look_sections">以分区显示</string>
     <string name="settings_sections_hint">选择一个分区</string>

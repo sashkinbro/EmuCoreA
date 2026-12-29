@@ -2839,7 +2839,7 @@
     <string name="settings_search_recent">عُثر عليها مؤخرًا</string>
     <string name="settings_search_recent_clear">مسح</string>
     <string name="settings_search_start_title">ابحث عن أي خيار</string>
-    <string name="settings_search_start_hint">اكتب اسم خيار أو وضع أو قسم. الأسماء الإنجليزية تعمل أيضًا.</string>
+    <string name="settings_search_start_hint">اكتب اسم خيار أو وضع أو قسم. يمكنك البحث بالإنجليزية أيضًا.</string>
     <string name="settings_look_tabs">عرض كعلامات تبويب</string>
     <string name="settings_look_sections">عرض كأقسام</string>
     <string name="settings_sections_hint">اختر قسمًا</string>
