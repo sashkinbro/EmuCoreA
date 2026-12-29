@@ -62,8 +62,8 @@ android {
         applicationId = "com.sbro.emucorea"
         minSdk = 26
         targetSdk = 37
-        versionCode = 69
-        versionName = "0.2.7"
+        versionCode = 71
+        versionName = "0.2.8"
         // UI tracing markers and counters (core/UiTrace): compiled out of release.
         buildConfigField("boolean", "UI_TRACE", "true")
 
