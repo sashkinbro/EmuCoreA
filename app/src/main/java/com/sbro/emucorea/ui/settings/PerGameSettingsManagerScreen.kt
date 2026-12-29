@@ -281,7 +281,7 @@ fun PerGameSettingsManagerScreen(
     LaunchedEffect(rootPaths, preferEnglishTitles, hideDlcInLibrary) {
         libraryGames = withContext(Dispatchers.IO) {
             rootPaths.takeIf { it.isNotEmpty() }
-                ?.let { libraryCacheRepository.loadSnapshot(GameLibraryCacheRepository.libraryKey(it), preferEnglishTitles).games }
+                ?.let { libraryCacheRepository.loadLibrary(it, preferEnglishTitles) }
                 .orEmpty()
                 .filter { !hideDlcInLibrary || !it.isDlc }
         }

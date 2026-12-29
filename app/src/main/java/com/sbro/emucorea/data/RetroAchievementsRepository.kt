@@ -7,7 +7,6 @@ import android.content.Context
 import com.sbro.emucorea.core.AchievementSounds
 import com.sbro.emucorea.core.DocumentPathResolver
 import com.sbro.emucorea.core.NativeApp
-import com.sbro.emucorea.core.SetupValidator
 import com.sbro.emucorea.data.RetroAchievementsCatalog.parseAccountProgress
 import com.sbro.emucorea.data.RetroAchievementsCatalog.parseGameTitles
 import com.sbro.emucorea.data.RetroAchievementsCatalog.titleKey
@@ -590,8 +589,7 @@ class RetroAchievementsRepository private constructor(context: Context) {
         val roots = preferences.gamePaths.first()
         if (roots.isEmpty()) return emptyList()
         val cacheRepository = GameLibraryCacheRepository(appContext)
-        val readableRoots = roots.filter { SetupValidator.hasCoreReadableGameFile(appContext, it) }
-        return cacheRepository.loadSnapshot(GameLibraryCacheRepository.libraryKey(readableRoots)).games
+        return cacheRepository.loadLibrary(roots)
             .distinctBy { it.path }
             .sortedBy { it.title.lowercase() }
     }

@@ -139,10 +139,7 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
         libraryGames = withContext(Dispatchers.IO) {
             libraryPaths.takeIf { it.isNotEmpty() }
                 ?.let { paths ->
-                    libraryCacheRepository.loadSnapshot(
-                        GameLibraryCacheRepository.libraryKey(paths),
-                        preferEnglishTitles
-                    ).games
+                    libraryCacheRepository.loadLibrary(paths, preferEnglishTitles)
                 }
                 .orEmpty()
                 // A report is about a game; DLC is never started on its own.
