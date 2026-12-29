@@ -280,6 +280,12 @@ object NativePpsspp {
 
     external fun nativeAchievementsSetUnofficial(enabled: Boolean)
 
+    external fun nativeAchievementsSetOverlayOptions(
+        leaderboardPopups: Boolean,
+        indicators: Boolean,
+        trackers: Boolean,
+        soundEffects: Boolean
+    )
     external fun nativeAchievementsSetEncore(enabled: Boolean)
 
     external fun nativeAchievementsLoginWithPassword(user: String, password: String): String?

@@ -267,7 +267,6 @@ import com.sbro.emucorea.core.ppssppCoreOptionHelpRes
 import com.sbro.emucorea.core.PpssppCoreOptionLocalization
 import com.sbro.emucorea.core.UiTrace
 import com.sbro.emucorea.data.AchievementItem
-import com.sbro.emucorea.data.RetroAchievementsEvent
 import com.sbro.emucorea.data.RetroAchievementsRepository
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -483,28 +482,6 @@ fun EmulationScreen(
     }
     val gamepadActions = remember { GamepadManager.mappableButtonActions() }
     val scope = rememberCoroutineScope()
-    val achievementsRepository = remember(context) { RetroAchievementsRepository.get(context) }
-    var achievementUnlockBanner by remember { mutableStateOf<RetroAchievementsEvent?>(null) }
-    LaunchedEffect(Unit) { achievementsRepository.ensureInitialized() }
-    // Achievements are earned only while the game moves on. When it stops, one more look takes what is left.
-    val gameMovesOn = uiState.isRunning && !uiState.isPaused
-    LaunchedEffect(gameMovesOn) {
-        do {
-            withContext(Dispatchers.IO) {
-                // Shown from here: what was polled is gone from the core, even if the game is paused meanwhile.
-                runCatching { achievementsRepository.pollEvents() }.getOrDefault(emptyList())
-                    .lastOrNull { it.isAchievementUnlock || it.type == "game_loaded" }
-                    ?.let { achievementUnlockBanner = it }
-            }
-            delay(800L)
-        } while (gameMovesOn)
-    }
-    LaunchedEffect(achievementUnlockBanner) {
-        if (achievementUnlockBanner != null) {
-            delay(5_000L)
-            achievementUnlockBanner = null
-        }
-    }
     val swapDiscPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -1371,112 +1348,19 @@ fun EmulationScreen(
         }
         }
 
-        // RetroAchievements banner: session notification and achievement unlocks
-        achievementUnlockBanner?.let { banner ->
-            val isGameLoaded = banner.type == "game_loaded"
-            val accent = if (isGameLoaded) Color(0xFF7DDFA8) else Color(0xFFFFD35A)
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { height -> -height },
-                exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { height -> -height },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(
-                        top = overlayTopSafeInset + 18.dp,
-                        start = overlayHorizontalSafeInset + 12.dp,
-                        end = overlayHorizontalSafeInset
-                    )
-                    .zIndex(41f)
-            ) {
-                Surface(
-                    onClick = { achievementUnlockBanner = null },
-                    shape = neonShape(18.dp),
-                    color = Color(0xF214151A),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-                    shadowElevation = 12.dp,
-                    modifier = Modifier.widthIn(min = 300.dp, max = 430.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(neonShape(14.dp))
-                                .background(accent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (banner.badgeUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = banner.badgeUrl,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(neonShape(14.dp))
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.EmojiEvents,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = if (isGameLoaded) {
-                                        "RetroAchievements"
-                                    } else {
-                                        stringResource(R.string.achievements_title)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = accent,
-                                    maxLines = 1
-                                )
-                                if (!isGameLoaded && banner.points > 0) {
-                                    RaBadge(
-                                        text = stringResource(R.string.achievements_points_badge, banner.points),
-                                        containerColor = accent.copy(alpha = 0.18f),
-                                        contentColor = accent
-                                    )
-                                }
-                            }
-                            Text(
-                                text = if (isGameLoaded) {
-                                    stringResource(R.string.achievements_game_loaded, banner.title)
-                                } else {
-                                    banner.title
-                                },
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (banner.description.isNotBlank()) {
-                                Text(
-                                    text = banner.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // RetroAchievements: popups, and the trackers and badges during play.
+        AchievementBanner(
+            state = uiState,
+            hidden = uiState.showMenu || showControlsEditor,
+            sides = overlayHorizontalSafeInset,
+            top = overlayTopSafeInset
+        )
+        AchievementIndicators(
+            state = uiState,
+            hidden = uiState.showMenu || showControlsEditor,
+            sides = overlayHorizontalSafeInset,
+            bottom = overlayBottomSafeInset
+        )
 
         // Cover the picture and intercept taps while the core is restoring a state.
         AnimatedVisibility(
@@ -5704,7 +5588,7 @@ private fun InGameAchievementsTab() {
 }
 
 @Composable
-private fun RaBadge(text: String, containerColor: Color, contentColor: Color) {
+internal fun RaBadge(text: String, containerColor: Color, contentColor: Color) {
     Surface(shape = neonShape(8.dp), color = containerColor) {
         Text(
             text = text,

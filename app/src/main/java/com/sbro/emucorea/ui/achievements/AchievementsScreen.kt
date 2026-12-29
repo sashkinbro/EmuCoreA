@@ -286,6 +286,7 @@ private fun AchievementOptions(state: RetroAchievementsState, viewModel: Achieve
             helpText = stringResource(R.string.help_app_ra_encore),
             enabled = state.enabled
         )
+        AchievementDisplayOptions(viewModel = viewModel, enabled = state.enabled)
     }
 }
 

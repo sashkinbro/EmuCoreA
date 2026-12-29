@@ -7,6 +7,7 @@ package com.sbro.emucorea.core
 import android.content.Context
 import android.util.Log
 import android.view.Surface
+import com.sbro.emucorea.data.AchievementOverlaySettings
 import java.io.File
 import java.lang.ref.WeakReference
 import androidx.core.net.toUri
@@ -277,6 +278,12 @@ object NativeApp {
     @JvmStatic fun achievementsSetUnofficial(enabled: Boolean) {
         if (hasNativeCore) NativePpsspp.nativeAchievementsSetUnofficial(enabled)
     }
+    @JvmStatic fun achievementsSetOverlayOptions(settings: AchievementOverlaySettings) {
+        if (hasNativeCore) NativePpsspp.nativeAchievementsSetOverlayOptions(
+            settings.leaderboardPopups, settings.indicators, settings.trackers, settings.soundEffects
+        )
+    }
+
     @JvmStatic fun achievementsSetEncore(enabled: Boolean) {
         if (hasNativeCore) NativePpsspp.nativeAchievementsSetEncore(enabled)
     }
