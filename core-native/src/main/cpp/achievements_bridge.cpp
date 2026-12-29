@@ -18,6 +18,7 @@
 #include <android/log.h>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <cctype>
@@ -94,6 +95,10 @@ struct AchievementsState
   bool image_read_error = false;
   std::deque<std::string> events;
   std::atomic<bool> has_game{false};
+  std::atomic<int64_t> last_frame{0};
+  bool login_pending = false;
+  int login_result = RC_OK;
+  int load_result = RC_OK;
 
   // What is shown during play: the switches and the indicators as they stand.
   bool leaderboard_popups = true;
@@ -237,8 +242,32 @@ void PerformJavaRequest(JNIEnv* env, const PendingHttpRequest& request, Complete
     env->DeleteLocalRef(content_type);
 }
 
+int64_t NowMs()
+{
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void PumpHttpResponsesLocked();
+
+// rcheevos sends an unlock that didn't get through again after up to two minutes, but only when it is called. No frames
+// call it while the game is paused or closed.
+void IdleWithoutFrames()
+{
+  if (g_state.has_game.load(std::memory_order_relaxed) &&
+      NowMs() - g_state.last_frame.load(std::memory_order_relaxed) < 1000)
+    return;
+
+  std::lock_guard<std::recursive_mutex> lock(g_state.mutex);
+  PumpHttpResponsesLocked();
+  if (g_state.client != nullptr && g_state.enabled)
+    rc_client_idle(g_state.client);
+}
+
 void HttpWorkerMain()
 {
+  static constexpr int64_t TIME_FOR_RETRIES_MS = 180000;
+  int64_t retries_until = 0;
+
   JNIEnv* env = nullptr;
   if (g_vm != nullptr && g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK)
     env = nullptr;
@@ -248,21 +277,31 @@ void HttpWorkerMain()
     PendingHttpRequest request;
     {
       std::unique_lock<std::mutex> lock(g_state.http_mutex);
-      g_state.http_cv.wait(lock, [] { return g_state.http_stopping || !g_state.http_queue.empty(); });
-      if (g_state.http_queue.empty())
+      const auto has_work = [] { return g_state.http_stopping || !g_state.http_queue.empty(); };
+      if (NowMs() >= retries_until)
+        g_state.http_cv.wait(lock, has_work);
+      else
+        g_state.http_cv.wait_for(lock, std::chrono::seconds(1), has_work);
+      if (g_state.http_stopping && g_state.http_queue.empty())
+        break;
+      if (!g_state.http_queue.empty())
       {
-        if (g_state.http_stopping)
-          break;
-        continue;
+        request = std::move(g_state.http_queue.front());
+        g_state.http_queue.pop_front();
       }
-      request = std::move(g_state.http_queue.front());
-      g_state.http_queue.pop_front();
+    }
+    if (request.callback == nullptr)
+    {
+      IdleWithoutFrames();
+      continue;
     }
 
     CompletedHttpResponse response;
     response.callback = request.callback;
     response.callback_data = request.callback_data;
     PerformJavaRequest(env, request, &response);
+    if (response.status < 0 || response.status == 429 || response.status >= 500)
+      retries_until = NowMs() + TIME_FOR_RETRIES_MS;
 
     {
       std::lock_guard<std::mutex> lock(g_state.http_mutex);
@@ -540,6 +579,8 @@ void EventHandler(const rc_client_event_t* event, rc_client_t* client)
 
 void LoginCallback(int result, const char* error_message, rc_client_t* client, void*)
 {
+  g_state.login_pending = false;
+  g_state.login_result = result;
   (void)client;
   if (result == RC_OK)
   {
@@ -562,6 +603,7 @@ void LoginCallback(int result, const char* error_message, rc_client_t* client, v
 
 void LoadGameCallback(int result, const char* error_message, rc_client_t* client, void*)
 {
+  g_state.load_result = result;
   g_state.unsupported_image = result == RC_NO_GAME_LOADED;
   if (result == RC_OK)
   {
@@ -682,6 +724,7 @@ extern "C" void EmuCoreAAchievementsInitializeJava(JNIEnv* env)
 
 extern "C" void EmuCoreAAchievementsOnFrame()
 {
+  g_state.last_frame.store(NowMs(), std::memory_order_relaxed);
   if (!g_state.has_game.load(std::memory_order_relaxed))
     return;
 
@@ -762,7 +805,13 @@ jstring LoginWithCredentials(JNIEnv* env, jstring user, jstring secret, bool use
   if (g_state.client == nullptr)
     return nullptr;
 
+  // The token is given anew with every game, as there may have been no connection before.
+  const rc_client_user_t* logged_in = rc_client_get_user_info(g_state.client);
+  if (use_token && (logged_in != nullptr || g_state.login_pending))
+    return logged_in != nullptr ? env->NewStringUTF(logged_in->token != nullptr ? logged_in->token : "") : nullptr;
+
   StartHttpWorkerLocked();
+  g_state.login_pending = true;
   if (use_token)
     rc_client_begin_login_with_token(g_state.client, user_value.c_str(), secret_value.c_str(), LoginCallback, nullptr);
   else
@@ -797,6 +846,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeAchievementsLogout(JNIEnv*, jclas
   if (g_state.client != nullptr)
     rc_client_logout(g_state.client);
   g_state.overlay.Clear();
+  g_state.login_pending = false;
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -822,6 +872,7 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeAchievementsLoadGame(JNIEnv* env,
   g_state.last_error.clear();
   g_state.overlay.Clear();
   g_state.unsupported_image = false;
+  g_state.load_result = RC_OK;
   g_state.image_read_error = false;
 
   char hash[33] = {};
@@ -927,6 +978,9 @@ Java_com_sbro_emucorea_core_NativePpsspp_nativeAchievementsStateJson(JNIEnv* env
   json += g_state.unsupported_image ? "true" : "false";
   json += ",\"loadState\":";
   json += std::to_string(client != nullptr ? rc_client_get_load_game_state(client) : 0);
+  json += ",\"loadCanBeRetried\":";
+  json += (g_state.load_result == RC_NO_RESPONSE ||
+           (g_state.load_result == RC_LOGIN_REQUIRED && g_state.login_result == RC_NO_RESPONSE)) ? "true" : "false";
   json += ",\"richPresence\":";
   AppendJsonString(&json, rich_presence);
   json += ",\"lastError\":";
