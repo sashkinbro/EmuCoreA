@@ -90,6 +90,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sbro.emucorea.R
+import com.sbro.emucorea.ui.common.SheetBackHandler
 import com.sbro.emucorea.data.store.InstalledStoreItem
 import com.sbro.emucorea.data.store.StoreFontPacks
 import com.sbro.emucorea.data.store.StoreItem
@@ -837,6 +838,7 @@ internal fun StoreProSheet(price: String?, onDismiss: () -> Unit, viewModel: Sto
         ),
         shape = neonShape(28.dp)
     ) {
+        SheetBackHandler(onDismiss)
         Column(
             modifier = Modifier
                 .fillMaxWidth()

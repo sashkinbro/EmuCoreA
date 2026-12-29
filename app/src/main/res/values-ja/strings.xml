@@ -2806,4 +2806,26 @@
     <string name="core_opt_choice_ip_address">IPアドレス</string>
     <string name="core_opt_choice_dutch">オランダ語</string>
     <string name="core_opt_choice_chinese_simplified">簡体字中国語</string>
+    <string name="settings_search_recent">最近見つけた設定</string>
+    <string name="settings_search_recent_clear">消去</string>
+    <string name="settings_search_start_title">どんな項目も検索</string>
+    <string name="settings_search_start_hint">オプション、モード、セクションの名前を入力してください。英語名でも探せます。</string>
+    <string name="settings_look_tabs">タブで表示</string>
+    <string name="settings_look_sections">セクションで表示</string>
+    <string name="settings_sections_hint">セクションを選んでください</string>
+    <string name="settings_section_general_desc">言語、テーマ、画面の向きなどの基本設定</string>
+    <string name="settings_section_graphics_desc">レンダラー、解像度、フィルター、シェーダー</string>
+    <string name="settings_section_dual_screen_desc">2つ目の画面に表示する内容</string>
+    <string name="settings_section_controls_desc">画面上のボタン、コントローラー、ボタンの割り当て</string>
+    <string name="settings_section_emulation_desc">速度、CPUモード、画面上の統計表示</string>
+    <string name="settings_section_audio_desc">音量、遅延、音声処理</string>
+    <string name="settings_section_library_desc">ゲームフォルダー、カバー、バックアップ</string>
+    <string name="settings_section_network_desc">マルチプレイと無線ネットワーク</string>
+    <string name="settings_section_customization_desc">背景、フォント、効果音、画面表示の大きさ</string>
+    <string name="settings_section_game_menu_desc">ゲーム中に開くメニュー</string>
+    <string name="settings_section_updates_desc">アプリのバージョンとアップデートの確認</string>
+    <string name="settings_section_pro_desc">Proの内容とプロジェクトの支援方法</string>
+    <string name="settings_section_about_desc">バージョンとリンク</string>
+    <string name="home_recent_clear_title">最近のゲームをクリアしますか？</string>
+    <string name="home_recent_clear_text">この一覧だけが消えます。ゲーム、セーブデータ、プレイ時間は残ります。</string>
 </resources>

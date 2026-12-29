@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sbro.emucorea.ui.theme.LocalThemeExtras
@@ -120,14 +121,21 @@ internal fun SettingsSectionTitle(title: String) {
  * draws. A row emitting several items keeps the card's spacing between them.
  */
 @Composable
-internal fun SettingsCardSlice(slice: CardSlice, jumpKey: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val neon = LocalNeonTheme.current
-    val shape = neonShape(24.dp)
+internal fun SettingsCardSlice(
+    slice: CardSlice,
+    jumpKey: String? = null,
+    radius: Dp = 24.dp,
+    outline: BorderStroke? = if (LocalNeonTheme.current) BorderStroke(1.dp, LocalThemeExtras.current.accent1.copy(alpha = 0.14f)) else null,
+    /** Room at the sides of the rows, for rows that bring none of their own. */
+    sidePadding: Dp = 0.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = neonShape(radius)
     val elevation = LocalAbsoluteTonalElevation.current + CARD_TONAL_ELEVATION
     // As Surface does it: light themes switch the tint off (EmuCoreATheme).
     val colors = MaterialTheme.colorScheme
     val color = if (LocalTonalElevationEnabled.current) colors.surfaceColorAtElevation(elevation) else colors.surface
-    val border = if (neon) BorderStroke(1.dp, LocalThemeExtras.current.accent1.copy(alpha = 0.14f)) else null
+    val border = outline
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -143,6 +151,8 @@ internal fun SettingsCardSlice(slice: CardSlice, jumpKey: String? = null, conten
                     .fillMaxWidth()
                     .clip(if (slice == CardSlice.Whole) shape else SliceShape(shape, slice))
                     .padding(
+                        start = sidePadding,
+                        end = sidePadding,
                         top = if (slice.top) CARD_PADDING else 0.dp,
                         bottom = if (slice.bottom) CARD_PADDING else CARD_ROW_GAP
                     )
@@ -198,12 +208,21 @@ internal class SettingsListBuilder<E> private constructor(
 
     private var blocks = 0
 
-    /** A section: its title and a card with [rows]; only rows added by [rows] exist. */
-    fun section(key: String, @StringRes title: Int, rows: SectionRows<E>.() -> Unit) {
+    /**
+     * A section: its title and a card with [rows]; only rows added by [rows] exist. A [heading] is shown
+     * in place of [title], which then only tells the search where the rows are.
+     */
+    fun section(
+        key: String,
+        @StringRes title: Int,
+        heading: (@Composable () -> String)? = null,
+        rows: SectionRows<E>.() -> Unit
+    ) {
         val added = SectionRows(env, withHidden = outline != null).apply(rows).rows
         gap(key)
-        item("$key$SECTION_TITLE_KEY", "settings-section-title", title, terms = arrayOf(searchAs(title))) {
-            SettingsSectionTitle(stringResource(title))
+        val terms = if (heading == null) arrayOf(searchAs(title)) else NO_TERMS
+        item("$key$SECTION_TITLE_KEY", "settings-section-title", title, terms = terms) {
+            SettingsSectionTitle(heading?.invoke() ?: stringResource(title))
         }
         if (added.none { it.shown }) {
             item("$key:empty", "settings-card-empty", title) { SettingsCardSlice(CardSlice.Whole) {} }

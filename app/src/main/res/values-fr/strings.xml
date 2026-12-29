@@ -2809,4 +2809,26 @@
     <string name="core_opt_choice_ip_address">Adresse IP</string>
     <string name="core_opt_choice_dutch">Néerlandais</string>
     <string name="core_opt_choice_chinese_simplified">Chinois simplifié</string>
+    <string name="settings_search_recent">Trouvés récemment</string>
+    <string name="settings_search_recent_clear">Effacer</string>
+    <string name="settings_search_start_title">Trouvez n\'importe quelle option</string>
+    <string name="settings_search_start_hint">Saisissez une option, un mode ou une section. Les noms anglais fonctionnent aussi.</string>
+    <string name="settings_look_tabs">Afficher en onglets</string>
+    <string name="settings_look_sections">Afficher en sections</string>
+    <string name="settings_sections_hint">Choisissez une section</string>
+    <string name="settings_section_general_desc">Langue, thème, orientation de l’écran et autres réglages de base</string>
+    <string name="settings_section_graphics_desc">Moteur de rendu, résolution, filtres et shaders</string>
+    <string name="settings_section_dual_screen_desc">Ce qui s’affiche sur le second écran</string>
+    <string name="settings_section_controls_desc">Boutons à l’écran, manette et attribution des touches</string>
+    <string name="settings_section_emulation_desc">Vitesse, modes CPU et statistiques à l’écran</string>
+    <string name="settings_section_audio_desc">Volume, latence et traitement du son</string>
+    <string name="settings_section_library_desc">Dossiers de jeux, jaquettes et sauvegardes</string>
+    <string name="settings_section_network_desc">Multijoueur et réseau sans fil</string>
+    <string name="settings_section_customization_desc">Fond, police, sons et échelle de l’interface</string>
+    <string name="settings_section_game_menu_desc">Le menu qui s’ouvre par-dessus le jeu</string>
+    <string name="settings_section_updates_desc">Version de l’application et recherche de mises à jour</string>
+    <string name="settings_section_pro_desc">Ce qu’apporte Pro et comment soutenir le projet</string>
+    <string name="settings_section_about_desc">Version et liens</string>
+    <string name="home_recent_clear_title">Effacer les jeux récents ?</string>
+    <string name="home_recent_clear_text">Seule cette rangée est vidée. Les jeux, les sauvegardes et le temps de jeu restent.</string>
 </resources>

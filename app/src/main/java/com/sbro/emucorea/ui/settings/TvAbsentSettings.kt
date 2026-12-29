@@ -73,7 +73,12 @@ private val TOUCH_ROWS = setOf(
     "right-stick-sensitivity",
     "gamepad-mode",
     "gamepad-mode-desc",
-    "gamepad-hide-overlay"
+    "gamepad-hide-overlay",
+    "touch-style-preview",
+    "touch-style",
+    "touch-press-effect",
+    "touch-control-creator",
+    "game-menu-edge-handle"
 )
 
 private val GYRO_ROWS = setOf(

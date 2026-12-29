@@ -2809,4 +2809,26 @@
     <string name="core_opt_choice_ip_address">Endereço IP</string>
     <string name="core_opt_choice_dutch">Holandês</string>
     <string name="core_opt_choice_chinese_simplified">Chinês simplificado</string>
+    <string name="settings_search_recent">Encontradas recentemente</string>
+    <string name="settings_search_recent_clear">Limpar</string>
+    <string name="settings_search_start_title">Encontre qualquer opção</string>
+    <string name="settings_search_start_hint">Digite uma opção, um modo ou uma seção. Nomes em inglês também funcionam.</string>
+    <string name="settings_look_tabs">Mostrar em abas</string>
+    <string name="settings_look_sections">Mostrar em seções</string>
+    <string name="settings_sections_hint">Escolha uma seção</string>
+    <string name="settings_section_general_desc">Idioma, tema, orientação da tela e outras opções básicas</string>
+    <string name="settings_section_graphics_desc">Renderizador, resolução, filtros e shaders</string>
+    <string name="settings_section_dual_screen_desc">O que mostrar na segunda tela</string>
+    <string name="settings_section_controls_desc">Botões na tela, controle e mapeamento de botões</string>
+    <string name="settings_section_emulation_desc">Velocidade, modos de CPU e estatísticas na tela</string>
+    <string name="settings_section_audio_desc">Volume, latência e processamento de som</string>
+    <string name="settings_section_library_desc">Pastas de jogos, capas e backups</string>
+    <string name="settings_section_network_desc">Multijogador e rede sem fio</string>
+    <string name="settings_section_customization_desc">Fundo, fonte, sons e escala da interface</string>
+    <string name="settings_section_game_menu_desc">O menu que abre sobre o jogo</string>
+    <string name="settings_section_updates_desc">Versão do app e busca por atualizações</string>
+    <string name="settings_section_pro_desc">O que o Pro oferece e como apoiar o projeto</string>
+    <string name="settings_section_about_desc">Versão e links</string>
+    <string name="home_recent_clear_title">Limpar os jogos recentes?</string>
+    <string name="home_recent_clear_text">Só esta fileira é limpa. Os jogos, os saves e o tempo de jogo continuam.</string>
 </resources>

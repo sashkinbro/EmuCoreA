@@ -489,6 +489,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun clearRecentGames() {
+        viewModelScope.launch { preferences.clearRecentGames() }
+    }
+
     fun toggleShelfMode() {
         viewModelScope.launch {
             val state = _uiState.value

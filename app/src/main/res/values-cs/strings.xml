@@ -2828,4 +2828,26 @@
     <string name="core_opt_choice_ip_address">IP adresa</string>
     <string name="core_opt_choice_dutch">Nizozemština</string>
     <string name="core_opt_choice_chinese_simplified">Zjednodušená čínština</string>
+    <string name="settings_search_recent">Naposledy nalezené</string>
+    <string name="settings_search_recent_clear">Vymazat</string>
+    <string name="settings_search_start_title">Najděte jakoukoli možnost</string>
+    <string name="settings_search_start_hint">Napište název volby, režimu nebo sekce. Fungují i anglické názvy.</string>
+    <string name="settings_look_tabs">Zobrazit jako karty</string>
+    <string name="settings_look_sections">Zobrazit jako sekce</string>
+    <string name="settings_sections_hint">Vyberte sekci</string>
+    <string name="settings_section_general_desc">Jazyk, motiv, orientace obrazovky a další základní volby</string>
+    <string name="settings_section_graphics_desc">Renderer, rozlišení, filtry a shadery</string>
+    <string name="settings_section_dual_screen_desc">Co zobrazit na druhém displeji</string>
+    <string name="settings_section_controls_desc">Tlačítka na obrazovce, gamepad a přiřazení tlačítek</string>
+    <string name="settings_section_emulation_desc">Rychlost, režimy CPU a statistiky na obrazovce</string>
+    <string name="settings_section_audio_desc">Hlasitost, latence a zpracování zvuku</string>
+    <string name="settings_section_library_desc">Složky s hrami, obaly a zálohy</string>
+    <string name="settings_section_network_desc">Hra více hráčů a bezdrátová síť</string>
+    <string name="settings_section_customization_desc">Pozadí, písmo, zvuky a velikost rozhraní</string>
+    <string name="settings_section_game_menu_desc">Nabídka, která se otevírá nad hrou</string>
+    <string name="settings_section_updates_desc">Verze aplikace a hledání aktualizací</string>
+    <string name="settings_section_pro_desc">Co přináší Pro a jak podpořit projekt</string>
+    <string name="settings_section_about_desc">Verze a odkazy</string>
+    <string name="home_recent_clear_title">Vymazat naposledy otevřené hry?</string>
+    <string name="home_recent_clear_text">Vymaže se jen tento řádek. Hry, uložené pozice i herní čas zůstanou.</string>
 </resources>

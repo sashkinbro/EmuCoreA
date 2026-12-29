@@ -82,8 +82,10 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+private const val FOUND_SETTINGS_KEPT = 8
 data class SettingsUiState(
     val isLoaded: Boolean = false,
     val showMediatekCompatibilityNotice: Boolean = false,
@@ -246,6 +248,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val driverUiState: StateFlow<GpuDriverUiState> = _driverUiState.asStateFlow()
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+    /** Null until read: the screen waits for it, so that it never opens in one look and turns into the other. */
+    val settingsLook: StateFlow<SettingsLook?> = preferences.settingsLook.map { SettingsLook.of(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setSettingsLook(look: SettingsLook) = viewModelScope.launch { preferences.setSettingsLook(look.preferenceValue) }
+
+    val settingsFound: StateFlow<List<String>> = preferences.settingsFound
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Remembers an option opened from the search; [ref] is SettingsSearchEntry.ref. */
+    fun rememberFoundSetting(ref: String) = viewModelScope.launch {
+        preferences.setSettingsFound((listOf(ref) + preferences.settingsFound.first().minus(ref)).take(FOUND_SETTINGS_KEPT))
+    }
+
+    fun forgetFoundSettings() = viewModelScope.launch { preferences.setSettingsFound(emptyList()) }
+
     val floatingQuickActionsEnabled: StateFlow<Boolean> = preferences.floatingQuickActionsEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val orientationLock: StateFlow<Int> = preferences.orientationLock

@@ -727,6 +727,8 @@ class AppPreferences(private val context: Context) {
         private val HIDE_DLC_IN_LIBRARY = booleanPreferencesKey("hide_dlc_in_library")
         private val RECENT_GAMES = stringPreferencesKey("recent_games")
         private val HOME_LIBRARY_VIEW_MODE = intPreferencesKey("home_library_view_mode")
+        private val SETTINGS_LOOK = intPreferencesKey("settings_look")
+        private val SETTINGS_FOUND = stringPreferencesKey("settings_found")
         private val HOME_LIBRARY_SORT = stringPreferencesKey("home_library_sort")
         const val DEFAULT_HOME_LIBRARY_SORT = "PLATFORM"
         private const val MAX_RECENT_GAMES = 8
@@ -2393,6 +2395,28 @@ class AppPreferences(private val context: Context) {
         decodeRecentGames(prefs[RECENT_GAMES])
     }.distinctUntilChanged()
 
+    suspend fun clearRecentGames() {
+        context.dataStore.edit { it.remove(RECENT_GAMES) }
+    }
+
+    /** Tabs (0) or a list of sections (1), see SettingsLook. */
+    val settingsLook: Flow<Int> = context.dataStore.data.map { prefs -> prefs[SETTINGS_LOOK] ?: 0 }.distinctUntilChanged()
+
+    suspend fun setSettingsLook(look: Int) {
+        context.dataStore.edit { it[SETTINGS_LOOK] = look }
+    }
+
+    /** The options last opened from the search of the settings, the newest first. */
+    val settingsFound: Flow<List<String>> = context.dataStore.data
+        .map { prefs -> prefs[SETTINGS_FOUND].orEmpty().split('\n').filter { it.isNotEmpty() } }
+        .distinctUntilChanged()
+
+    suspend fun setSettingsFound(refs: List<String>) {
+        context.dataStore.edit { prefs ->
+            if (refs.isEmpty()) prefs.remove(SETTINGS_FOUND) else prefs[SETTINGS_FOUND] = refs.joinToString("\n")
+        }
+    }
+
     val homeLibraryViewMode: Flow<Int> = context.dataStore.data.map { prefs ->
         prefs[HOME_LIBRARY_VIEW_MODE] ?: 0
     }.distinctUntilChanged()
@@ -3726,6 +3750,7 @@ class AppPreferences(private val context: Context) {
             put("hideDlcInLibrary", prefs[HIDE_DLC_IN_LIBRARY] ?: true)
             put("recentGames", prefs[RECENT_GAMES] ?: "[]")
             put("homeLibraryViewMode", prefs[HOME_LIBRARY_VIEW_MODE] ?: 0)
+            put("settingsLook", prefs[SETTINGS_LOOK] ?: 0)
             put("homeLibrarySort", prefs[HOME_LIBRARY_SORT] ?: DEFAULT_HOME_LIBRARY_SORT)
             put("overlayScale", prefs[OVERLAY_SCALE] ?: 100)
             put(
@@ -4103,6 +4128,7 @@ class AppPreferences(private val context: Context) {
             prefs[HIDE_DLC_IN_LIBRARY] = json.optBoolean("hideDlcInLibrary", true)
             prefs[RECENT_GAMES] = json.optString("recentGames", "[]")
             prefs[HOME_LIBRARY_VIEW_MODE] = json.optInt("homeLibraryViewMode", 0).coerceIn(0, 2)
+            prefs[SETTINGS_LOOK] = json.optInt("settingsLook", 0).coerceIn(0, 1)
             prefs[HOME_LIBRARY_SORT] = json.optString("homeLibrarySort", DEFAULT_HOME_LIBRARY_SORT)
             prefs[OVERLAY_SCALE] = json.optInt("overlayScale", 100)
             prefs[OVERLAY_OPACITY] = json.optInt("overlayOpacity", DEFAULT_OVERLAY_OPACITY)

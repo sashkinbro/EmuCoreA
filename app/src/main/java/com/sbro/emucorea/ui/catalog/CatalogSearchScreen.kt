@@ -40,12 +40,12 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Search
 import com.sbro.emucorea.ui.common.cardOutline
 import com.sbro.emucorea.ui.common.focusFrame
-import com.sbro.emucorea.ui.theme.style.DropdownMenu
+import com.sbro.emucorea.ui.common.AppMenu
+import com.sbro.emucorea.ui.common.AppMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.sbro.emucorea.ui.theme.style.DropdownMenuItem
 import com.sbro.emucorea.ui.theme.style.Surface
 import androidx.compose.material3.Text
 import com.sbro.emucorea.ui.theme.style.TextButton
@@ -253,16 +253,18 @@ fun CatalogSearchScreen(
                                     expanded = showGenreMenu,
                                     onExpandedChange = { showGenreMenu = it }
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.catalog_filter_all_genres)) },
+                                    AppMenuItem(
+                                        text = stringResource(R.string.catalog_filter_all_genres),
+                                        selected = uiState.selectedGenre == null,
                                         onClick = {
                                             showGenreMenu = false
                                             viewModel.updateGenre(null)
                                         }
                                     )
                                     uiState.availableGenres.forEach { genre ->
-                                        DropdownMenuItem(
-                                            text = { Text(genre) },
+                                        AppMenuItem(
+                                            text = genre,
+                                            selected = uiState.selectedGenre == genre,
                                             onClick = {
                                                 showGenreMenu = false
                                                 viewModel.updateGenre(genre)
@@ -278,16 +280,18 @@ fun CatalogSearchScreen(
                                     expanded = showYearMenu,
                                     onExpandedChange = { showYearMenu = it }
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.catalog_filter_all_years)) },
+                                    AppMenuItem(
+                                        text = stringResource(R.string.catalog_filter_all_years),
+                                        selected = uiState.selectedYear == null,
                                         onClick = {
                                             showYearMenu = false
                                             viewModel.updateYear(null)
                                         }
                                     )
                                     uiState.availableYears.forEach { year ->
-                                        DropdownMenuItem(
-                                            text = { Text(year.toString()) },
+                                        AppMenuItem(
+                                            text = year.toString(),
+                                            selected = uiState.selectedYear == year,
                                             onClick = {
                                                 showYearMenu = false
                                                 viewModel.updateYear(year)
@@ -303,16 +307,18 @@ fun CatalogSearchScreen(
                                     expanded = showRatingMenu,
                                     onExpandedChange = { showRatingMenu = it }
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.catalog_filter_any_rating)) },
+                                    AppMenuItem(
+                                        text = stringResource(R.string.catalog_filter_any_rating),
+                                        selected = uiState.minRating == null,
                                         onClick = {
                                             showRatingMenu = false
                                             viewModel.updateMinRating(null)
                                         }
                                     )
                                     listOf(70.0, 80.0, 90.0).forEach { rating ->
-                                        DropdownMenuItem(
-                                            text = { Text(formatRatingFilter(rating)) },
+                                        AppMenuItem(
+                                            text = formatRatingFilter(rating),
+                                            selected = uiState.minRating == rating,
                                             onClick = {
                                                 showRatingMenu = false
                                                 viewModel.updateMinRating(rating)
@@ -454,9 +460,10 @@ private fun FilterMenuChip(
                 )
             }
         }
-        DropdownMenu(
+        AppMenu(
             expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) }
+            onDismissRequest = { onExpandedChange(false) },
+            minWidth = 180.dp
         ) {
             content()
         }

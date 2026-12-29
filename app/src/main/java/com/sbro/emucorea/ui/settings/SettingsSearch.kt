@@ -85,7 +85,9 @@ internal class SettingsSearchEntry(
     /** "Tab › Section". */
     val path: String,
     private val englishTitle: String,
-    words: List<String>
+    words: List<String>,
+    /** The same in every language and version, to be remembered by. */
+    val ref: String = ""
 ) {
     private val foldedTitle = foldSearchText(title)
     private val foldedEnglishTitle = foldSearchText(englishTitle)
@@ -207,17 +209,18 @@ internal class SettingsSearchIndex(val entries: List<SettingsSearchEntry>) {
                     title = tabName,
                     path = context.getString(R.string.settings_title),
                     englishTitle = english.getString(tab.labelRes),
-                    words = emptyList()
+                    words = emptyList(),
+                    ref = tab.name
                 )
                 val outline = outlineSettings(env, tab)
                 for (item in outline) {
                     val section = if (item.section == 0) "" else context.getString(item.section)
                     val path = if (section.isEmpty() || section == tabName) tabName else "$tabName › $section"
-                    for (terms in item.terms) {
+                    item.terms.forEachIndexed { index, terms ->
                         // A section named like the tab or like an option in it would only repeat it.
                         if (item.isSectionTitle && (section == tabName ||
                                 outline.any { it !== item && it.terms.any { other -> other.title == terms.title } })
-                        ) continue
+                        ) return@forEachIndexed
                         entries += SettingsSearchEntry(
                             id = entries.size,
                             tab = tab,
@@ -225,7 +228,8 @@ internal class SettingsSearchIndex(val entries: List<SettingsSearchEntry>) {
                             title = terms.titleIn(context),
                             path = path,
                             englishTitle = terms.titleIn(english),
-                            words = (terms.wordsIn(context) + terms.wordsIn(english)).distinct()
+                            words = (terms.wordsIn(context) + terms.wordsIn(english)).distinct(),
+                            ref = "${tab.name}/${item.key}/$index"
                         )
                     }
                 }
