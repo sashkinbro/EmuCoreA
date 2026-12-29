@@ -1412,7 +1412,6 @@
     <string name="psp_memstick_backup">备份存档</string>
     <string name="psp_memstick_restore">恢复存档</string>
     <string name="psp_memstick_saves">游戏存档</string>
-    <string name="psp_memstick_empty">还没有 PSP 存档。</string>
     <string name="psp_memstick_backup_success">已备份 PSP 存档。</string>
     <string name="psp_memstick_backup_failure">无法备份 PSP 存档。</string>
     <string name="psp_memstick_restore_success">已恢复 PSP 存档，现有文件已保留。</string>

@@ -1413,7 +1413,6 @@
     <string name="psp_memstick_backup">Copiar los guardados</string>
     <string name="psp_memstick_restore">Restaurar los guardados</string>
     <string name="psp_memstick_saves">Guardados de los juegos</string>
-    <string name="psp_memstick_empty">Aún no hay guardados de PSP.</string>
     <string name="psp_memstick_backup_success">Guardados de PSP copiados.</string>
     <string name="psp_memstick_backup_failure">No se pudieron copiar los guardados de PSP.</string>
     <string name="psp_memstick_restore_success">Guardados de PSP restaurados. Los archivos que ya estaban se conservan.</string>

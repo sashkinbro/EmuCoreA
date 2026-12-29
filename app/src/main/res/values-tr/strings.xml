@@ -1411,7 +1411,6 @@
     <string name="psp_memstick_backup">Kayıtları yedekle</string>
     <string name="psp_memstick_restore">Kayıtları geri yükle</string>
     <string name="psp_memstick_saves">Kayıtlı oyunlar</string>
-    <string name="psp_memstick_empty">Henüz PSP kaydı yok.</string>
     <string name="psp_memstick_backup_success">PSP kayıtları yedeklendi.</string>
     <string name="psp_memstick_backup_failure">PSP kayıtları yedeklenemedi.</string>
     <string name="psp_memstick_restore_success">PSP kayıtları geri yüklendi. Mevcut dosyalar korundu.</string>

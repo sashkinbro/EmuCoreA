@@ -1419,7 +1419,6 @@
     <string name="psp_memstick_backup">نسخ احتياطي لملفات الحفظ</string>
     <string name="psp_memstick_restore">استعادة ملفات الحفظ</string>
     <string name="psp_memstick_saves">ملفات حفظ الألعاب</string>
-    <string name="psp_memstick_empty">لا توجد ملفات حفظ PSP بعد.</string>
     <string name="psp_memstick_backup_success">نُسخت ملفات حفظ PSP احتياطيًا.</string>
     <string name="psp_memstick_backup_failure">تعذر النسخ الاحتياطي لملفات حفظ PSP.</string>
     <string name="psp_memstick_restore_success">استُعيدت ملفات حفظ PSP مع إبقاء الملفات الموجودة.</string>

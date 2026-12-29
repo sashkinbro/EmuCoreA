@@ -1426,7 +1426,6 @@
     <string name="psp_memstick_backup">پشتیبان‌گیری از ذخیره‌ها</string>
     <string name="psp_memstick_restore">بازیابی ذخیره‌ها</string>
     <string name="psp_memstick_saves">ذخیره‌های بازی</string>
-    <string name="psp_memstick_empty">هنوز ذخیرهٔ PSP نیست.</string>
     <string name="psp_memstick_backup_success">از ذخیره‌های PSP پشتیبان گرفته شد.</string>
     <string name="psp_memstick_backup_failure">از ذخیره‌های PSP پشتیبان گرفته نشد.</string>
     <string name="psp_memstick_restore_success">ذخیره‌های PSP بازیابی شد. فایل‌های موجود دست نخورد.</string>

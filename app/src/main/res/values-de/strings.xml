@@ -1413,7 +1413,6 @@
     <string name="psp_memstick_backup">Spielstände sichern</string>
     <string name="psp_memstick_restore">Spielstände wiederherstellen</string>
     <string name="psp_memstick_saves">Spielstände</string>
-    <string name="psp_memstick_empty">Noch keine PSP-Spielstände.</string>
     <string name="psp_memstick_backup_success">PSP-Spielstände gesichert.</string>
     <string name="psp_memstick_backup_failure">Die PSP-Spielstände konnten nicht gesichert werden.</string>
     <string name="psp_memstick_restore_success">PSP-Spielstände wiederhergestellt. Vorhandene Dateien blieben erhalten.</string>

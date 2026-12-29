@@ -1432,7 +1432,6 @@
     <string name="psp_memstick_backup">Utwórz kopię zapisów</string>
     <string name="psp_memstick_restore">Przywróć zapisy</string>
     <string name="psp_memstick_saves">Zapisane gry</string>
-    <string name="psp_memstick_empty">Nie ma jeszcze zapisów PSP.</string>
     <string name="psp_memstick_backup_success">Utworzono kopię zapisów PSP.</string>
     <string name="psp_memstick_backup_failure">Nie udało się utworzyć kopii zapisów PSP.</string>
     <string name="psp_memstick_restore_success">Przywrócono zapisy PSP. Istniejące pliki zostały zachowane.</string>

@@ -1413,7 +1413,6 @@
     <string name="psp_memstick_backup">Fazer backup dos saves</string>
     <string name="psp_memstick_restore">Restaurar os saves</string>
     <string name="psp_memstick_saves">Saves dos jogos</string>
-    <string name="psp_memstick_empty">Ainda não há saves de PSP.</string>
     <string name="psp_memstick_backup_success">Backup dos saves de PSP concluído.</string>
     <string name="psp_memstick_backup_failure">Não foi possível fazer o backup dos saves de PSP.</string>
     <string name="psp_memstick_restore_success">Saves de PSP restaurados. Os arquivos que já existiam foram mantidos.</string>

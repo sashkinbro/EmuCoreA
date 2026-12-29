@@ -1432,7 +1432,6 @@
     <string name="psp_memstick_backup">Zálohovat uložené hry</string>
     <string name="psp_memstick_restore">Obnovit uložené hry</string>
     <string name="psp_memstick_saves">Uložené hry</string>
-    <string name="psp_memstick_empty">Zatím žádné uložené hry PSP.</string>
     <string name="psp_memstick_backup_success">Uložené hry PSP byly zálohovány.</string>
     <string name="psp_memstick_backup_failure">Uložené hry PSP se nepodařilo zálohovat.</string>
     <string name="psp_memstick_restore_success">Uložené hry PSP byly obnoveny. Existující soubory zůstaly.</string>

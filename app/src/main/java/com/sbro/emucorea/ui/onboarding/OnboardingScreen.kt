@@ -1347,7 +1347,8 @@ private fun OnboardingSetupContent(
                         IconButton(onClick = { onRemoveGamePath(path) }) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = stringResource(R.string.game_folders_remove)
+                                contentDescription = stringResource(R.string.game_folders_remove),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

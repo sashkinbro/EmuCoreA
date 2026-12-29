@@ -1411,7 +1411,6 @@
     <string name="psp_memstick_backup">Backup dei salvataggi</string>
     <string name="psp_memstick_restore">Ripristina i salvataggi</string>
     <string name="psp_memstick_saves">Salvataggi dei giochi</string>
-    <string name="psp_memstick_empty">Ancora nessun salvataggio PSP.</string>
     <string name="psp_memstick_backup_success">Backup dei salvataggi PSP completato.</string>
     <string name="psp_memstick_backup_failure">Impossibile eseguire il backup dei salvataggi PSP.</string>
     <string name="psp_memstick_restore_success">Salvataggi PSP ripristinati. I file già presenti sono rimasti.</string>

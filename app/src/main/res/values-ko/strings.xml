@@ -1410,7 +1410,6 @@
     <string name="psp_memstick_backup">저장 데이터 백업</string>
     <string name="psp_memstick_restore">저장 데이터 복원</string>
     <string name="psp_memstick_saves">게임 저장 데이터</string>
-    <string name="psp_memstick_empty">아직 PSP 저장 데이터가 없습니다.</string>
     <string name="psp_memstick_backup_success">PSP 저장 데이터를 백업했습니다.</string>
     <string name="psp_memstick_backup_failure">PSP 저장 데이터를 백업하지 못했습니다.</string>
     <string name="psp_memstick_restore_success">PSP 저장 데이터를 복원했습니다. 기존 파일은 그대로 남아 있습니다.</string>

@@ -1415,7 +1415,6 @@
     <string name="psp_memstick_backup">Резервная копия сохранений</string>
     <string name="psp_memstick_restore">Восстановить сохранения</string>
     <string name="psp_memstick_saves">Сохранения игр</string>
-    <string name="psp_memstick_empty">Сохранений PSP пока нет.</string>
     <string name="psp_memstick_backup_success">Сохранения PSP скопированы.</string>
     <string name="psp_memstick_backup_failure">Не удалось скопировать сохранения PSP.</string>
     <string name="psp_memstick_restore_success">Сохранения PSP восстановлены. Файлы, которые уже были, остались.</string>

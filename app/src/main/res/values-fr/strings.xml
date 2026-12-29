@@ -1413,7 +1413,6 @@
     <string name="psp_memstick_backup">Copier les sauvegardes</string>
     <string name="psp_memstick_restore">Restaurer les sauvegardes</string>
     <string name="psp_memstick_saves">Sauvegardes des jeux</string>
-    <string name="psp_memstick_empty">Aucune sauvegarde PSP pour le moment.</string>
     <string name="psp_memstick_backup_success">Sauvegardes PSP copiées.</string>
     <string name="psp_memstick_backup_failure">Impossible de copier les sauvegardes PSP.</string>
     <string name="psp_memstick_restore_success">Sauvegardes PSP restaurées. Les fichiers déjà présents ont été gardés.</string>

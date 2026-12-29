@@ -1425,7 +1425,6 @@
     <string name="psp_memstick_backup">Cadangkan simpanan</string>
     <string name="psp_memstick_restore">Pulihkan simpanan</string>
     <string name="psp_memstick_saves">Game tersimpan</string>
-    <string name="psp_memstick_empty">Belum ada simpanan PSP.</string>
     <string name="psp_memstick_backup_success">Simpanan PSP dicadangkan.</string>
     <string name="psp_memstick_backup_failure">Simpanan PSP gagal dicadangkan.</string>
     <string name="psp_memstick_restore_success">Simpanan PSP dipulihkan. File yang sudah ada tetap dipertahankan.</string>

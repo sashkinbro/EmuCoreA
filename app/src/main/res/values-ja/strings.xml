@@ -1410,7 +1410,6 @@
     <string name="psp_memstick_backup">セーブデータをバックアップ</string>
     <string name="psp_memstick_restore">セーブデータを復元</string>
     <string name="psp_memstick_saves">セーブデータ</string>
-    <string name="psp_memstick_empty">PSPのセーブデータはまだありません。</string>
     <string name="psp_memstick_backup_success">PSPのセーブデータをバックアップしました。</string>
     <string name="psp_memstick_backup_failure">PSPのセーブデータをバックアップできませんでした。</string>
     <string name="psp_memstick_restore_success">PSPのセーブデータを復元しました。今あるファイルは残してあります。</string>

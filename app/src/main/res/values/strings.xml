@@ -1441,7 +1441,6 @@
     <string name="psp_memstick_backup">Back up saves</string>
     <string name="psp_memstick_restore">Restore saves</string>
     <string name="psp_memstick_saves">Saved games</string>
-    <string name="psp_memstick_empty">No PSP saves yet.</string>
     <string name="psp_memstick_backup_success">PSP saves backed up.</string>
     <string name="psp_memstick_backup_failure">Could not back up PSP saves.</string>
     <string name="psp_memstick_restore_success">PSP saves restored. Existing files were kept.</string>

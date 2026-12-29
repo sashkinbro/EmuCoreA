@@ -1411,7 +1411,6 @@
     <string name="psp_memstick_backup">सेव का बैकअप लें</string>
     <string name="psp_memstick_restore">सेव रीस्टोर करें</string>
     <string name="psp_memstick_saves">गेम के सेव</string>
-    <string name="psp_memstick_empty">अभी कोई PSP सेव नहीं है।</string>
     <string name="psp_memstick_backup_success">PSP सेव का बैकअप बन गया।</string>
     <string name="psp_memstick_backup_failure">PSP सेव का बैकअप नहीं बन सका।</string>
     <string name="psp_memstick_restore_success">PSP के सेव रीस्टोर हो गए। मौजूदा फ़ाइलें वैसी ही रहीं।</string>
