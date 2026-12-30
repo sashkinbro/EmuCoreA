@@ -171,6 +171,9 @@
     <string name="settings_updates_parallel_package">別アプリとして入るAPK</string>
     <string name="settings_updates_parallel_download">ダウンロード</string>
     <string name="settings_updates_parallel_unavailable">このリリースには、別アプリ用のAPKがありません。</string>
+    <string name="settings_updates_regular_title">通常版</string>
+    <string name="settings_updates_regular_package">EmuCoreA 本体アプリ</string>
+    <string name="settings_updates_regular_hint">どちらか迷ったら、こちらを選んでください。</string>
     <string name="settings_upscale">描画解像度</string>
     <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">アスペクト比</string>

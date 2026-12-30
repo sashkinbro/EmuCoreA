@@ -195,6 +195,9 @@
     <string name="settings_updates_parallel_package">Samostatný balíček aplikace</string>
     <string name="settings_updates_parallel_download">Stáhnout</string>
     <string name="settings_updates_parallel_unavailable">Pro toto vydání není k dispozici samostatné APK.</string>
+    <string name="settings_updates_regular_title">Běžná verze</string>
+    <string name="settings_updates_regular_package">Hlavní aplikace EmuCoreA</string>
+    <string name="settings_updates_regular_hint">Nevíte, kterou potřebujete? Zvolte tuto.</string>
     <string name="settings_upscale">Rozlišení vykreslování</string>
     <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Poměr stran</string>
