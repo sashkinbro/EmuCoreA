@@ -209,6 +209,8 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val recentClear = rememberRecentGamesClear<GameItem>()
+    val recentGames = recentClear.shown(uiState.recentGames)
     // Games sent to the TV from its menu show up without asking for a refresh.
     val filesManaged = LocalTvFilePicker.current?.managed ?: 0
     var filesShown by rememberSaveable { mutableIntStateOf(filesManaged) }
@@ -701,7 +703,7 @@ fun HomeScreen(
                                     )
                                 }
                             } else {
-                                if (uiState.recentGames.isNotEmpty()) {
+                                if (recentGames.isNotEmpty()) {
                                     item(key = "recent", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                                         val recentFocusRequester = libraryFocusRegistry.rememberRowRequester("recent")
                                         val recentRowState = rememberLazyListState()
@@ -711,6 +713,7 @@ fun HomeScreen(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
+                                                .then(recentClear.row())
                                                 .padding(top = sectionTopSpacing)
                                         ) {
                                             Row(
@@ -727,7 +730,16 @@ fun HomeScreen(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 HomeSectionDivider(modifier = Modifier.weight(1f))
-                                                ClearRecentGames(viewModel::clearRecentGames)
+                                                ClearRecentGames(ready = { !recentClear.running }) {
+                                                    recentClear.start(
+                                                        now = { uiState.recentGames },
+                                                        onClear = viewModel::clearRecentGames,
+                                                        onFocusLost = {
+                                                            val rows = gridState.layoutInfo.visibleItemsInfo.sortedBy { it.offset.y }.map { it.key }
+                                                            libraryFocusRegistry.visibleRequester(rows)?.requestFocus()
+                                                        }
+                                                    )
+                                                }
                                             }
                                             Spacer(modifier = Modifier.height(sectionInnerSpacing))
                                             FadingLazyRow(
@@ -738,7 +750,7 @@ fun HomeScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
                                                 rowItemsIndexed(
-                                                    items = uiState.recentGames,
+                                                    items = recentGames,
                                                     key = { _, game -> "recent_${game.path}" }
                                                 ) { index, game ->
                                                     val showCoverPlaceholder = uiState.isCoverArtDisabled &&
@@ -747,8 +759,9 @@ fun HomeScreen(
                                                         modifier = Modifier
                                                             .padding(
                                                                 start = if (index == 0) horizontalInset else 0.dp,
-                                                                end = if (index == uiState.recentGames.lastIndex) horizontalInset else 0.dp
-                                                            ),
+                                                                end = if (index == recentGames.lastIndex) horizontalInset else 0.dp
+                                                            )
+                                                            .then(recentClear.cover { index - recentRowState.firstVisibleItemIndex }),
                                                         focusModifier = if (index == recentFocusIndex) Modifier.focusRequester(recentFocusRequester) else Modifier,
                                                         game = game,
                                                         showCenteredTitlePlaceholder = showCoverPlaceholder,
@@ -786,7 +799,7 @@ fun HomeScreen(
                                     item(key = "platform_header_${platform.name}", contentType = "header",
                                         span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                                         Row(
-                                            modifier = Modifier
+                                            modifier = glidesUp(recentClear)
                                                 .fillMaxWidth()
                                                 .padding(horizontal = horizontalInset)
                                                 .padding(top = sectionTopSpacing, bottom = 2.dp),
@@ -807,7 +820,7 @@ fun HomeScreen(
                                         }
                                     }
                                 }
-                                homeLibraryItems(sectionGames, columnsCount, isListView, platform?.let { "games_${it.name}" } ?: "games") { rowGames, _ ->
+                                homeLibraryItems(recentClear, sectionGames, columnsCount, isListView, platform?.let { "games_${it.name}" } ?: "games") { rowGames, _ ->
                                     val rowFocusRequester = libraryFocusRegistry.rememberRowRequester("games_" + (if (tvUiEnabled && platform != null) "${platform.name}_" else "") + rowGames.first().path)
                                     HomeGameGridRow(
                                         games = rowGames,
@@ -832,7 +845,7 @@ fun HomeScreen(
                                     item(key = "dlc_header", contentType = "header",
                                         span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                                         Row(
-                                            modifier = Modifier
+                                            modifier = glidesUp(recentClear)
                                                 .fillMaxWidth()
                                                 .padding(horizontal = horizontalInset)
                                                 .padding(top = sectionTopSpacing, bottom = 2.dp),
@@ -847,7 +860,7 @@ fun HomeScreen(
                                             HomeSectionDivider(modifier = Modifier.weight(1f))
                                         }
                                     }
-                                    homeLibraryItems(uiState.dlcGames, columnsCount, isListView, "dlc") { rowGames, _ ->
+                                    homeLibraryItems(recentClear, uiState.dlcGames, columnsCount, isListView, "dlc") { rowGames, _ ->
                                         val rowFocusRequester = libraryFocusRegistry.rememberRowRequester("dlc_${rowGames.first().path}")
                                         HomeGameGridRow(
                                             games = rowGames,
@@ -1024,10 +1037,10 @@ private fun WelcomeProDialog(
 
 /** The button at the end of the "Recently opened" line; it asks first. */
 @Composable
-private fun ClearRecentGames(onClear: () -> Unit) {
-    var asking by remember { mutableStateOf(false) }
+private fun ClearRecentGames(ready: () -> Boolean, onClear: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
     TextButton(
-        onClick = { asking = true },
+        onClick = { if (ready()) asking = true },
         contentPadding = PaddingValues(horizontal = 10.dp),
         modifier = Modifier.heightIn(min = 36.dp)
     ) {
