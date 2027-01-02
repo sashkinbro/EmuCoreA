@@ -112,7 +112,11 @@ data class HomeUiState(
     val isProProductLoading: Boolean = false,
     val isProPurchaseInProgress: Boolean = false,
     val proPurchaseMessageResId: Int? = null
-)
+) {
+    /** Whether the PSP mode is on the screen; without a games folder the usual screen asks for it, menu and all. */
+    val showsShelf: Boolean
+        get() = libraryViewMode == HomeLibraryViewMode.SHELF && (isBootstrapping || isLoading || gameFolderSet)
+}
 
 private data class DeferredLibraryScan(
     val rootPaths: List<String>,
