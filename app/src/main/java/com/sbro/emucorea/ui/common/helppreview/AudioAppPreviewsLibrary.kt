@@ -89,6 +89,67 @@ private val aaRecentGames = PreviewDrawer { c, w, h, t, after, _, d ->
     AudioAppKit.endScreen(c, false)
 }
 
+/** The place a swipe of the home screen leads to: the icons of the PSP mode, or the rows of the settings. */
+private fun aaSwipeTarget(c: Canvas, t: Float, settings: Boolean) {
+    val u = screen.width() / 20f
+    rr(c, screen.left, screen.top, screen.right, screen.bottom, 0f, APP_BG)
+    if (!settings) {
+        rr(c, screen.left, screen.top, screen.right, screen.bottom, 0f, 0xFF14406E.toInt())
+        val y = screen.top + u * 11f
+        for (k in 0 until 2) {
+            var before = 0f
+            for (i in 0..20) {
+                val wave = screen.top + u * (20f + k * 2f) + sin(t * 1.3f + i * 0.45f + k) * u * 1.6f
+                if (i > 0) line(c, screen.left + (i - 1) * u, before, screen.left + i * u, wave, alpha(WHITE, 0.3f - 0.1f * k), u * 0.35f)
+                before = wave
+            }
+        }
+        for (i in -1..2) {
+            val x = screen.left + u * (7f + i * 5.4f)
+            if (i == 0) glow(c, x, y, u * 4f, WHITE, 0.5f + 0.2f * sin(t * 3f))
+            rr(c, x - u * 1.5f, y - u * 1.5f, x + u * 1.5f, y + u * 1.5f, u * 0.5f, alpha(WHITE, if (i == 0) 1f else 0.45f))
+        }
+        for (i in 0 until 4) {
+            val row = y + u * (5f + 4.6f * i)
+            AudioAppKit.cover(c, screen.left + u * 5.2f, row - u * 1.7f, screen.left + u * 8.8f, row + u * 1.7f, i + 2, u * 0.3f, 0.12f * i)
+            bar(c, screen.left + u * 10f, row, u * (7.5f - i), u * 0.7f, alpha(WHITE, 0.95f - 0.2f * i))
+        }
+        return
+    }
+    bar(c, screen.left + u * 2f, screen.top + u * 4f, u * 8f, u, INK)
+    for (i in 0 until 7) {
+        val y = screen.top + u * (6.5f + 4.6f * i)
+        rr(c, screen.left + u * 1.5f, y, screen.right - u * 1.5f, y + u * 3.8f, u, PANEL_HI)
+        bar(c, screen.left + u * 3f, y + u * 1.9f, u * (7f + i % 3), u * 0.8f, MUTED)
+        val on = i % 2 == 0
+        rr(c, screen.right - u * 6f, y + u, screen.right - u * 2.6f, y + u * 2.8f, u * 0.9f, if (on) TEAL else FAINT)
+        dot(c, screen.right - u * (if (on) 3.5f else 5.1f), y + u * 1.9f, u * 0.65f, WHITE)
+    }
+}
+
+/** Swipes on the home screen: without them the finger changes nothing, with them it brings in the chosen screen. */
+private val aaHomeSwipes = PreviewDrawer { c, w, h, t, after, _, d ->
+    aaPortraitPhone(c, w, h, d)
+    val round = t / 3.2f
+    val toLeft = round.toInt() % 2 == 0
+    val p = frac(round)
+    val swipe = ease(smooth(0.15f, 0.45f, p))
+    val way = if (toLeft) -1f else 1f
+    val shown = if (after) swipe * (1f - smooth(0.9f, 1f, p)) else 0f
+    AudioAppKit.beginScreen(c)
+    c.save()
+    c.translate(way * shown * screen.width(), 0f)
+    AudioAppKit.home(c, screen, t)
+    c.translate(-way * screen.width(), 0f)
+    if (shown > 0f) aaSwipeTarget(c, t, settings = !toLeft)
+    c.restore()
+    AudioAppKit.endScreen(c, false)
+    val seen = window(p, 0.05f, 0.14f, 0.5f, 0.6f)
+    if (seen > 0.05f) {
+        AudioAppKit.finger(c, screen.centerX() + way * lerp(-0.3f, 0.3f, swipe) * screen.width(), h * 0.66f, h * 0.06f, seen)
+    }
+}
+
 /** Home search: a search bar on the home screen; typing narrows the covers down. */
 private val aaHomeSearch = PreviewDrawer { c, w, h, t, after, _, d ->
     aaPortraitPhone(c, w, h, d)
@@ -793,6 +854,7 @@ internal val audioAppLibraryEntries: List<Pair<Int, CustomPreview>> by lazy {
             aaCoverStyle, layout = PreviewLayout.SideBySide,
             labels = R.string.settings_cover_art_style_flat to R.string.settings_cover_art_style_3d
         ),
+        R.string.settings_help_home_swipes to CustomPreview(aaHomeSwipes, labels = offOn),
         R.string.settings_help_tv_interface to CustomPreview(
             aaTvInterface, layout = PreviewLayout.SideBySide,
             labels = R.string.settings_tv_interface_standard to R.string.settings_tv_interface_tv

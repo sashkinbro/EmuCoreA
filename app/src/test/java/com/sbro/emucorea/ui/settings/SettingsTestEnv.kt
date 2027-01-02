@@ -25,6 +25,7 @@ internal fun settingsTestEnv(
         ignoredGamepadDevicesState = mutableStateOf(emptySet()),
         floatingQuickActionsEnabledState = mutableStateOf(false),
         orientationLockState = mutableStateOf(0),
+        homeSwipesState = mutableStateOf(com.sbro.emucorea.data.HomeSwipes()),
         emulationAllowsBothOrientationsState = mutableStateOf(false),
         touchscreenLeftStickState = mutableStateOf(false),
         touchscreenLeftStickSensitivityState = mutableStateOf(0),

@@ -3,6 +3,10 @@
 
 package com.sbro.emucorea.navigation
 
+import com.sbro.emucorea.core.LocalTvUiEnvironment
+import com.sbro.emucorea.ui.home.HomeSwipeArea
+import com.sbro.emucorea.data.DrawerItemId
+import com.sbro.emucorea.data.HomeSwipes
 import com.sbro.emucorea.core.AppMotion
 import com.sbro.emucorea.core.MotionKind
 import com.sbro.emucorea.tv.TvUnderPage
@@ -533,64 +537,89 @@ fun AppNavigation(
                     onLaunchGame = launchGamePickerAction
                 ) { openDrawer ->
                     var dlcDialogGame by remember { mutableStateOf<com.sbro.emucorea.data.GameItem?>(null) }
-                    HomeScreen(
-                        onGameClick = { game ->
-                            // DLC and updates are installed to the memory stick, never booted.
-                            if (game.isDlc) {
-                                dlcDialogGame = game
-                                return@HomeScreen
-                            }
-                            navController.navigate(EmulationRoute(gamePath = game.path)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onContinueGame = { game ->
-                            val saveSlot = saveStateRepository.findLatestSlot(game.path, game.serial)
-                            if (saveSlot == null) {
-                                Toast.makeText(context, continueUnavailableMessage, Toast.LENGTH_SHORT).show()
-                                return@HomeScreen
-                            }
-                            navController.navigate(EmulationRoute(gamePath = game.path, saveSlot = saveSlot)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onLoadSaveClick = { game ->
-                            navController.navigate(
-                                SaveManagerRoute(
-                                    gamePath = game.path,
-                                    gameTitle = game.title,
-                                    gameSerial = game.serial
-                                )
-                            ) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onManageGameClick = { game ->
-                            navController.navigate(GameSettingsManagerRoute(gamePath = game.path)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onCreateShortcutClick = { game ->
-                            GameLaunchShortcut.requestPinnedShortcut(context, game)
-                        },
-                        onOpenPlayTimeClick = { game ->
-                            navController.navigate(
-                                PlayTimeRoute(gamePath = game.path, gameSerial = game.serial, gameTitle = game.title)
-                            ) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onMenuClick = openDrawer,
-                        onOpenProSettings = {
-                            navController.navigate(SettingsRoute(tab = "pro")) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onShelfModeChanged = { isShelfMode ->
-                            homeDrawerEnabled = !isShelfMode
-                        },
-                        onLaunchFromXmb = launchXmbGame
-                    )
+                    val swipes by remember(context) { preferences.homeSwipes }.collectAsState(initial = HomeSwipes())
+                    val tvUi = LocalTvUiEnvironment.current.enabled
+                    // The PSP menu is a view of the library, which is here already.
+                    val openPspMode: () -> Unit = {
+                        scope.launch { preferences.setHomeLibraryViewMode(AppPreferences.HOME_LIBRARY_VIEW_PSP) }
+                    }
+                    val swiped = { target: DrawerItemId? ->
+                        when (target) {
+                            DrawerItemId.APP_SETTINGS -> ({ navController.navigate(SettingsRoute()) { launchSingleTop = true } })
+                            DrawerItemId.PSP_MODE -> openPspMode
+                            DrawerItemId.GAME_SETTINGS -> navigateGameSettingsManager
+                            DrawerItemId.HUB -> navigateHub
+                            DrawerItemId.CATALOG_SEARCH -> ({ navController.navigate(CatalogSearchRoute) { launchSingleTop = true } })
+                            DrawerItemId.ACHIEVEMENTS -> navigateAchievements
+                            DrawerItemId.PLAY_TIME -> navigatePlayTime
+                            DrawerItemId.SAVE_STATES -> ({ navController.navigate(SaveManagerRoute()) { launchSingleTop = true } })
+                            DrawerItemId.MEMORY_CARDS -> navigateMemoryCardManager
+                            DrawerItemId.TEXTURE_MANAGER -> navigateTextureManager
+                            DrawerItemId.CHEAT_MANAGER -> navigateCheatManager
+                            DrawerItemId.PROFILE -> navigateProfile
+                            else -> null
+                        }.takeIf { swipes.on && homeDrawerEnabled && !tvUi }
+                    }
+                    HomeSwipeArea(onLeft = swiped(swipes.left), onRight = swiped(swipes.right), drawer = openDrawer != null) {
+                        HomeScreen(
+                            onGameClick = { game ->
+                                // DLC and updates are installed to the memory stick, never booted.
+                                if (game.isDlc) {
+                                    dlcDialogGame = game
+                                    return@HomeScreen
+                                }
+                                navController.navigate(EmulationRoute(gamePath = game.path)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onContinueGame = { game ->
+                                val saveSlot = saveStateRepository.findLatestSlot(game.path, game.serial)
+                                if (saveSlot == null) {
+                                    Toast.makeText(context, continueUnavailableMessage, Toast.LENGTH_SHORT).show()
+                                    return@HomeScreen
+                                }
+                                navController.navigate(EmulationRoute(gamePath = game.path, saveSlot = saveSlot)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onLoadSaveClick = { game ->
+                                navController.navigate(
+                                    SaveManagerRoute(
+                                        gamePath = game.path,
+                                        gameTitle = game.title,
+                                        gameSerial = game.serial
+                                    )
+                                ) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onManageGameClick = { game ->
+                                navController.navigate(GameSettingsManagerRoute(gamePath = game.path)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onCreateShortcutClick = { game ->
+                                GameLaunchShortcut.requestPinnedShortcut(context, game)
+                            },
+                            onOpenPlayTimeClick = { game ->
+                                navController.navigate(
+                                    PlayTimeRoute(gamePath = game.path, gameSerial = game.serial, gameTitle = game.title)
+                                ) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onMenuClick = openDrawer,
+                            onOpenProSettings = {
+                                navController.navigate(SettingsRoute(tab = "pro")) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onShelfModeChanged = { isShelfMode ->
+                                homeDrawerEnabled = !isShelfMode
+                            },
+                            onLaunchFromXmb = launchXmbGame
+                        )
+                    }
                     dlcDialogGame?.let { game ->
                         com.sbro.emucorea.ui.home.DlcInstallDialog(game = game, onDismiss = { dlcDialogGame = null })
                     }

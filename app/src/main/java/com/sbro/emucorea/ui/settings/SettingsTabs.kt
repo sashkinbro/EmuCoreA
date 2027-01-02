@@ -3,6 +3,9 @@
 
 package com.sbro.emucorea.ui.settings
 
+import androidx.compose.material.icons.rounded.Swipe
+import com.sbro.emucorea.data.DrawerItemId
+import com.sbro.emucorea.data.HomeSwipes
 import android.app.Activity
 import android.content.Context
 import android.view.Display
@@ -126,6 +129,7 @@ internal class SettingsTabEnv(
     private val ignoredGamepadDevicesState: State<Set<String>>,
     private val floatingQuickActionsEnabledState: State<Boolean>,
     private val orientationLockState: State<Int>,
+    private val homeSwipesState: State<HomeSwipes>,
     private val emulationAllowsBothOrientationsState: State<Boolean>,
     private val touchscreenLeftStickState: State<Boolean>,
     private val touchscreenLeftStickSensitivityState: State<Int>,
@@ -139,6 +143,7 @@ internal class SettingsTabEnv(
     val ignoredGamepadDevices: Set<String> get() = ignoredGamepadDevicesState.value
     val floatingQuickActionsEnabled: Boolean get() = floatingQuickActionsEnabledState.value
     val orientationLock: Int get() = orientationLockState.value
+    val homeSwipes: HomeSwipes get() = homeSwipesState.value
     val emulationAllowsBothOrientations: Boolean get() = emulationAllowsBothOrientationsState.value
     val touchscreenLeftStick: Boolean get() = touchscreenLeftStickState.value
     val touchscreenLeftStickSensitivity: Int get() = touchscreenLeftStickSensitivityState.value
@@ -271,6 +276,7 @@ internal fun rememberSettingsTabEnv(
     val ignoredGamepadDevices = GamepadManager.ignoredGamepadDevicesState.collectAsState()
     val floatingQuickActionsEnabled = viewModel.floatingQuickActionsEnabled.collectAsState()
     val orientationLock = viewModel.orientationLock.collectAsState()
+    val homeSwipes = viewModel.homeSwipes.collectAsState()
     val emulationAllowsBothOrientations = viewModel.emulationAllowsBothOrientations.collectAsState()
     // Kept outside SettingsUiState: that data class already sits at the JVM argument limit.
     val settingsPreferences = remember(context) { AppPreferences(context) }
@@ -294,6 +300,7 @@ internal fun rememberSettingsTabEnv(
             ignoredGamepadDevicesState = ignoredGamepadDevices,
             floatingQuickActionsEnabledState = floatingQuickActionsEnabled,
             orientationLockState = orientationLock,
+            homeSwipesState = homeSwipes,
             emulationAllowsBothOrientationsState = emulationAllowsBothOrientations,
             touchscreenLeftStickState = touchscreenLeftStick,
             touchscreenLeftStickSensitivityState = touchscreenLeftStickSensitivity,
@@ -324,6 +331,20 @@ internal fun SettingsListBuilder<SettingsTabEnv>.tab(tab: SettingsTab) {
         SettingsTab.Pro -> proTab()
         SettingsTab.About -> aboutTab()
     }
+}
+
+/** What one swipe of the home screen opens, by the names the side menu gives the screens. */
+@Composable
+private fun HomeSwipeChoice(title: Int, chosen: DrawerItemId?, usual: DrawerItemId?, onChosen: (DrawerItemId?) -> Unit) {
+    ChoiceSection(
+        title = stringResource(title),
+        options = HomeSwipes.TARGETS.mapIndexed { index, place -> index to drawerItemLabel(place) } +
+            (-1 to stringResource(R.string.settings_gyro_off)),
+        selectedValue = HomeSwipes.TARGETS.indexOf(chosen),
+        onSelect = { onChosen(HomeSwipes.TARGETS.getOrNull(it)) },
+        helpText = stringResource(R.string.settings_help_home_swipes),
+        onResetToDefault = { onChosen(usual) }
+    )
 }
 
 private fun SettingsListBuilder<SettingsTabEnv>.generalTab() {
@@ -400,6 +421,29 @@ private fun SettingsListBuilder<SettingsTabEnv>.generalTab() {
                         viewModel.setOrientationLock(AppPreferences.ORIENTATION_LOCK_AUTO)
                     }
                 )
+            }
+            row("home-swipes", searchAs(R.string.settings_home_swipes, R.string.settings_help_home_swipes)) {
+                ToggleItem(
+                    icon = Icons.Rounded.Swipe,
+                    title = stringResource(R.string.settings_home_swipes),
+                    subtitle = stringResource(R.string.settings_home_swipes_desc),
+                    checked = homeSwipes.on,
+                    onCheckedChange = { viewModel.setHomeSwipes(homeSwipes.copy(on = it)) },
+                    helpText = stringResource(R.string.settings_help_home_swipes),
+                    onResetToDefault = { viewModel.setHomeSwipes(HomeSwipes()) }
+                )
+            }
+            shownIf(homeSwipes.on, by = "home-swipes") {
+                row("home-swipe-left", searchAs(R.string.settings_home_swipe_left)) {
+                    HomeSwipeChoice(R.string.settings_home_swipe_left, homeSwipes.left, HomeSwipes().left) {
+                        viewModel.setHomeSwipes(homeSwipes.copy(left = it))
+                    }
+                }
+                row("home-swipe-right", searchAs(R.string.settings_home_swipe_right)) {
+                    HomeSwipeChoice(R.string.settings_home_swipe_right, homeSwipes.right, HomeSwipes().right) {
+                        viewModel.setHomeSwipes(homeSwipes.copy(right = it))
+                    }
+                }
             }
             row(
                 "ThemeSelector",
